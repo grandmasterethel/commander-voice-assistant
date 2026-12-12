@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
 import android.net.Uri
+import android.os.Bundle
 import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.text.format.DateFormat
@@ -22,7 +23,15 @@ import java.util.Calendar
 class CommandExecutor(private val context: Context, private val prefs: Prefs, private val apps: AppResolver) {
 
     /** [closeNow]: another app is coming to the front, so the assistant card should go away immediately. */
-    data class Outcome(val message: String, val speak: Boolean = true, val closeNow: Boolean = false)
+    data class Outcome(
+        val message: String,
+        val speak: Boolean = true,
+        val closeNow: Boolean = false,
+        /** Started shortly after the first request, for apps that drop back-to-back requests. */
+        val followUp: Intent? = null,
+        /** Work that finishes later (e.g. waiting for music to start); call the argument when done. */
+        val deferred: ((done: (String?) -> Unit) -> Unit)? = null,
+    )
 
     fun execute(c: Command): Outcome = try {
         when (c) {
@@ -33,8 +42,8 @@ class CommandExecutor(private val context: Context, private val prefs: Prefs, pr
             Command.CancelTimer -> {
                 // The clock intent API can only dismiss a ringing timer, so also open the list for running ones.
                 runCatching { start(clock(AlarmClock.ACTION_DISMISS_TIMER)) }
-                start(clock(AlarmClock.ACTION_SHOW_TIMERS))
-                Outcome("Stopped any ringing timer. Running timers are on screen.", false, true)
+                Outcome("Here are your timers.", speak = false, closeNow = true,
+                    followUp = clock(AlarmClock.ACTION_SHOW_TIMERS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
             is Command.CancelAlarm -> {
                 start(clock(AlarmClock.ACTION_DISMISS_ALARM).putExtra(
@@ -133,15 +142,30 @@ class CommandExecutor(private val context: Context, private val prefs: Prefs, pr
         pkg?.let { i.setPackage(it) }
 
         val appName = pkg?.let { apps.label(it) }
-        if (i.resolveActivity(context.packageManager) == null) {
-            val launch = pkg?.let { context.packageManager.getLaunchIntentForPackage(it) }
-                ?: return Outcome("None of your apps accept voice music requests.")
-            start(launch)
-            return Outcome("$appName doesn't accept voice requests, so I opened it.", closeNow = true)
-        }
-        start(i)
         val what = if (c.query.isEmpty()) "music" else c.query
-        return Outcome("Playing $what" + (appName?.let { " on $it" } ?: "") + ".", speak = false, closeNow = true)
+        val playing = "Playing $what" + (appName?.let { " on $it" } ?: "") + "."
+
+        fun viaIntent(): String? {
+            if (i.resolveActivity(context.packageManager) == null) {
+                val launch = pkg?.let { context.packageManager.getLaunchIntentForPackage(it) }
+                    ?: return "None of your apps accept voice music requests."
+                start(launch)
+                return "$appName doesn't accept voice requests, so I opened it."
+            }
+            start(i)
+            return null
+        }
+
+        if (pkg == null) {
+            return viaIntent()?.let { Outcome(it) } ?: Outcome(playing, speak = false, closeNow = true)
+        }
+        // Try the direct route first (starts playback in apps that otherwise only show search results).
+        val extras = Bundle(i.extras ?: Bundle()).apply { remove(SearchManager.QUERY) }
+        return Outcome("Starting ${appName ?: "music"}…", speak = false, deferred = { done ->
+            BrowserPlayer.play(context, pkg, c.query, extras) { ok ->
+                if (ok) done(null) else done(viaIntent())
+            }
+        })
     }
 
     private fun transport(a: TransportAction): Outcome {

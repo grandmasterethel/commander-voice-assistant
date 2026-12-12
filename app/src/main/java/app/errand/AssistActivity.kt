@@ -163,7 +163,22 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         response.text = out.message
         showStatus("")
         if (out.speak && prefs.speak && out.message.isNotEmpty()) Speaker.say(out.message)
-        if (out.closeNow) finish()
+        val deferred = out.deferred
+        if (deferred != null) {
+            deferred { problem ->
+                if (isFinishing || isDestroyed) return@deferred
+                if (problem == null) finish()
+                else {
+                    response.text = problem
+                    if (prefs.speak) Speaker.say(problem)
+                    handler.postDelayed({ finish() }, 3000)
+                }
+            }
+        } else if (out.followUp != null) handler.postDelayed({
+            runCatching { startActivity(out.followUp) }
+            finish()
+        }, 800)
+        else if (out.closeNow) finish()
         else handler.postDelayed({ finish() }, (2000L + out.message.length * 50L).coerceAtMost(6000L))
     }
 
