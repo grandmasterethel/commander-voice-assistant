@@ -1,0 +1,52 @@
+package app.errand
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import app.errand.wake.WakeWordService
+
+object Notifications {
+    const val CHANNEL_WAKE = "wake"
+    const val CHANNEL_ALERTS = "alerts"
+    const val ID_WAKE = 1
+    const val ID_RESUME = 2
+    const val ID_TAP_TO_TALK = 3
+
+    fun ensureChannels(context: Context) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_WAKE, "Wake word listening", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_ALERTS, "Errand alerts", NotificationManager.IMPORTANCE_HIGH))
+    }
+
+    /** Android won't let the microphone service start in the background (e.g. after a reboot); a tap on this restarts it. */
+    fun postResume(context: Context) {
+        ensureChannels(context)
+        val pi = PendingIntent.getForegroundService(context, 0, Intent(context, WakeWordService::class.java), PendingIntent.FLAG_IMMUTABLE)
+        notify(context, ID_RESUME, Notification.Builder(context, CHANNEL_ALERTS)
+            .setSmallIcon(R.drawable.ic_mic)
+            .setContentTitle("Wake word is paused")
+            .setContentText("Tap to start listening again.")
+            .setContentIntent(pi).setAutoCancel(true).build())
+    }
+
+    /** Fallback when Errand isn't the default assistant and Android blocks opening the card from the background. */
+    fun postTapToTalk(context: Context) {
+        ensureChannels(context)
+        val pi = PendingIntent.getActivity(context, 0, Intent(context, AssistActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
+        notify(context, ID_TAP_TO_TALK, Notification.Builder(context, CHANNEL_ALERTS)
+            .setSmallIcon(R.drawable.ic_mic)
+            .setContentTitle("Tap to talk")
+            .setContentText("Make Errand your default assistant to open it hands-free.")
+            .setTimeoutAfter(15_000)
+            .setContentIntent(pi).setAutoCancel(true).build())
+    }
+
+    fun cancelTapToTalk(context: Context) = context.getSystemService(NotificationManager::class.java).cancel(ID_TAP_TO_TALK)
+    fun cancelResume(context: Context) = context.getSystemService(NotificationManager::class.java).cancel(ID_RESUME)
+
+    private fun notify(context: Context, id: Int, n: Notification) =
+        runCatching { context.getSystemService(NotificationManager::class.java).notify(id, n) }
+}

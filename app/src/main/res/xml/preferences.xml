@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory app:title="Get started" app:iconSpaceReserved="false">
+        <Preference app:key="talk" app:title="Talk now" app:summary="Try a command" app:iconSpaceReserved="false" />
+        <Preference app:key="setup_assistant" app:title="Default assistant" app:iconSpaceReserved="false" />
+        <Preference app:key="setup_mic" app:title="Microphone permission" app:iconSpaceReserved="false" />
+        <Preference app:key="help" app:title="Things you can say" app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Default apps" app:iconSpaceReserved="false">
+        <ListPreference app:key="music_app" app:title="Music" app:defaultValue="" app:iconSpaceReserved="false" />
+        <ListPreference app:key="maps_app" app:title="Navigation" app:defaultValue="" app:iconSpaceReserved="false" />
+        <ListPreference app:key="clock_app" app:title="Timers and alarms" app:defaultValue="" app:iconSpaceReserved="false" />
+        <EditTextPreference app:key="home_address" app:title="Home address" app:dialogMessage="Used for &#8220;take me home&#8221;" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+        <EditTextPreference app:key="work_address" app:title="Work address" app:dialogMessage="Used for &#8220;directions to work&#8221;" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Wake word" app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat app:key="wake_enabled" app:title="Listen for the wake word" app:defaultValue="false" app:iconSpaceReserved="false" />
+        <EditTextPreference app:key="wake_phrase" app:title="Wake phrase" app:defaultValue="hey computer" app:dialogMessage="Two or three common English words work best. &#8220;hey google&#8221; works too." app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat app:key="wake_require_pause" app:title="Pause after the wake phrase" app:summary="Fewer false triggers: say the phrase, pause briefly, then the card opens" app:defaultValue="true" app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat app:key="wake_screen_off" app:title="Listen while the screen is off" app:defaultValue="true" app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Buttons" app:iconSpaceReserved="false">
+        <Preference app:key="power_button" app:title="Hold the power button" app:summary="With Errand as the default assistant: Settings &#8594; System &#8594; Gestures &#8594; Press and hold power button &#8594; Digital assistant" app:iconSpaceReserved="false" />
+        <ListPreference app:key="button_trigger" app:title="Volume-key shortcut" app:defaultValue="off"
+            app:entries="@array/button_trigger_names" app:entryValues="@array/button_trigger_values"
+            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+        <Preference app:key="setup_accessibility" app:title="Button service" app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Speech" app:iconSpaceReserved="false">
+        <ListPreference app:key="recognizer" app:title="Speech recognition" app:defaultValue="auto"
+            app:entries="@array/recognizer_names" app:entryValues="@array/recognizer_values"
+            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat app:key="speak" app:title="Speak replies" app:summary="e.g. &#8220;Timer set for 10 minutes&#8221;" app:defaultValue="true" app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+</PreferenceScreen>

@@ -1,0 +1,152 @@
+package app.errand.wake
+
+import android.app.Notification
+import android.app.PendingIntent
+import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ServiceInfo
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.os.PowerManager
+import app.errand.Launcher
+import app.errand.MainActivity
+import app.errand.Notifications
+import app.errand.Prefs
+import app.errand.R
+import app.errand.speech.VoskModel
+import org.json.JSONArray
+import org.json.JSONObject
+import org.vosk.Recognizer
+import org.vosk.android.RecognitionListener
+import org.vosk.android.SpeechService
+
+/**
+ * Keeps the microphone open and listens for the wake phrase with Vosk, restricted to a tiny
+ * grammar (the phrase or "unknown"), then opens the assistant.
+ */
+class WakeWordService : Service(), WakeBus.Client, RecognitionListener {
+    private val handler = Handler(Looper.getMainLooper())
+    private lateinit var prefs: Prefs
+    private var recognizer: Recognizer? = null
+    private var speech: SpeechService? = null
+    private var phrase = Prefs.DEFAULT_WAKE_PHRASE
+    private var screenOn = true
+
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            screenOn = i.action != Intent.ACTION_SCREEN_OFF
+            if (shouldListen()) startSpotting() else stopSpotting()
+        }
+    }
+    private val safetyResume = Runnable { if (!WakeBus.paused) startSpotting() }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        prefs = Prefs(this)
+        Notifications.ensureChannels(this)
+        screenOn = getSystemService(PowerManager::class.java).isInteractive
+        registerReceiver(screenReceiver, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF) })
+        WakeBus.client = this
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            prefs.wakeEnabled = false
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        try {
+            startForeground(Notifications.ID_WAKE, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+        } catch (e: Exception) {
+            // Started from the background without an exemption: ask the user for a tap instead.
+            Notifications.postResume(this)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        running = true
+        Notifications.cancelResume(this)
+        val newPhrase = prefs.wakePhrase
+        if (newPhrase != phrase) { phrase = newPhrase; stopSpotting() }
+        VoskModel.load(this, { startSpotting() }, { stopSelf() })
+        return START_STICKY
+    }
+
+    private fun notification(): Notification {
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val stop = PendingIntent.getService(this, 1, Intent(this, WakeWordService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
+        return Notification.Builder(this, Notifications.CHANNEL_WAKE)
+            .setSmallIcon(R.drawable.ic_mic)
+            .setContentTitle("Listening for “${prefs.wakePhrase}”")
+            .setContentIntent(open)
+            .addAction(Notification.Action.Builder(null, "Turn off", stop).build())
+            .setOngoing(true)
+            .build()
+    }
+
+    private fun shouldListen() = !WakeBus.paused && (screenOn || prefs.wakeScreenOff)
+
+    private fun startSpotting() {
+        if (speech != null || !shouldListen()) return
+        VoskModel.load(this, { model ->
+            if (speech != null || !shouldListen()) return@load
+            try {
+                val grammar = JSONArray().put(phrase).put("[unk]").toString()
+                val r = Recognizer(model, 16000f, grammar).also { recognizer = it }
+                speech = SpeechService(r, 16000f).also { it.startListening(this) }
+            } catch (e: Exception) {
+                stopSpotting()
+                handler.postDelayed({ startSpotting() }, 5000)
+            }
+        }, { })
+    }
+
+    private fun stopSpotting() {
+        speech?.shutdown(); speech = null
+        recognizer?.close(); recognizer = null
+    }
+
+    private fun heard(json: String?, key: String): Boolean {
+        val text = json?.let { runCatching { JSONObject(it).optString(key) }.getOrNull() } ?: return false
+        return text.contains(phrase)
+    }
+
+    private fun trigger() {
+        stopSpotting()
+        Launcher.launch(this)
+        // If nothing claims the microphone (the card didn't open), start listening again.
+        handler.removeCallbacks(safetyResume)
+        handler.postDelayed(safetyResume, 8000)
+    }
+
+    override fun onPartialResult(hypothesis: String?) { if (!prefs.wakeRequirePause && heard(hypothesis, "partial")) trigger() }
+    override fun onResult(hypothesis: String?) { if (heard(hypothesis, "text")) trigger() }
+    override fun onFinalResult(hypothesis: String?) { if (heard(hypothesis, "text")) trigger() }
+    override fun onError(exception: Exception?) { stopSpotting(); handler.postDelayed({ startSpotting() }, 3000) }
+    override fun onTimeout() { stopSpotting(); startSpotting() }
+
+    override fun pauseListening() { handler.removeCallbacks(safetyResume); stopSpotting() }
+    override fun resumeListening() { startSpotting() }
+
+    override fun onDestroy() {
+        running = false
+        handler.removeCallbacksAndMessages(null)
+        stopSpotting()
+        if (WakeBus.client === this) WakeBus.client = null
+        unregisterReceiver(screenReceiver)
+        super.onDestroy()
+    }
+
+    companion object {
+        const val ACTION_STOP = "app.errand.STOP_WAKE"
+        @Volatile var running = false
+
+        fun start(context: Context) { context.startForegroundService(Intent(context, WakeWordService::class.java)) }
+        fun stop(context: Context) { context.stopService(Intent(context, WakeWordService::class.java)) }
+    }
+}

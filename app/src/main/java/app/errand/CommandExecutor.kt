@@ -1,0 +1,190 @@
+package app.errand
+
+import android.app.SearchManager
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.media.AudioManager
+import android.net.Uri
+import android.provider.AlarmClock
+import android.provider.MediaStore
+import android.text.format.DateFormat
+import android.view.KeyEvent
+import app.errand.command.Command
+import app.errand.command.Durations
+import app.errand.command.MediaFocus
+import app.errand.command.TimeOfDay
+import app.errand.command.TransportAction
+import app.errand.command.TravelMode
+import java.util.Calendar
+
+/** Carries out a parsed command by handing it to the right app. */
+class CommandExecutor(private val context: Context, private val prefs: Prefs, private val apps: AppResolver) {
+
+    /** [closeNow]: another app is coming to the front, so the assistant card should go away immediately. */
+    data class Outcome(val message: String, val speak: Boolean = true, val closeNow: Boolean = false)
+
+    fun execute(c: Command): Outcome = try {
+        when (c) {
+            is Command.SetTimer -> setTimer(c)
+            is Command.SetAlarm -> setAlarm(c)
+            Command.ShowTimers -> { start(clock(AlarmClock.ACTION_SHOW_TIMERS)); Outcome("Here are your timers.", false, true) }
+            Command.ShowAlarms -> { start(clock(AlarmClock.ACTION_SHOW_ALARMS)); Outcome("Here are your alarms.", false, true) }
+            Command.CancelTimer -> {
+                // The clock intent API can only dismiss a ringing timer, so also open the list for running ones.
+                runCatching { start(clock(AlarmClock.ACTION_DISMISS_TIMER)) }
+                start(clock(AlarmClock.ACTION_SHOW_TIMERS))
+                Outcome("Stopped any ringing timer. Running timers are on screen.", false, true)
+            }
+            is Command.CancelAlarm -> {
+                start(clock(AlarmClock.ACTION_DISMISS_ALARM).putExtra(
+                    AlarmClock.EXTRA_ALARM_SEARCH_MODE,
+                    if (c.all) AlarmClock.ALARM_SEARCH_MODE_ALL else AlarmClock.ALARM_SEARCH_MODE_NEXT,
+                ))
+                Outcome(if (c.all) "Turning off your alarms." else "Turning off your next alarm.", false, true)
+            }
+            Command.SnoozeAlarm -> { start(clock(AlarmClock.ACTION_SNOOZE_ALARM)); Outcome("Snoozed.") }
+            is Command.PlayMedia -> play(c)
+            is Command.Transport -> transport(c.action)
+            is Command.Navigate -> navigate(c)
+            Command.Dismiss -> Outcome("", speak = false, closeNow = true)
+            is Command.Unknown -> Outcome("Sorry, I can't do that yet.")
+        }
+    } catch (e: ActivityNotFoundException) {
+        Outcome("I couldn't find an app that can do that.")
+    }
+
+    private fun start(i: Intent) = context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+    /** Clock intent, sent to the chosen clock app when it can handle it. */
+    private fun clock(action: String): Intent {
+        val i = Intent(action)
+        prefs.clockApp.takeIf { it.isNotEmpty() }?.let { pkg ->
+            if (Intent(action).setPackage(pkg).resolveActivity(context.packageManager) != null) i.setPackage(pkg)
+        }
+        return i
+    }
+
+    private fun setTimer(c: Command.SetTimer): Outcome {
+        if (c.seconds <= 0) {
+            start(clock(AlarmClock.ACTION_SET_TIMER))
+            return Outcome("How long?", speak = false, closeNow = true)
+        }
+        start(clock(AlarmClock.ACTION_SET_TIMER)
+            .putExtra(AlarmClock.EXTRA_LENGTH, c.seconds)
+            .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+            .apply { c.label?.let { putExtra(AlarmClock.EXTRA_MESSAGE, it.replaceFirstChar(Char::uppercase)) } })
+        val what = c.label?.let { "${it.replaceFirstChar(Char::uppercase)} timer" } ?: "Timer"
+        return Outcome("$what set for ${Durations.describe(c.seconds)}.")
+    }
+
+    private fun setAlarm(c: Command.SetAlarm): Outcome {
+        if (c.hour == null || c.minute == null) {
+            start(clock(AlarmClock.ACTION_SET_ALARM))
+            return Outcome("What time?", speak = false, closeNow = true)
+        }
+        val i = clock(AlarmClock.ACTION_SET_ALARM)
+            .putExtra(AlarmClock.EXTRA_HOUR, c.hour)
+            .putExtra(AlarmClock.EXTRA_MINUTES, c.minute)
+            .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+        c.label?.let { i.putExtra(AlarmClock.EXTRA_MESSAGE, it.replaceFirstChar(Char::uppercase)) }
+        if (c.days.isNotEmpty()) i.putIntegerArrayListExtra(AlarmClock.EXTRA_DAYS, ArrayList(c.days))
+        start(i)
+        val time = if (DateFormat.is24HourFormat(context)) "%02d:%02d".format(c.hour, c.minute) else TimeOfDay.format(c.hour, c.minute)
+        return Outcome("Alarm set for $time${describeDays(c.days)}.")
+    }
+
+    private fun describeDays(days: List<Int>): String {
+        val weekdays = listOf(Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY, Calendar.THURSDAY, Calendar.FRIDAY)
+        val names = mapOf(
+            Calendar.SUNDAY to "Sunday", Calendar.MONDAY to "Monday", Calendar.TUESDAY to "Tuesday", Calendar.WEDNESDAY to "Wednesday",
+            Calendar.THURSDAY to "Thursday", Calendar.FRIDAY to "Friday", Calendar.SATURDAY to "Saturday",
+        )
+        return when {
+            days.isEmpty() -> ""
+            days.size == 7 -> ", every day"
+            days.sorted() == weekdays -> ", every weekday"
+            days.sorted() == listOf(Calendar.SUNDAY, Calendar.SATURDAY) -> ", every weekend"
+            else -> ", every " + days.map { names.getValue(it) }.let {
+                if (it.size == 1) it[0] else it.dropLast(1).joinToString(", ") + " and " + it.last()
+            }
+        }
+    }
+
+    private fun play(c: Command.PlayMedia): Outcome {
+        val pkg = if (c.app != null) {
+            apps.musicPackageFor(c.app) ?: return Outcome("${c.app.split(' ').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }} isn't installed.")
+        } else prefs.musicApp.ifEmpty { null }
+
+        val i = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).putExtra(SearchManager.QUERY, c.query)
+        val focus = when {
+            c.query.isEmpty() -> "vnd.android.cursor.item/*"
+            c.focus == MediaFocus.SONG -> "vnd.android.cursor.item/audio"
+            c.focus == MediaFocus.ARTIST -> MediaStore.Audio.Artists.ENTRY_CONTENT_TYPE
+            c.focus == MediaFocus.ALBUM -> MediaStore.Audio.Albums.ENTRY_CONTENT_TYPE
+            c.focus == MediaFocus.PLAYLIST -> MediaStore.Audio.Playlists.ENTRY_CONTENT_TYPE
+            else -> null // unstructured search
+        }
+        focus?.let { i.putExtra(MediaStore.EXTRA_MEDIA_FOCUS, it) }
+        c.artist?.let { i.putExtra(MediaStore.EXTRA_MEDIA_ARTIST, it) }
+        c.album?.let { i.putExtra(MediaStore.EXTRA_MEDIA_ALBUM, it) }
+        c.title?.let { i.putExtra(MediaStore.EXTRA_MEDIA_TITLE, it) }
+        c.playlist?.let { i.putExtra("android.intent.extra.playlist", it) }
+        pkg?.let { i.setPackage(it) }
+
+        val appName = pkg?.let { apps.label(it) }
+        if (i.resolveActivity(context.packageManager) == null) {
+            val launch = pkg?.let { context.packageManager.getLaunchIntentForPackage(it) }
+                ?: return Outcome("None of your apps accept voice music requests.")
+            start(launch)
+            return Outcome("$appName doesn't accept voice requests, so I opened it.", closeNow = true)
+        }
+        start(i)
+        val what = if (c.query.isEmpty()) "music" else c.query
+        return Outcome("Playing $what" + (appName?.let { " on $it" } ?: "") + ".", speak = false, closeNow = true)
+    }
+
+    private fun transport(a: TransportAction): Outcome {
+        val code = when (a) {
+            TransportAction.PLAY -> KeyEvent.KEYCODE_MEDIA_PLAY
+            TransportAction.PAUSE -> KeyEvent.KEYCODE_MEDIA_PAUSE
+            TransportAction.NEXT -> KeyEvent.KEYCODE_MEDIA_NEXT
+            TransportAction.PREVIOUS -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
+        }
+        val am = context.getSystemService(AudioManager::class.java)
+        am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+        am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+        val msg = when (a) {
+            TransportAction.PLAY -> "Resuming."
+            TransportAction.PAUSE -> "Paused."
+            TransportAction.NEXT -> "Skipping."
+            TransportAction.PREVIOUS -> "Going back."
+        }
+        return Outcome(msg, speak = false, closeNow = true)
+    }
+
+    private fun navigate(c: Command.Navigate): Outcome {
+        val dest = when (c.destination.lowercase()) {
+            "home", "my house", "my home", "the house" -> prefs.homeAddress.ifEmpty { "home" }
+            "work", "my work", "the office", "my office", "my job" -> prefs.workAddress.ifEmpty { "work" }
+            else -> c.destination
+        }
+        val chosen = prefs.mapsApp.ifEmpty { null }
+        val enc = Uri.encode(dest)
+        val useGoogle = (chosen == null || chosen == AppResolver.GOOGLE_MAPS) && apps.isInstalled(AppResolver.GOOGLE_MAPS)
+        val i = when {
+            useGoogle && c.mode == TravelMode.TRANSIT -> Intent(Intent.ACTION_VIEW,
+                Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$enc&travelmode=transit")).setPackage(AppResolver.GOOGLE_MAPS)
+            useGoogle -> {
+                val mode = when (c.mode) { TravelMode.WALK -> "w"; TravelMode.BIKE -> "b"; else -> "d" }
+                Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=$enc&mode=$mode")).setPackage(AppResolver.GOOGLE_MAPS)
+            }
+            chosen == AppResolver.WAZE -> Intent(Intent.ACTION_VIEW, Uri.parse("https://waze.com/ul?q=$enc&navigate=yes")).setPackage(AppResolver.WAZE)
+            else -> Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$enc")).apply { chosen?.let { setPackage(it) } }
+        }
+        start(i)
+        val note = if ((dest == "home" && prefs.homeAddress.isEmpty()) || (dest == "work" && prefs.workAddress.isEmpty()))
+            " Tip: save your ${dest} address in Errand's settings." else ""
+        return Outcome("Getting directions to $dest.$note", speak = false, closeNow = true)
+    }
+}

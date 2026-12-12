@@ -1,0 +1,50 @@
+package app.errand.speech
+
+import android.content.Context
+import org.json.JSONObject
+import org.vosk.Recognizer
+import org.vosk.android.RecognitionListener
+import org.vosk.android.SpeechService
+
+/** Fully offline recognition with the bundled Vosk model. */
+class VoskListener(private val context: Context, private val cb: Listener.Callbacks) : Listener, RecognitionListener {
+    private var recognizer: Recognizer? = null
+    private var service: SpeechService? = null
+    private var done = false
+    private var destroyed = false
+
+    override fun start() {
+        VoskModel.load(context, { model ->
+            if (destroyed) return@load
+            try {
+                val r = Recognizer(model, 16000f).also { recognizer = it }
+                service = SpeechService(r, 16000f).also { it.startListening(this, 10_000) }
+                cb.onReady()
+            } catch (e: Exception) {
+                cb.onError("Offline recognizer failed: ${e.message}", true)
+            }
+        }, { msg -> cb.onError(msg, true) })
+    }
+
+    private fun text(json: String?, key: String) = json?.let { runCatching { JSONObject(it).optString(key) }.getOrNull() }.orEmpty().trim()
+
+    override fun onPartialResult(hypothesis: String?) { text(hypothesis, "partial").takeIf { it.isNotEmpty() }?.let(cb::onPartial) }
+    override fun onResult(hypothesis: String?) = finish(text(hypothesis, "text"))
+    override fun onFinalResult(hypothesis: String?) = finish(text(hypothesis, "text"))
+
+    private fun finish(t: String) {
+        if (done || t.isEmpty()) return
+        done = true
+        service?.stop()
+        cb.onResults(listOf(t))
+    }
+
+    override fun onError(exception: Exception?) { if (!done) { done = true; cb.onError("Offline recognizer error: ${exception?.message}", true) } }
+    override fun onTimeout() { if (!done) { done = true; cb.onError("I didn't catch that.", false) } }
+
+    override fun destroy() {
+        destroyed = true
+        service?.shutdown(); service = null
+        recognizer?.close(); recognizer = null
+    }
+}

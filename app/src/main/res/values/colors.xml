@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="accent">#00897B</color>
+    <color name="card">#FFFFFF</color>
+    <color name="text">#202124</color>
+    <color name="launcher_bg">#00796B</color>
+</resources>
