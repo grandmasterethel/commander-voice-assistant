@@ -8,7 +8,7 @@ import java.util.Calendar
 
 class CommandParserTest {
     private var clock = LocalTime.of(14, 0)
-    private val p = CommandParser(wakePhrase = "hey google", now = { clock })
+    private val p = CommandParser(wakePhrase = "hey google", clock = { java.time.LocalDate.of(2026, 12, 12).atTime(clock) })
     private fun parse(s: String) = p.parse(s)
 
     // ---- timers ----
@@ -95,5 +95,5 @@ class CommandParserTest {
 
     // ---- other ----
     @Test fun dismiss() = assertEquals(Dismiss, parse("never mind"))
-    @Test fun unknown() = assertEquals(Unknown("what's the weather"), parse("what's the weather"))
+    @Test fun unknown() = assertEquals(Unknown("who is the president of france"), parse("who is the president of france"))
 }

@@ -15,6 +15,15 @@ object Numbers {
         "sixty" to 60, "seventy" to 70, "eighty" to 80, "ninety" to 90,
     )
 
+    private val ordinals = listOf(
+        "zeroth", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth",
+        "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth",
+    ).withIndex().associate { it.value to it.index } + mapOf("twentieth" to 20, "thirtieth" to 30)
+
+    private fun suffix(n: Int) = when {
+        n % 100 in 11..13 -> "th"; n % 10 == 1 -> "st"; n % 10 == 2 -> "nd"; n % 10 == 3 -> "rd"; else -> "th"
+    }
+
     private fun digit(s: String?) = s?.let { units[it] }?.takeIf { it in 1..9 }
 
     fun normalize(text: String): String {
@@ -27,9 +36,12 @@ object Numbers {
             when {
                 t in tens -> {
                     var v = tens.getValue(t)
-                    digit(toks.getOrNull(i + 1))?.let { v += it; i++ }
-                    out += v.toString()
+                    val n = toks.getOrNull(i + 1)
+                    val ord = n?.takeIf { it != "second" }?.let { ordinals[it] }?.takeIf { it in 1..9 }
+                    if (ord != null) { v += ord; i++; out += "$v${suffix(v)}" }
+                    else { digit(n)?.let { v += it; i++ }; out += v.toString() }
                 }
+                t in ordinals && t != "second" -> { val v = ordinals.getValue(t); out += "$v${suffix(v)}" }
                 t in units -> {
                     var v = units.getValue(t)
                     if (toks.getOrNull(i + 1) == "hundred") {

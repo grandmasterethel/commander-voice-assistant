@@ -1,5 +1,6 @@
 package app.errand.command
 
+import java.time.LocalDateTime
 import java.time.LocalTime
 
 /**
@@ -9,8 +10,10 @@ import java.time.LocalTime
 class CommandParser(
     musicApps: Collection<String> = DEFAULT_MUSIC_APPS,
     wakePhrase: String? = null,
-    private val now: () -> LocalTime = { LocalTime.now() },
+    private val clock: () -> LocalDateTime = { LocalDateTime.now() },
 ) {
+    private val now: () -> LocalTime = { clock().toLocalTime() }
+    private val rules = Rules(clock)
     private val apps = musicApps.map { it.lowercase().trim() }.filter { it.isNotEmpty() }.distinct().sortedByDescending { it.length }
 
     private val fillers = listOfNotNull(
@@ -26,17 +29,40 @@ class CommandParser(
         val lower = clean.lowercase()
         val num = Numbers.normalize(lower.replace('-', ' ').replace(Regex("\\s+"), " "))
         return dismiss(lower)
+            ?: rules.volume(num)
             ?: timer(num)
             ?: alarm(clean, num)
+            ?: rules.reminder(num)
+            ?: rules.calendar(clean, lower, num)
             ?: transport(lower)
+            ?: rules.ringer(lower)
+            ?: rules.brightness(num)
+            ?: rules.flashlight(lower)
+            ?: rules.toggle(lower)
+            ?: rules.camera(lower)
+            ?: rules.info(lower)
+            ?: rules.calc(num, clean)
+            ?: rules.weather(lower, num)
+            ?: rules.define(lower)
+            ?: rules.call(clean)
+            ?: rules.text(clean)
+            ?: rules.email(clean)
+            ?: rules.note(clean)
+            ?: rules.website(clean)
             ?: navigate(clean)
+            ?: rules.maps(clean, lower)
+            ?: rules.video(clean, lower)
+            ?: rules.photos(clean, lower)
             ?: media(clean)
+            ?: rules.openApp(clean)
+            ?: rules.search(clean)
             ?: Command.Unknown(clean)
     }
 
     internal fun clean(input: String): String {
         var s = input.replace('’', '\'').replace('‘', '\'')
             .replace(Regex("\\b([ap])\\.\\s?m\\.?", RegexOption.IGNORE_CASE)) { it.groupValues[1].lowercase() + "m" }
+            .replace(Regex("(?<=\\d),(?=\\d{3})"), "")
             .replace(Regex("[,!?;\"“”]"), " ")
             .replace(Regex("\\.(?=\\s|$)"), " ")
             .replace(Regex("\\s+"), " ").trim()
@@ -130,6 +156,7 @@ class CommandParser(
                 ?: Regex("^${Regex.escape(a)}$", RegexOption.IGNORE_CASE).find(rest)
             if (m != null) { app = a; rest = rest.substring(0, m.range.first).trim(); break }
         }
+        if (app == "youtube" && rest.isNotEmpty()) return Command.PlayVideo(rest)
         rest = rest.replace(Regex("^(?:some|me)\\s+", RegexOption.IGNORE_CASE), "")
         if (rest.isEmpty() || anything.matches(rest)) return Command.PlayMedia("", app = app)
 

@@ -9,7 +9,9 @@ import app.errand.Prefs
 /** Android forbids starting a microphone service at boot; offer a one-tap restart unless the assistant service already did it. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED || !Prefs(context).wakeEnabled) return
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        app.errand.Reminders.rearm(context)
+        if (!Prefs(context).wakeEnabled) return
         val appContext = context.applicationContext
         val pending = goAsync()
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({

@@ -34,3 +34,17 @@ adb shell am start -n app.errand/.AssistActivity --es text "set a timer for 5 mi
 - `keys/` — accessibility service for volume-key triggers.
 
 The bundled offline model is vosk-model-small-en-us-0.15 (Apache 2.0).
+
+## More commands
+
+Besides timers, alarms, music and navigation, Errand also handles:
+
+- **Phone controls:** flashlight, volume, brightness, Wi-Fi, Bluetooth, NFC and other settings panels, silent/vibrate, camera, screenshot, lock screen, battery level.
+- **People:** call, text (SMS, WhatsApp or Signal) and email. Messages and emails open prefilled, and you press send. Calls open the dialer unless "Place calls directly" is on.
+- **Calendar, reminders and notes:** create events, read today's agenda, find your next meeting, set reminders (Errand's own notifications), and send notes and lists to your notes app.
+- **Answers:** the time and date, arithmetic, weather (open-meteo.com), definitions and synonyms (dictionaryapi.dev), plus web and image search. Anything Errand doesn't recognise falls back to a web search.
+- **Apps and web:** open apps or settings pages, go to websites, find YouTube videos, show your photos, search the app store, show maps and nearby places, and preview a route.
+
+Each kind of action has a default-app setting.
+
+Testing: `./install.sh` installs only into the test profile (user 10). `./say.sh "what's the weather"` sends a typed command with spoken replies turned off.

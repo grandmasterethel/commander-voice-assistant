@@ -20,8 +20,8 @@ import app.errand.command.TravelMode
 import java.util.Calendar
 
 /** Carries out a parsed command by handing it to the right app. */
-class CommandExecutor(private val context: Context, private val prefs: Prefs, private val apps: AppResolver) {
-    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+class CommandExecutor(internal val context: Context, internal val prefs: Prefs, internal val apps: AppResolver) {
+    internal val main = android.os.Handler(android.os.Looper.getMainLooper())
 
     /** [closeNow]: another app is coming to the front, so the assistant card should go away immediately. */
     data class Outcome(
@@ -30,9 +30,20 @@ class CommandExecutor(private val context: Context, private val prefs: Prefs, pr
         val closeNow: Boolean = false,
         /** Started shortly after the first request, for apps that drop back-to-back requests. */
         val followUp: Intent? = null,
-        /** Work that finishes later (e.g. waiting for music to start); call the argument when done. */
-        val deferred: ((done: (String?) -> Unit) -> Unit)? = null,
+        /** Work that finishes later (a lookup, waiting for music to start); call the argument with the final outcome. */
+        val deferred: ((done: (Outcome) -> Unit) -> Unit)? = null,
+        /** Runtime permissions to request; the command is retried once they're granted. */
+        val permissions: List<String> = emptyList(),
+        /** Runs after the assistant card has closed (e.g. a screenshot of what's underneath). */
+        val afterClose: (() -> Unit)? = null,
     )
+
+    /** Run off the main thread, then deliver the outcome on it. */
+    internal fun background(work: () -> Outcome): Outcome = Outcome("One moment\u2026", speak = false, deferred = { done ->
+        Thread { val o = runCatching(work).getOrElse { Outcome("Sorry, that didn't work.") }; main.post { done(o) } }.start()
+    })
+
+    private val closed = Outcome("", speak = false, closeNow = true)
 
     fun execute(c: Command): Outcome = try {
         when (c) {
@@ -57,14 +68,63 @@ class CommandExecutor(private val context: Context, private val prefs: Prefs, pr
             is Command.PlayMedia -> play(c)
             is Command.Transport -> transport(c.action)
             is Command.Navigate -> navigate(c)
-            Command.Dismiss -> Outcome("", speak = false, closeNow = true)
-            is Command.Unknown -> Outcome("Sorry, I can't do that yet.")
+            is Command.RouteOverview -> routeOverview(c.destination)
+            is Command.ShowMap -> showMap(c.query)
+            is Command.Call -> call(c)
+            is Command.Text -> text(c)
+            is Command.Email -> email(c)
+            is Command.CreateEvent -> createEvent(c)
+            is Command.ShowCalendar -> showCalendar(c)
+            is Command.Agenda -> agenda(c)
+            is Command.NextEvent -> nextEvent(c)
+            is Command.Reminder -> reminder(c)
+            is Command.Note -> note(c)
+            Command.TellTime -> tellTime()
+            Command.TellDate -> tellDate()
+            Command.Battery -> battery()
+            is Command.Calculate -> calculate(c)
+            is Command.Weather -> weather(c)
+            is Command.Define -> define(c)
+            is Command.WebSearch -> webSearch(c.query)
+            is Command.ImageSearch -> imageSearch(c.query)
+            is Command.OpenApp -> openApp(c.name)
+            is Command.OpenWebsite -> openUrl(c.url)
+            is Command.PlayVideo -> playVideo(c.query)
+            is Command.ShowPhotos -> showPhotos(c)
+            is Command.StoreSearch -> storeSearch(c.query)
+            is Command.TakePhoto -> takePhoto(c)
+            is Command.Flashlight -> flashlight(c.on)
+            is Command.Toggle -> toggle(c)
+            is Command.Brightness -> brightness(c)
+            is Command.Volume -> volume(c)
+            is Command.Ringer -> ringer(c)
+            Command.Screenshot -> screenshot()
+            Command.LockScreen -> lockScreen()
+            Command.FindPhone -> Outcome("To find a lost phone, open google.com/android/find on another device. It can ring this phone even when it's on silent.")
+            Command.Dismiss -> closed
+            is Command.Unknown -> if (prefs.fallbackSearch && c.text.split(' ').size >= 2) webSearch(c.text)
+                else Outcome("Sorry, I can't do that yet.")
         }
     } catch (e: ActivityNotFoundException) {
         Outcome("I couldn't find an app that can do that.")
     }
 
-    private fun start(i: Intent) = context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    internal fun start(i: Intent) = context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+    /** Send [i] to [pkg] if that app can handle it, otherwise to whatever handles it by default. */
+    internal fun preferring(pkg: String, i: Intent): Intent {
+        if (pkg.isNotEmpty() && Intent(i).setPackage(pkg).resolveActivity(context.packageManager) != null) i.setPackage(pkg)
+        return i
+    }
+
+    /** True if an app other than an app store ("find an app for this link") would handle [i]. */
+    internal fun handled(i: Intent): Boolean {
+        if (i.`package` != null) return i.resolveActivity(context.packageManager) != null
+        return context.packageManager.queryIntentActivities(i, 0).any { it.activityInfo.packageName !in APP_STORES }
+    }
+
+    internal fun has(permission: String) =
+        androidx.core.content.ContextCompat.checkSelfPermission(context, permission) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
     /** Clock intent, sent to the chosen clock app when it can handle it. */
     private fun clock(action: String): Intent {
@@ -171,15 +231,15 @@ class CommandExecutor(private val context: Context, private val prefs: Prefs, pr
                     main.post {
                         if (url != null && runCatching {
                                 start(Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(pkg))
-                            }.isSuccess) done(null)
-                        else direct { ok -> if (ok) done(null) else done(viaIntent()) }
+                            }.isSuccess) done(closed)
+                        else direct { ok -> done(if (ok) closed else viaIntent()?.let { Outcome(it) } ?: closed) }
                     }
                 }.start()
             })
         }
         // Other apps: try the direct route first (starts playback in apps that otherwise only show search results).
         return Outcome("Starting ${appName ?: "music"}…", speak = false, deferred = { done ->
-            direct { ok -> if (ok) done(null) else done(viaIntent()) }
+            direct { ok -> done(if (ok) closed else viaIntent()?.let { Outcome(it) } ?: closed) }
         })
     }
 
@@ -221,9 +281,18 @@ class CommandExecutor(private val context: Context, private val prefs: Prefs, pr
             chosen == AppResolver.WAZE -> Intent(Intent.ACTION_VIEW, Uri.parse("https://waze.com/ul?q=$enc&navigate=yes")).setPackage(AppResolver.WAZE)
             else -> Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$enc")).apply { chosen?.let { setPackage(it) } }
         }
-        start(i)
+        if (handled(i)) start(i)
+        else {
+            // No maps app at all: directions on the web.
+            val mode = when (c.mode) { TravelMode.WALK -> "walking"; TravelMode.BIKE -> "bicycling"; TravelMode.TRANSIT -> "transit"; else -> "driving" }
+            openUrl("https://www.google.com/maps/dir/?api=1&destination=$enc&travelmode=$mode")
+        }
         val note = if ((dest == "home" && prefs.homeAddress.isEmpty()) || (dest == "work" && prefs.workAddress.isEmpty()))
             " Tip: save your ${dest} address in Errand's settings." else ""
         return Outcome("Getting directions to $dest.$note", speak = false, closeNow = true)
+    }
+
+    companion object {
+        val APP_STORES = setOf("com.android.vending", "org.fdroid.fdroid", "com.aurora.store", "com.machiav3lli.fdroid")
     }
 }

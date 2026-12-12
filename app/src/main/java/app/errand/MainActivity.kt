@@ -49,6 +49,17 @@ class SettingsFragment : PreferenceFragmentCompat() {
         fillApps(Prefs.MUSIC_APP, apps.musicApps(), "Ask each time / system default")
         fillApps(Prefs.MAPS_APP, apps.mapsApps(), "Google Maps if installed")
         fillApps(Prefs.CLOCK_APP, apps.clockApps(), "System default")
+        fillApps(Prefs.CAMERA_APP, apps.cameraApps(), "System default")
+        fillApps(Prefs.GALLERY_APP, apps.galleryApps(), "Google Photos if installed")
+        fillApps(Prefs.VIDEO_APP, apps.videoApps(), "YouTube")
+        fillApps(Prefs.BROWSER_APP, apps.browserApps(), "System default")
+        fillApps(Prefs.CALENDAR_APP, apps.calendarApps(), "System default")
+        fillApps(Prefs.NOTES_APP, apps.notesApps(), "Ask each time")
+        fillApps(Prefs.EMAIL_APP, apps.emailApps(), "System default")
+        click("setup_write_settings") {
+            startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:${requireContext().packageName}")))
+        }
+        click("setup_dnd") { startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
 
         click("talk") { startActivity(Intent(requireContext(), AssistActivity::class.java)) }
         click("setup_assistant") { openDefaultApps() }
@@ -86,6 +97,17 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
     override fun onResume() { super.onResume(); refresh() }
 
+    override fun onViewCreated(view: android.view.View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        // Keep the last settings clear of the navigation bar (Android 15+ is edge to edge).
+        listView.clipToPadding = false
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(listView) { v, insets ->
+            v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight,
+                insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom)
+            insets
+        }
+    }
+
     private fun refresh() {
         val ctx = requireContext()
         val isAssistant = ctx.getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT)
@@ -98,6 +120,12 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
         findPreference<Preference>("setup_accessibility")?.summary =
             if (accessibilityEnabled()) "✓ On" else "Off. Needed for volume-key triggers"
+        findPreference<Preference>("setup_write_settings")?.summary =
+            if (Settings.System.canWrite(ctx)) "✓ Errand can change brightness and auto-rotate"
+            else "Tap and turn on \u201cModify system settings\u201d so Errand can change brightness and auto-rotate"
+        findPreference<Preference>("setup_dnd")?.summary =
+            if (ctx.getSystemService(android.app.NotificationManager::class.java).isNotificationPolicyAccessGranted) "✓ Errand can switch silent mode and Do Not Disturb"
+            else "Tap and allow Errand so it can switch silent mode and Do Not Disturb"
         findPreference<SwitchPreferenceCompat>(Prefs.WAKE_ENABLED)?.summary =
             if (!isAssistant) "Works best with Errand as the default assistant (so it can open over other apps)"
             else "Mic stays on in the background; uses some battery"
@@ -159,6 +187,47 @@ class SettingsFragment : PreferenceFragmentCompat() {
                   • Navigate to 1600 Amphitheatre Parkway
                   • Take me home · Directions to work
                   • How do I get to the library by foot
+                  • Map of Paris · Where is the Eiffel Tower
+                  • Nearest gas station · Coffee near me
+                  • How far is Boston · Traffic to work
+
+                Phone
+                  • Turn on the flashlight · Flashlight off
+                  • Volume up · Set volume to 40% · Mute
+                  • Brightness down · Set brightness to 70%
+                  • Turn on Wi-Fi / Bluetooth / NFC
+                  • Put my phone on vibrate · Turn on Do Not Disturb
+                  • Take a picture · Take a selfie · Record a video
+                  • Take a screenshot · Lock the phone
+                  • Battery level
+
+                People
+                  • Call Mom · Call 555 123 4567
+                  • Text Sam I'm running late
+                  • Send a WhatsApp to Alex saying on my way
+                  • Email Jo about dinner
+                  (Messages and emails open ready to send; you press send.)
+
+                Calendar, reminders and notes
+                  • Add dentist appointment tomorrow at 3 pm
+                  • What's on my calendar today
+                  • When's my next meeting · Where's my next meeting
+                  • Remind me to call the bank at 5 pm
+                  • Remind me tomorrow morning to water the plants
+                  • Note to self: buy more coffee · Start a shopping list
+
+                Answers
+                  • What time is it · What's the date
+                  • What's the weather · Will it rain tomorrow
+                  • What's 15% of 80 · Square root of 144
+                  • Define serendipity · Synonyms for happy
+                  • Search for pizza recipes · Show me pictures of otters
+
+                Apps and web
+                  • Open Calculator · Open Wi-Fi settings
+                  • Go to wikipedia.org
+                  • Play videos of cats on YouTube
+                  • Show my photos from Paris
                 """.trimIndent(),
             )
             .setPositiveButton("OK", null)

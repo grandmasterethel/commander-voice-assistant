@@ -43,6 +43,15 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
     private var engineIndex = 0
     private var awaitingExternal = false
     private var wakePaused = false
+    private var silent = false
+    private var pending: Command? = null
+    private var afterClose: (() -> Unit)? = null
+
+    private val permissionRequest = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
+        val c = pending; pending = null
+        if (c != null && r.values.all { it }) run(c)
+        else { show("OK. I'll need that permission to do it."); handler.postDelayed({ finish() }, 3000) }
+    }
 
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) listen() else showStatus("Errand needs the microphone to hear you. You can still type a command.")
@@ -69,7 +78,14 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         Notifications.cancelTapToTalk(this)
         WakeBus.pause(); wakePaused = true
 
-        findViewById<View>(R.id.root).setOnClickListener { finish() }
+        val root = findViewById<View>(R.id.root)
+        // Android 15+ draws apps edge to edge; keep the card above the navigation bar and keyboard.
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val bars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.ime())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+        root.setOnClickListener { finish() }
         findViewById<View>(R.id.card).setOnClickListener { }
         findViewById<View>(R.id.settings).setOnClickListener {
             startActivity(Intent(this, MainActivity::class.java)); finish()
@@ -94,6 +110,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
 
     /** `adb shell am start -n app.errand/.AssistActivity --es text "set a timer for 5 minutes"` runs a command without speaking. */
     private fun handleLaunch(intent: Intent?) {
+        silent = intent?.getBooleanExtra(EXTRA_SILENT, false) == true
         val typed = intent?.getStringExtra(EXTRA_TEXT)
         if (!typed.isNullOrBlank()) handle(listOf(typed)) else begin()
     }
@@ -159,27 +176,38 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         val parsed = alternatives.map { it to parser.parse(it) }
         val (heard, command) = parsed.firstOrNull { it.second !is Command.Unknown } ?: parsed.first()
         transcript.text = heard
+        run(command)
+    }
+
+    private fun run(command: Command) {
+        android.util.Log.i("Errand", "command: $command")
         val out = executor.execute(command)
-        response.text = out.message
+        if (out.permissions.isNotEmpty()) {
+            show(out.message, out.speak)
+            pending = command
+            permissionRequest.launch(out.permissions.toTypedArray())
+            return
+        }
+        apply(out)
+    }
+
+    private fun show(message: String, speak: Boolean = true) {
+        response.text = message
         showStatus("")
-        if (out.speak && prefs.speak && out.message.isNotEmpty()) Speaker.say(out.message)
+        if (speak && !silent && prefs.speak && message.isNotEmpty()) Speaker.say(message)
+    }
+
+    private fun apply(out: CommandExecutor.Outcome) {
+        android.util.Log.i("Errand", "reply: ${out.message}")
+        show(out.message, out.speak)
+        afterClose = out.afterClose
         val deferred = out.deferred
-        if (deferred != null) {
-            deferred { problem ->
-                if (isFinishing || isDestroyed) return@deferred
-                if (problem == null) finish()
-                else {
-                    response.text = problem
-                    if (prefs.speak) Speaker.say(problem)
-                    handler.postDelayed({ finish() }, 3000)
-                }
-            }
-        } else if (out.followUp != null) handler.postDelayed({
-            runCatching { startActivity(out.followUp) }
-            finish()
-        }, 800)
-        else if (out.closeNow) finish()
-        else handler.postDelayed({ finish() }, (2000L + out.message.length * 50L).coerceAtMost(6000L))
+        when {
+            deferred != null -> deferred { next -> if (!isFinishing && !isDestroyed) apply(next) }
+            out.followUp != null -> handler.postDelayed({ runCatching { startActivity(out.followUp) }; finish() }, 800)
+            out.closeNow -> finish()
+            else -> handler.postDelayed({ finish() }, (2500L + out.message.length * 50L).coerceAtMost(9000L))
+        }
     }
 
     override fun onStop() {
@@ -193,9 +221,12 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         handler.removeCallbacksAndMessages(null)
         listener?.destroy(); listener = null
         if (wakePaused) { wakePaused = false; WakeBus.resume() }
+        afterClose?.let { a -> afterClose = null; Handler(Looper.getMainLooper()).postDelayed(a, 600) }
     }
 
     companion object {
         const val EXTRA_TEXT = "text"
+        /** Testing aid: never speak replies. */
+        const val EXTRA_SILENT = "silent"
     }
 }

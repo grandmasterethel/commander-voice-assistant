@@ -22,6 +22,17 @@ class AppResolver(private val context: Context) {
     fun musicApps() = handlers(Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH))
     fun mapsApps() = handlers(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=coffee")))
     fun clockApps() = handlers(Intent(AlarmClock.ACTION_SET_TIMER))
+    fun browserApps() = handlers(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")).addCategory(Intent.CATEGORY_BROWSABLE))
+        .filter { it.pkg !in NOT_BROWSERS }
+    fun cameraApps() = handlers(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
+    fun calendarApps() = handlers(Intent(Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI))
+    fun emailApps() = handlers(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")))
+    fun notesApps() = handlers(Intent(Intent.ACTION_SEND).setType("text/plain"))
+    fun galleryApps() = handlers(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_GALLERY)) +
+        listOf(GOOGLE_PHOTOS).filter { p -> isInstalled(p) && handlers(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_GALLERY)).none { it.pkg == p } }
+            .mapNotNull { p -> label(p)?.let { App(p, it) } }
+    fun videoApps() = (listOf(YOUTUBE, NEWPIPE, "app.revanced.android.youtube", "org.schabi.newpipe", "free.rm.skytube.oss", "com.github.libretube")
+        .distinct().filter(::isInstalled).mapNotNull { p -> label(p)?.let { App(p, it) } })
 
     fun isInstalled(pkg: String) = runCatching { pm.getPackageInfo(pkg, 0) }.isSuccess
     fun label(pkg: String): String? = runCatching { pm.getApplicationInfo(pkg, 0).loadLabel(pm).toString() }.getOrNull()
@@ -39,6 +50,11 @@ class AppResolver(private val context: Context) {
 
     companion object {
         const val GOOGLE_MAPS = "com.google.android.apps.maps"
+        const val GOOGLE_PHOTOS = "com.google.android.apps.photos"
+        const val YOUTUBE = "com.google.android.youtube"
+        const val NEWPIPE = "org.schabi.newpipe"
+        /** Apps that claim web links but aren't browsers. */
+        val NOT_BROWSERS = setOf("com.google.android.youtube", "com.google.android.apps.maps", "com.google.android.apps.youtube.music")
         const val WAZE = "com.waze"
         const val FUTO_VOICE = "org.futo.voiceinput"
 

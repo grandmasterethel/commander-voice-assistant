@@ -1,5 +1,7 @@
 package app.errand.keys
 
+import android.content.Intent
+
 import android.accessibilityservice.AccessibilityService
 import android.media.AudioManager
 import android.os.Handler
@@ -21,7 +23,11 @@ class KeyTriggerService : AccessibilityService() {
     private var comboFired = false
     private val longPress = Runnable { longFired = true; Launcher.launch(this) }
 
-    override fun onServiceConnected() { prefs = Prefs(this) }
+    override fun onServiceConnected() { prefs = Prefs(this); instance = this }
+
+    override fun onUnbind(intent: Intent?): Boolean { instance = null; return super.onUnbind(intent) }
+
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
     override fun onInterrupt() {}
 
@@ -65,5 +71,9 @@ class KeyTriggerService : AccessibilityService() {
         }
     }
 
-    companion object { const val LONG_PRESS_MS = 600L }
+    companion object {
+        const val LONG_PRESS_MS = 600L
+        /** Set while the accessibility service is on; used for screenshot and lock-screen commands. */
+        @Volatile var instance: KeyTriggerService? = null
+    }
 }
