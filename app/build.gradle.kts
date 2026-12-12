@@ -16,6 +16,23 @@ android {
         ndk { abiFilters += "arm64-v8a" }
     }
 
+    // "full" is the normal app. "offline" has no INTERNET permission at all, so Android itself guarantees
+    // that Errand never goes online. It installs alongside the full app as "Errand Offline".
+    flavorDimensions += "network"
+    productFlavors {
+        create("full") {
+            dimension = "network"
+            buildConfigField("boolean", "OFFLINE", "false")
+        }
+        create("offline") {
+            dimension = "network"
+            applicationIdSuffix = ".offline"
+            versionNameSuffix = "-offline"
+            buildConfigField("boolean", "OFFLINE", "true")
+        }
+    }
+    buildFeatures { buildConfig = true }
+
     buildTypes {
         release {
             isMinifyEnabled = false

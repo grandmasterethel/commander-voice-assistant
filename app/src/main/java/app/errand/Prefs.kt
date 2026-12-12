@@ -14,8 +14,10 @@ class Prefs(context: Context) {
     val workAddress get() = sp.getString(WORK_ADDRESS, "")!!.trim()
     val recognizer get() = sp.getString(RECOGNIZER, "auto")!!
     val speak get() = sp.getBoolean(SPEAK, true)
-    val ytmLookup get() = sp.getBoolean(YTM_LOOKUP, true)
-    val fallbackSearch get() = sp.getBoolean(FALLBACK_SEARCH, true)
+    val ytmLookup get() = sp.getBoolean(YTM_LOOKUP, true) && !privacy.offline
+    /** The offline build is always OFFLINE, whatever the setting says. */
+    val privacy: Privacy get() = if (BuildConfig.OFFLINE) Privacy.OFFLINE else Privacy.from(sp.getString(PRIVACY, "standard"))
+    val fallbackSearch get() = sp.getBoolean(FALLBACK_SEARCH, true) && !privacy.offline
     val callDirect get() = sp.getBoolean(CALL_DIRECT, false)
     val browserApp get() = sp.getString(BROWSER_APP, "")!!
     val searchEngine get() = sp.getString(SEARCH_ENGINE, "google")!!
@@ -26,7 +28,7 @@ class Prefs(context: Context) {
     val notesApp get() = sp.getString(NOTES_APP, "")!!
     val messagingApp get() = sp.getString(MESSAGING_APP, "sms")!!
     val galleryApp get() = sp.getString(GALLERY_APP, "")!!
-    val onlineLookups get() = sp.getBoolean(ONLINE_LOOKUPS, true)
+    val onlineLookups get() = sp.getBoolean(ONLINE_LOOKUPS, true) && !privacy.offline
     val tempUnit get() = sp.getString(TEMP_UNIT, "auto")!!
     var wakeEnabled
         get() = sp.getBoolean(WAKE_ENABLED, false)
@@ -46,6 +48,7 @@ class Prefs(context: Context) {
         const val SPEAK = "speak"
         const val YTM_LOOKUP = "ytm_lookup"
         const val FALLBACK_SEARCH = "fallback_search"
+        const val PRIVACY = "privacy"
         const val CALL_DIRECT = "call_direct"
         const val BROWSER_APP = "browser_app"
         const val SEARCH_ENGINE = "search_engine"

@@ -34,6 +34,13 @@ internal fun CommandExecutor.openApp(name: String): Outcome {
 }
 
 internal fun CommandExecutor.playVideo(query: String): Outcome {
+    if (prefs.privacy.noGoogle && prefs.videoApp.isEmpty()) {
+        // Prefer a YouTube front end that doesn't use Google's app; otherwise a non-Google video search.
+        val alt = apps.videoApps().firstOrNull { !Privacy.isGoogle(it.pkg) }
+        if (alt == null) return openUrl("https://duckduckgo.com/?ia=videos&iax=videos&q=" + Uri.encode(query))
+            .copy(message = "Here are videos of $query.")
+        return searchIn(alt.pkg, query) ?: openUrl("https://duckduckgo.com/?ia=videos&iax=videos&q=" + Uri.encode(query))
+    }
     val url = "https://www.youtube.com/results?search_query=" + Uri.encode(query)
     val pkg = prefs.videoApp.ifEmpty { AppResolver.YOUTUBE }
     val i = Intent(Intent.ACTION_VIEW, Uri.parse(url))
@@ -47,8 +54,18 @@ internal fun CommandExecutor.playVideo(query: String): Outcome {
     return Outcome("Here are videos of $query.", speak = false, closeNow = true)
 }
 
+/** Hand a search to [pkg], or to a YouTube link it claims; null if it takes neither. */
+private fun CommandExecutor.searchIn(pkg: String, query: String): Outcome? {
+    val search = Intent(Intent.ACTION_SEARCH).setPackage(pkg).putExtra(android.app.SearchManager.QUERY, query)
+    val link = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(query))).setPackage(pkg)
+    val i = listOf(search, link).firstOrNull { it.resolveActivity(context.packageManager) != null } ?: return null
+    start(i)
+    return Outcome("Searching for $query.", speak = false, closeNow = true)
+}
+
 internal fun CommandExecutor.showPhotos(c: Command.ShowPhotos): Outcome {
-    val pkg = prefs.galleryApp.ifEmpty { if (apps.isInstalled(AppResolver.GOOGLE_PHOTOS)) AppResolver.GOOGLE_PHOTOS else "" }
+    val googlePhotosOk = !prefs.privacy.noGoogle && apps.isInstalled(AppResolver.GOOGLE_PHOTOS)
+    val pkg = prefs.galleryApp.ifEmpty { if (googlePhotosOk) AppResolver.GOOGLE_PHOTOS else "" }
     if (c.query != null && pkg == AppResolver.GOOGLE_PHOTOS) {
         // Google Photos understands places, people, things and dates in its search.
         start(Intent(Intent.ACTION_VIEW, Uri.parse("https://photos.google.com/search/" + Uri.encode(c.query))).setPackage(pkg))
@@ -61,7 +78,13 @@ internal fun CommandExecutor.showPhotos(c: Command.ShowPhotos): Outcome {
 }
 
 internal fun CommandExecutor.storeSearch(query: String): Outcome {
-    start(Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=" + Uri.encode(query) + "&c=apps")))
+    val i = Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=" + Uri.encode(query) + "&c=apps"))
+    if (prefs.privacy.noGoogle) {
+        // F-Droid and other stores also understand market:// links.
+        context.packageManager.queryIntentActivities(i, 0).map { it.activityInfo.packageName }
+            .firstOrNull { !Privacy.isGoogle(it) }?.let { i.setPackage(it) }
+    }
+    start(i)
     return Outcome("Searching the app store for $query.", speak = false, closeNow = true)
 }
 
@@ -77,7 +100,8 @@ internal fun CommandExecutor.routeOverview(dest: String): Outcome {
     val d = place(dest)
     val url = "https://www.google.com/maps/dir/?api=1&destination=" + Uri.encode(d)
     val i = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-    val maps = prefs.mapsApp.ifEmpty { AppResolver.GOOGLE_MAPS }
+    val maps = prefs.mapsApp.ifEmpty { if (prefs.privacy.noGoogle) "" else AppResolver.GOOGLE_MAPS }
+    if (maps.isEmpty()) return showMap(d)
     if (maps == AppResolver.GOOGLE_MAPS && apps.isInstalled(maps)) i.setPackage(maps)
     else if (maps != AppResolver.GOOGLE_MAPS) return showMap(d)
     if (i.`package` == null) { openUrl(url); return Outcome("Here's the route to $dest.", speak = false, closeNow = true) }
@@ -90,6 +114,11 @@ internal fun CommandExecutor.showMap(query: String): Outcome {
     val i = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(q)))
     preferring(prefs.mapsApp, i)
     if (handled(i)) start(i)
-    else openUrl("https://www.google.com/maps/search/?api=1&query=" + Uri.encode(q)) // no maps app: use the web
+    else openUrl(webMapUrl(q)) // no maps app: use the web
     return Outcome("Here's $query on the map.", speak = false, closeNow = true)
 }
+
+/** Map search on the web: OpenStreetMap in No Google mode, otherwise Google Maps. */
+internal fun CommandExecutor.webMapUrl(q: String): String =
+    if (prefs.privacy.noGoogle) "https://www.openstreetmap.org/search?query=" + Uri.encode(q)
+    else "https://www.google.com/maps/search/?api=1&query=" + Uri.encode(q)

@@ -48,3 +48,16 @@ Besides timers, alarms, music and navigation, Errand also handles:
 Each kind of action has a default-app setting.
 
 Testing: `./install.sh` installs only into the test profile (user 10). `./say.sh "what's the weather"` sends a typed command with spoken replies turned off.
+
+## Privacy levels
+
+Settings › Privacy level. Choosing a level sets every default to match and lists what changed.
+
+- **Standard:** uses whatever works best, Google services included.
+- **No Google:** no Google speech recognition (including the Pixel's on-device recognizer), search, maps, YouTube, Photos or text-to-speech defaults. Errand picks non-Google apps where one is installed. Web fallbacks go to DuckDuckGo and OpenStreetMap. Apps you choose yourself are still used.
+- **Offline:** No Google, plus Errand makes no network requests of its own: no weather, dictionary or YouTube Music lookups, no automatic web search, and only offline speech recognition (Vosk, FUTO Voice Input, or a non-Google on-device recognizer).
+
+There are two builds:
+
+- `./gradlew assembleFullDebug`: the normal app, `app.errand`.
+- `./gradlew assembleOfflineDebug`: **Errand Offline** (`app.errand.offline`). It has no INTERNET permission, so Android itself guarantees it never goes online. It's locked to the Offline level and installs alongside the full app.

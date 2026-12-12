@@ -56,9 +56,14 @@ class SystemListener(
 
     companion object {
         /** Recognizers to try, best first: on-device, then Google's service, then any other installed service. */
-        fun factories(context: Context): List<() -> SpeechRecognizer> {
+        /**
+         * Recognizers to try, best first. NO_GOOGLE drops Google's recognizers (including Pixel's on-device one);
+         * OFFLINE keeps only the on-device recognizer, which by definition never uploads audio.
+         */
+        fun factories(context: Context, privacy: app.errand.Privacy = app.errand.Privacy.STANDARD): List<() -> SpeechRecognizer> {
             val list = mutableListOf<() -> SpeechRecognizer>()
-            if (SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
+            val onDeviceAllowed = !privacy.noGoogle || !app.errand.Privacy.onDeviceRecognizerIsGoogle(context)
+            if (onDeviceAllowed && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
                 list += { SpeechRecognizer.createOnDeviceSpeechRecognizer(context) }
             }
             val skip = setOf(context.packageName, AppResolver.FUTO_VOICE)
@@ -68,7 +73,9 @@ class SystemListener(
                 .sortedBy {
                     when (it.packageName) { "com.google.android.googlequicksearchbox" -> 0; "com.google.android.tts" -> 1; else -> 2 }
                 }
-            services.forEach { comp -> list += { SpeechRecognizer.createSpeechRecognizer(context, comp) } }
+            // Other recognition services may send audio to a server, so offline mode never uses them.
+            if (!privacy.offline) services.filter { !privacy.noGoogle || !app.errand.Privacy.isGoogle(it.packageName) }
+                .forEach { comp -> list += { SpeechRecognizer.createSpeechRecognizer(context, comp) } }
             return list
         }
     }

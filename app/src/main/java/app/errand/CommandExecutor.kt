@@ -100,7 +100,9 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
             is Command.Ringer -> ringer(c)
             Command.Screenshot -> screenshot()
             Command.LockScreen -> lockScreen()
-            Command.FindPhone -> Outcome("To find a lost phone, open google.com/android/find on another device. It can ring this phone even when it's on silent.")
+            Command.FindPhone -> Outcome(if (prefs.privacy.noGoogle)
+                "Errand can't find a lost phone by itself. Without Google, apps like microG's Find My Device or a ring-by-SMS app can do it, set up in advance."
+                else "To find a lost phone, open google.com/android/find on another device. It can ring this phone even when it's on silent.")
             Command.Dismiss -> closed
             is Command.Unknown -> if (prefs.fallbackSearch && c.text.split(' ').size >= 2) webSearch(c.text)
                 else Outcome("Sorry, I can't do that yet.")
@@ -270,7 +272,7 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
         }
         val chosen = prefs.mapsApp.ifEmpty { null }
         val enc = Uri.encode(dest)
-        val useGoogle = (chosen == null || chosen == AppResolver.GOOGLE_MAPS) && apps.isInstalled(AppResolver.GOOGLE_MAPS)
+        val useGoogle = (chosen == AppResolver.GOOGLE_MAPS || (chosen == null && !prefs.privacy.noGoogle)) && apps.isInstalled(AppResolver.GOOGLE_MAPS)
         val i = when {
             useGoogle && c.mode == TravelMode.TRANSIT -> Intent(Intent.ACTION_VIEW,
                 Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$enc&travelmode=transit")).setPackage(AppResolver.GOOGLE_MAPS)
@@ -285,7 +287,8 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
         else {
             // No maps app at all: directions on the web.
             val mode = when (c.mode) { TravelMode.WALK -> "walking"; TravelMode.BIKE -> "bicycling"; TravelMode.TRANSIT -> "transit"; else -> "driving" }
-            openUrl("https://www.google.com/maps/dir/?api=1&destination=$enc&travelmode=$mode")
+            if (prefs.privacy.noGoogle) openUrl(webMapUrl(dest))
+            else openUrl("https://www.google.com/maps/dir/?api=1&destination=$enc&travelmode=$mode")
         }
         val note = if ((dest == "home" && prefs.homeAddress.isEmpty()) || (dest == "work" && prefs.workAddress.isEmpty()))
             " Tip: save your ${dest} address in Errand's settings." else ""

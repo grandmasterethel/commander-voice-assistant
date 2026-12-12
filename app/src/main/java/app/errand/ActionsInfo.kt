@@ -63,7 +63,7 @@ internal fun CommandExecutor.openUrl(url: String): Outcome {
 
 internal fun CommandExecutor.webSearch(query: String): Outcome {
     val engine = prefs.searchEngine
-    if (engine == "google" && prefs.browserApp.isEmpty()) {
+    if (engine == "google" && prefs.browserApp.isEmpty() && !prefs.privacy.noGoogle) {
         val i = Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, query)
         if (i.resolveActivity(context.packageManager) != null) {
             start(i); return Outcome("Searching for $query.", speak = false, closeNow = true)
@@ -88,6 +88,7 @@ internal fun CommandExecutor.imageSearch(query: String): Outcome {
 
 internal fun CommandExecutor.define(c: Command.Define): Outcome {
     val fallback = { webSearch(if (c.synonyms) "synonyms for ${c.word}" else "define ${c.word}") }
+    if (prefs.privacy.offline) return Outcome("Looking up words needs the internet, and Errand is in offline mode.")
     if (!prefs.onlineLookups) return fallback()
     return background {
         val body = Net.get("https://api.dictionaryapi.dev/api/v2/entries/en/${Uri.encode(c.word)}") ?: return@background fallback()
@@ -142,6 +143,7 @@ private fun geocode(name: String): Place? {
 internal fun CommandExecutor.weather(c: Command.Weather): Outcome {
     val day = when (c.dayOffset) { 0 -> "today"; 1 -> "tomorrow"; else -> dayText(LocalDate.now().plusDays(c.dayOffset.toLong())).removePrefix("on ") }
     val fallback = { webSearch(listOfNotNull("weather", c.place, day.takeIf { c.dayOffset > 0 }).joinToString(" ")) }
+    if (prefs.privacy.offline) return Outcome("Weather needs the internet, and Errand is in offline mode.")
     if (!prefs.onlineLookups) return fallback()
     if (c.place == null && !has(Manifest.permission.ACCESS_COARSE_LOCATION))
         return Outcome("To tell you the local weather I need your approximate location.", permissions = listOf(Manifest.permission.ACCESS_COARSE_LOCATION))

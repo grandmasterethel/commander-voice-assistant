@@ -11,8 +11,14 @@ object Speaker : TextToSpeech.OnInitListener {
     private var ready = false
     private var queued: String? = null
 
-    fun init(context: Context) {
-        if (tts == null) tts = TextToSpeech(context.applicationContext, this)
+    private var engine: String? = null
+
+    /** [enginePkg]: a specific TTS engine (e.g. a non-Google one in No Google mode), or null for the default. */
+    fun init(context: Context, enginePkg: String? = null) {
+        if (tts != null && engine == enginePkg) return
+        tts?.shutdown(); ready = false
+        engine = enginePkg
+        tts = if (enginePkg != null) TextToSpeech(context.applicationContext, this, enginePkg) else TextToSpeech(context.applicationContext, this)
     }
 
     override fun onInit(status: Int) {

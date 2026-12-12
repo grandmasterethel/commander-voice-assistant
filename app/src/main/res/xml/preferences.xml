@@ -8,6 +8,13 @@
         <Preference app:key="help" app:title="Things you can say" app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
+    <PreferenceCategory app:title="Privacy" app:iconSpaceReserved="false">
+        <ListPreference app:key="privacy" app:title="Privacy level" app:defaultValue="standard"
+            app:entries="@array/privacy_names" app:entryValues="@array/privacy_values"
+            app:dialogTitle="Choosing a level sets the defaults below to match"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
     <PreferenceCategory app:title="Default apps" app:iconSpaceReserved="false">
         <ListPreference app:key="music_app" app:title="Music" app:defaultValue="" app:iconSpaceReserved="false" />
         <ListPreference app:key="maps_app" app:title="Navigation" app:defaultValue="" app:iconSpaceReserved="false" />

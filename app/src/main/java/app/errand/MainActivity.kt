@@ -60,6 +60,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
             startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:${requireContext().packageName}")))
         }
         click("setup_dnd") { startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
+        setUpPrivacy()
 
         click("talk") { startActivity(Intent(requireContext(), AssistActivity::class.java)) }
         click("setup_assistant") { openDefaultApps() }
@@ -96,6 +97,60 @@ class SettingsFragment : PreferenceFragmentCompat() {
     }
 
     override fun onResume() { super.onResume(); refresh() }
+
+    private fun setUpPrivacy() {
+        val pref = findPreference<ListPreference>(Prefs.PRIVACY) ?: return
+        pref.summaryProvider = Preference.SummaryProvider<ListPreference> { p ->
+            if (BuildConfig.OFFLINE) "Offline build: Errand has no internet permission, so it can't go online at all"
+            else when (Privacy.from(p.value)) {
+                Privacy.STANDARD -> "Standard. Uses Google services where they work best"
+                Privacy.NO_GOOGLE -> "No Google. Nothing goes to Google unless you choose a Google app yourself"
+                Privacy.OFFLINE -> "Offline. Errand makes no network requests and avoids Google"
+            }
+        }
+        if (BuildConfig.OFFLINE) {
+            pref.isEnabled = false
+            listOf(Prefs.ONLINE_LOOKUPS, Prefs.YTM_LOOKUP, Prefs.FALLBACK_SEARCH, Prefs.TEMP_UNIT)
+                .forEach { findPreference<Preference>(it)?.isEnabled = false }
+            // First run of the offline build: set everything up for it once.
+            val sp = preferenceManager.sharedPreferences!!
+            if (!sp.getBoolean("offline_applied", false)) {
+                Privacy.apply(requireContext(), Privacy.OFFLINE)
+                sp.edit().putBoolean("offline_applied", true).apply()
+                syncFromStorage()
+            }
+            return
+        }
+        pref.setOnPreferenceChangeListener { _, value ->
+            val level = Privacy.from(value as String)
+            val changes = Privacy.apply(requireContext(), level)
+            syncFromStorage()
+            AlertDialog.Builder(requireContext())
+                .setTitle(when (level) { Privacy.STANDARD -> "Standard"; Privacy.NO_GOOGLE -> "No Google"; Privacy.OFFLINE -> "Offline" })
+                .setMessage((listOf(when (level) {
+                    Privacy.STANDARD -> "Errand will use whatever works best, including Google services."
+                    Privacy.NO_GOOGLE -> "Errand won't send anything to Google: no Google speech recognition, search, maps or YouTube defaults. Any app you pick yourself is still used."
+                    Privacy.OFFLINE -> "Errand itself won't use the internet: no weather, dictionary or music lookups, and only offline speech recognition. Apps you open, such as a browser, can still go online. For a guarantee, use the Errand Offline build, which has no internet permission at all."
+                }) + (if (changes.size > 1) listOf("", "Changed:") + changes.filterNot { it.startsWith("Privacy:") }.map { "• $it" } else emptyList()))
+                    .joinToString("\n"))
+                .setPositiveButton("OK", null)
+                .show()
+            false // apply() already saved it
+        }
+    }
+
+    /** Settings changed behind the preference objects' backs (by Privacy.apply): reload what they show. */
+    private fun syncFromStorage() {
+        val sp = preferenceManager.sharedPreferences!!
+        fun walk(group: androidx.preference.PreferenceGroup) {
+            for (i in 0 until group.preferenceCount) when (val p = group.getPreference(i)) {
+                is androidx.preference.PreferenceGroup -> walk(p)
+                is ListPreference -> sp.getString(p.key, null)?.let { if (p.value != it) p.value = it }
+                is SwitchPreferenceCompat -> if (sp.contains(p.key)) p.isChecked = sp.getBoolean(p.key, p.isChecked)
+            }
+        }
+        walk(preferenceScreen)
+    }
 
     override fun onViewCreated(view: android.view.View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)

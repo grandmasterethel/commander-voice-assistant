@@ -74,7 +74,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         apps = AppResolver(this)
         parser = CommandParser(apps.musicAppNames(), prefs.wakePhrase)
         executor = CommandExecutor(this, prefs, apps)
-        Speaker.init(this)
+        Speaker.init(this, Privacy.ttsEngine(this, prefs.privacy))
         Notifications.cancelTapToTalk(this)
         WakeBus.pause(); wakePaused = true
 
@@ -122,7 +122,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
     }
 
     private fun buildEngines(): List<() -> Listener> {
-        val system = SystemListener.factories(this).map { f -> { SystemListener(this, f, this) as Listener } }
+        val system = SystemListener.factories(this, prefs.privacy).map { f -> { SystemListener(this, f, this) as Listener } }
         val vosk: () -> Listener = { VoskListener(this, this) }
         val futoInstalled = FutoListener.intent().resolveActivity(packageManager) != null
         val futo: () -> Listener = { FutoListener(futoResult, this).also { awaitingExternal = true } }
