@@ -14,6 +14,7 @@ class Prefs(context: Context) {
     val workAddress get() = sp.getString(WORK_ADDRESS, "")!!.trim()
     val recognizer get() = sp.getString(RECOGNIZER, "auto")!!
     val speak get() = sp.getBoolean(SPEAK, true)
+    val ytmLookup get() = sp.getBoolean(YTM_LOOKUP, true)
     var wakeEnabled
         get() = sp.getBoolean(WAKE_ENABLED, false)
         set(v) = sp.edit { putBoolean(WAKE_ENABLED, v) }
@@ -30,6 +31,7 @@ class Prefs(context: Context) {
         const val WORK_ADDRESS = "work_address"
         const val RECOGNIZER = "recognizer"
         const val SPEAK = "speak"
+        const val YTM_LOOKUP = "ytm_lookup"
         const val WAKE_ENABLED = "wake_enabled"
         const val WAKE_PHRASE = "wake_phrase"
         const val WAKE_REQUIRE_PAUSE = "wake_require_pause"

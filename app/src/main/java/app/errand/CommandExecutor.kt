@@ -21,6 +21,7 @@ import java.util.Calendar
 
 /** Carries out a parsed command by handing it to the right app. */
 class CommandExecutor(private val context: Context, private val prefs: Prefs, private val apps: AppResolver) {
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
 
     /** [closeNow]: another app is coming to the front, so the assistant card should go away immediately. */
     data class Outcome(
@@ -159,12 +160,26 @@ class CommandExecutor(private val context: Context, private val prefs: Prefs, pr
         if (pkg == null) {
             return viaIntent()?.let { Outcome(it) } ?: Outcome(playing, speak = false, closeNow = true)
         }
-        // Try the direct route first (starts playback in apps that otherwise only show search results).
         val extras = Bundle(i.extras ?: Bundle()).apply { remove(SearchManager.QUERY) }
+        val direct: ((Boolean) -> Unit) -> Unit = { cb -> BrowserPlayer.play(context, pkg, c.query, extras, cb) }
+
+        if (pkg == YouTubeMusicLookup.PACKAGE && prefs.ytmLookup) {
+            // YouTube Music autoplays watch links, but not search requests from other apps.
+            return Outcome("Finding $what…", speak = false, deferred = { done ->
+                Thread {
+                    val url = YouTubeMusicLookup.watchUrl(c)
+                    main.post {
+                        if (url != null && runCatching {
+                                start(Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(pkg))
+                            }.isSuccess) done(null)
+                        else direct { ok -> if (ok) done(null) else done(viaIntent()) }
+                    }
+                }.start()
+            })
+        }
+        // Other apps: try the direct route first (starts playback in apps that otherwise only show search results).
         return Outcome("Starting ${appName ?: "music"}…", speak = false, deferred = { done ->
-            BrowserPlayer.play(context, pkg, c.query, extras) { ok ->
-                if (ok) done(null) else done(viaIntent())
-            }
+            direct { ok -> if (ok) done(null) else done(viaIntent()) }
         })
     }
 
