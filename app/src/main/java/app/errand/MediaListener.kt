@@ -12,6 +12,9 @@ import android.service.notification.NotificationListenerService
  */
 class MediaListener : NotificationListenerService() {
     override fun onListenerConnected() { instance = this }
+    override fun onNotificationPosted(sbn: android.service.notification.StatusBarNotification) {
+        runCatching { Announcer.onPosted(this, sbn) }.onFailure { android.util.Log.w("Errand", "announce: $it") }
+    }
     override fun onListenerDisconnected() { if (instance === this) instance = null }
     override fun onDestroy() { if (instance === this) instance = null; super.onDestroy() }
 

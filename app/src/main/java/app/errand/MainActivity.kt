@@ -41,7 +41,9 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
     }
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { refresh() }
+    private var chooseDevicesAfterPermission = false
     private val btPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (chooseDevicesAfterPermission) { chooseDevicesAfterPermission = false; chooseAnnounceDevices(); refresh(); return@registerForActivityResult }
         if (ok) app.errand.speech.BtAudio.init(requireContext())
         else Toast.makeText(requireContext(), "Without it, the car's voice button may not reach Commander. Listening through the car still works.", Toast.LENGTH_LONG).show()
         refresh()
@@ -74,6 +76,12 @@ class SettingsFragment : PreferenceFragmentCompat() {
         click("setup_dnd") { startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
         click("setup_notifications") { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         click("setup_bluetooth") { btPermission.launch(Manifest.permission.BLUETOOTH_CONNECT) }
+        click("announce_devices") {
+            if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                chooseDevicesAfterPermission = true
+                btPermission.launch(Manifest.permission.BLUETOOTH_CONNECT)
+            } else chooseAnnounceDevices()
+        }
         click("place_home") { choosePlace("home") }
         click("place_work") { choosePlace("work") }
         findPreference<EditTextPreference>(Prefs.ROUTINES)?.apply {
@@ -207,6 +215,10 @@ class SettingsFragment : PreferenceFragmentCompat() {
         for (place in listOf("home", "work")) findPreference<Preference>("place_$place")?.summary =
             if (Places.isSaved(ctx, place)) "✓ Saved from your location. Used for place reminders and journey times"
             else "Not set: uses the $place address. Tap to use where you are now (needed for “remind me when I get $place” offline)"
+        findPreference<Preference>("announce_devices")?.summary = Prefs(ctx).announceDevices.let { d ->
+            if (d.isEmpty()) "Off. Tap to choose your car (or headphones): when a message arrives while it's connected, Commander asks \u201cShall I read it?\u201d"
+            else "While connected to ${d.joinToString(", ")}: \u201cNew message from Sam. Shall I read it?\u201d"
+        }
         findPreference<Preference>("setup_notifications")?.summary =
             if (MediaListener.enabled(ctx)) "✓ Commander can read out your messages and notifications when you ask"
             else "Tap and allow Commander, so you can say “read my messages”"
@@ -217,6 +229,36 @@ class SettingsFragment : PreferenceFragmentCompat() {
         findPreference<SwitchPreferenceCompat>(Prefs.WAKE_ENABLED)?.summary =
             if (!isAssistant) "Works best with Commander as the default assistant (so it can open over other apps)"
             else "Mic stays on in the background; uses some battery"
+    }
+
+    /** Pick the Bluetooth devices (the car) that make Commander offer to read new messages. */
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun chooseAnnounceDevices() {
+        val ctx = requireContext()
+        val prefs = Prefs(ctx)
+        val bonded = runCatching {
+            ctx.getSystemService(android.bluetooth.BluetoothManager::class.java).adapter?.bondedDevices.orEmpty()
+                .mapNotNull { it.name }
+        }.getOrDefault(emptyList())
+        val names = (bonded + Announcer.connectedNames(ctx) + prefs.announceDevices).distinct().sorted()
+        if (names.isEmpty()) {
+            Toast.makeText(ctx, "No Bluetooth devices found. Pair your car first, or allow Nearby devices.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val checked = names.map { it in prefs.announceDevices }.toBooleanArray()
+        AlertDialog.Builder(ctx)
+            .setTitle("Offer to read new messages while connected to")
+            .setMultiChoiceItems(names.toTypedArray(), checked) { _, i, on -> checked[i] = on }
+            .setPositiveButton("OK") { _, _ ->
+                prefs.announceDevices = names.filterIndexed { i, _ -> checked[i] }.toSet()
+                if (prefs.announceDevices.isNotEmpty() && !MediaListener.enabled(ctx)) {
+                    Toast.makeText(ctx, "Also allow notification access for Commander, so it can see new messages.", Toast.LENGTH_LONG).show()
+                    startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                }
+                refresh()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     /** Home or work as a point on the map, for "remind me when I get home" and journey times. */

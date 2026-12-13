@@ -107,9 +107,15 @@ internal fun CommandExecutor.readNotifications(c: Command.ReadNotifications): Ou
     ).joinToString("")
     if (items.isEmpty()) return Outcome("You don't have any new ${noun}s$scope.", kind = Kind.ANSWER)
 
+
     val shown = items.take(6)
     val head = if (items.size == 1) "One $noun$scope." else "${items.size} ${noun}s$scope." +
         if (items.size > shown.size) " Here are the latest ${shown.size}." else ""
+    return readOut(head, shown)
+}
+
+/** Read [shown] (newest first) aloud after [head], then offer to reply to the newest message that can take one. */
+private fun CommandExecutor.readOut(head: String, shown: List<Item>): Outcome {
     // Grouped by app, so the app's name is said once: "Signal: Sam says … Alex says …".
     val body = shown.groupBy { it.app }.entries.joinToString(" ") { (app, group) ->
         "$app: " + group.joinToString(" ") { i ->
@@ -120,10 +126,28 @@ internal fun CommandExecutor.readNotifications(c: Command.ReadNotifications): Ou
     }
     // Offer to reply to the newest message whose notification has a reply button.
     val target = shown.firstOrNull { it.reply != null && it.replyTo != null }
-        ?: return Outcome("$head $body", kind = Kind.ANSWER)
+        ?: return Outcome("$head $body".trim(), kind = Kind.ANSWER)
     val conversations = shown.mapNotNull { it.replyTo }.distinct().size
     val question = if (conversations > 1) "Do you wish to reply to ${target.replyTo}?" else "Do you wish to reply?"
-    return Outcome("$head $body $question", kind = Kind.ANSWER, ask = replyFlow(target))
+    return Outcome("$head $body $question".trim(), kind = Kind.ANSWER, ask = replyFlow(target))
+}
+
+/**
+ * A message just arrived while connected to a chosen Bluetooth device (see [Announcer]):
+ * "New message from Sam. Shall I read it?" → yes → read it → "Do you wish to reply?" …
+ * [since]: only messages newer than this are read.
+ */
+internal fun CommandExecutor.announceMessage(key: String, since: Long): Outcome {
+    val gone = Outcome("", speak = false, closeNow = true)
+    val s = runCatching { MediaListener.instance?.activeNotifications?.firstOrNull { it.key == key } }.getOrNull() ?: return gone
+    val items = itemsOf(s).filter { it.time > since }.ifEmpty { itemsOf(s).takeLast(1) }.sortedByDescending { it.time }
+    val newest = items.firstOrNull() ?: return gone
+    val from = newest.replyTo ?: newest.who ?: newest.app
+    val what = if (items.size == 1) "New message" else "${items.size} new messages"
+    return Outcome("$what from $from. Shall I read ${if (items.size == 1) "it" else "them"}?", kind = Kind.ANSWER, ask = CommandExecutor.Ask.YesNo(
+        onYes = { readOut("", items) },
+        onNo = { Outcome("OK.") },
+    ))
 }
 
 /** "Do you wish to reply?" → yes → bing → the message → "I got '…'. Would you like me to send it?" → yes → sent. */

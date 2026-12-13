@@ -122,8 +122,21 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
     /** `adb shell am start -n app.errand/.AssistActivity --es text "set a timer for 5 minutes"` runs a command without speaking. */
     private fun handleLaunch(intent: Intent?) {
         silent = intent?.getBooleanExtra(EXTRA_SILENT, false) == true
+        intent?.getStringExtra(Announcer.EXTRA_KEY)?.let { key -> announce(key, intent.getLongExtra(Announcer.EXTRA_SINCE, 0L)); return }
         val typed = intent?.getStringExtra(EXTRA_TEXT)
         if (!typed.isNullOrBlank()) { stopListening(null); handle(listOf(typed)) } else begin()
+    }
+
+    /** A message arrived while connected to the car: ask whether to read it, over Bluetooth if possible. */
+    private fun announce(key: String, since: Long) {
+        stopListening(null)
+        queue.clear(); replies.clear(); pendingAsk = null; askTries = 0
+        transcript.text = ""
+        val go = { if (!isFinishing && !isDestroyed) apply(executor.announceMessage(key, since)) }
+        if (prefs.btAudio && !silent && !BtAudio.active && BtAudio.available(this)) {
+            showStatus("Connecting to Bluetooth…")
+            BtAudio.start(this) { go() }
+        } else go()
     }
 
     private fun begin() {
@@ -321,6 +334,8 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         }
     }
 
+    override fun onStart() { super.onStart(); showing = true }
+
     override fun onStop() {
         super.onStop()
         // Close when the user leaves (home button, another app), but not while FUTO's screen is on top.
@@ -329,6 +344,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
 
     override fun onDestroy() {
         super.onDestroy()
+        showing = false
         handler.removeCallbacksAndMessages(null)
         listener?.destroy(); listener = null
         if (wakePaused) { wakePaused = false; WakeBus.resume() }
@@ -340,5 +356,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         const val EXTRA_TEXT = "text"
         /** Testing aid: never speak replies. */
         const val EXTRA_SILENT = "silent"
+        /** True while the card is on screen (so a new message doesn't interrupt a conversation). */
+        @Volatile var showing = false
     }
 }

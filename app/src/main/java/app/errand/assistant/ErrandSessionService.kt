@@ -20,7 +20,7 @@ class ErrandSession(context: Context) : VoiceInteractionSession(context) {
 
     override fun onShow(args: Bundle?, showFlags: Int) {
         super.onShow(args, showFlags)
-        startAssistantActivity(Intent(context, AssistActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        startAssistantActivity(Intent(context, AssistActivity::class.java).apply { args?.let(::putExtras) }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         hide()
     }
 }

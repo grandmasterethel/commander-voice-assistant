@@ -41,6 +41,10 @@ class Prefs(context: Context) {
     val onlineLookups get() = sp.getBoolean(ONLINE_LOOKUPS, true) && !privacy.offline
     val tempUnit get() = sp.getString(TEMP_UNIT, "auto")!!
     val btAudio get() = sp.getBoolean(BT_AUDIO, true)
+    /** Bluetooth device names; while one is connected, new messages are announced. */
+    var announceDevices: Set<String>
+        get() = sp.getStringSet(ANNOUNCE_DEVICES, emptySet())!!
+        set(v) = sp.edit { putStringSet(ANNOUNCE_DEVICES, v) }
     /** Lines like "good morning: what's the weather; what's on today". */
     val routines: Map<String, List<String>> get() = parseRoutines(sp.getString(ROUTINES, DEFAULT_ROUTINES)!!)
     var wakeEnabled
@@ -76,6 +80,7 @@ class Prefs(context: Context) {
         const val ONLINE_LOOKUPS = "online_lookups"
         const val TEMP_UNIT = "temp_unit"
         const val BT_AUDIO = "bt_audio"
+        const val ANNOUNCE_DEVICES = "announce_devices"
         const val ROUTINES = "routines"
         const val DEFAULT_ROUTINES = "good morning: what's the weather; what's on today"
 
