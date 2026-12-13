@@ -78,7 +78,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
         findPreference<EditTextPreference>(Prefs.WAKE_PHRASE)?.setOnPreferenceChangeListener { _, value ->
             val ok = (value as String).trim().matches(Regex("[A-Za-z' ]{2,40}"))
-            if (!ok) Toast.makeText(requireContext(), "Use plain English words, e.g. “hey computer”.", Toast.LENGTH_LONG).show()
+            if (!ok) Toast.makeText(requireContext(), "Use plain English words, e.g. “hey commander”.", Toast.LENGTH_LONG).show()
             else view?.post { if (WakeWordService.running) WakeWordService.start(requireContext()) }
             ok
         }

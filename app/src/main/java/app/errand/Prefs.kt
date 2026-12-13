@@ -11,6 +11,9 @@ class Prefs(context: Context) {
         // “Speak replies” used to be an on/off switch.
         if (!sp.contains(REPLY_STYLE) && sp.contains(SPEAK))
             sp.edit { putString(REPLY_STYLE, if (sp.getBoolean(SPEAK, true)) "spoken" else "silent") }
+        // The default wake phrase was “hey computer” before the app was renamed; the settings screen may have saved it.
+        if (!sp.getBoolean(WAKE_DEFAULT_MOVED, false))
+            sp.edit { if (sp.getString(WAKE_PHRASE, null) == "hey computer") putString(WAKE_PHRASE, DEFAULT_WAKE_PHRASE); putBoolean(WAKE_DEFAULT_MOVED, true) }
     }
 
     val musicApp get() = sp.getString(MUSIC_APP, "")!!
@@ -71,9 +74,10 @@ class Prefs(context: Context) {
         const val TEMP_UNIT = "temp_unit"
         const val WAKE_ENABLED = "wake_enabled"
         const val WAKE_PHRASE = "wake_phrase"
+        private const val WAKE_DEFAULT_MOVED = "wake_default_moved"
         const val WAKE_REQUIRE_PAUSE = "wake_require_pause"
         const val WAKE_SCREEN_OFF = "wake_screen_off"
         const val BUTTON_TRIGGER = "button_trigger"
-        const val DEFAULT_WAKE_PHRASE = "hey computer"
+        const val DEFAULT_WAKE_PHRASE = "hey commander"
     }
 }

@@ -50,7 +50,7 @@
 
     <PreferenceCategory app:title="Wake word" app:iconSpaceReserved="false">
         <SwitchPreferenceCompat app:key="wake_enabled" app:title="Listen for the wake word" app:defaultValue="false" app:iconSpaceReserved="false" />
-        <EditTextPreference app:key="wake_phrase" app:title="Wake phrase" app:defaultValue="hey computer" app:dialogMessage="Two or three common English words work best. &#8220;hey google&#8221; works too." app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+        <EditTextPreference app:key="wake_phrase" app:title="Wake phrase" app:defaultValue="hey commander" app:dialogMessage="Two or three common English words work best. &#8220;hey google&#8221; works too." app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat app:key="wake_require_pause" app:title="Pause after the wake phrase" app:summary="Fewer false triggers: say the phrase, pause briefly, then the card opens" app:defaultValue="true" app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat app:key="wake_screen_off" app:title="Listen while the screen is off" app:defaultValue="true" app:iconSpaceReserved="false" />
     </PreferenceCategory>
