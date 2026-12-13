@@ -15,6 +15,7 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import app.errand.command.Answers
 import app.errand.command.Command
 import app.errand.command.CommandParser
 import app.errand.speech.BtAudio
@@ -51,6 +52,9 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
     private val queue = ArrayDeque<Command>()
     /** Replies so far in this request, shown together. */
     private val replies = mutableListOf<String>()
+    /** A question Commander asked ("Do you wish to reply?"); the next thing heard answers it. */
+    private var pendingAsk: CommandExecutor.Ask? = null
+    private var askTries = 0
     private var afterClose: (() -> Unit)? = null
 
     private val permissionRequest = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
@@ -119,7 +123,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
     private fun handleLaunch(intent: Intent?) {
         silent = intent?.getBooleanExtra(EXTRA_SILENT, false) == true
         val typed = intent?.getStringExtra(EXTRA_TEXT)
-        if (!typed.isNullOrBlank()) handle(listOf(typed)) else begin()
+        if (!typed.isNullOrBlank()) { stopListening(null); handle(listOf(typed)) } else begin()
     }
 
     private fun begin() {
@@ -140,11 +144,12 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         }
     }
 
-    private fun listen() {
+    /** [fresh] false: listening for the answer to Commander's own question, so keep the conversation. */
+    private fun listen(fresh: Boolean = true) {
         Speaker.stop()
         handler.removeCallbacksAndMessages(null)
-        queue.clear(); replies.clear()
-        transcript.text = ""; response.text = ""
+        if (fresh) { pendingAsk = null; queue.clear(); replies.clear(); response.text = "" }
+        transcript.text = ""
         engines = buildEngines(); engineIndex = 0
         // In the car (or with a headset), hear and answer through Bluetooth.
         if (prefs.btAudio && !silent && !BtAudio.active && BtAudio.available(this)) {
@@ -180,6 +185,12 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
     }
     override fun onError(message: String, tryNext: Boolean) {
         if (tryNext && engineIndex + 1 < engines.size) { engineIndex++; startEngine(); return }
+        if (pendingAsk != null) {
+            pendingAsk = null
+            stopListening(null)
+            apply(CommandExecutor.Outcome("I didn't hear an answer, so I've stopped.", kind = Kind.FAILED))
+            return
+        }
         stopListening(message)
         if (prefs.replyStyle == "sounds") sound(Kind.FAILED)
         if (!tryNext) handler.postDelayed({ finish() }, 4000)
@@ -188,12 +199,52 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
     // ---- Running a command ----
 
     private fun handle(alternatives: List<String>) {
+        pendingAsk?.let { answer(it, alternatives); return }
+        askTries = 0
         val parsed = alternatives.map { it to parser.parseAll(it) }
         val (heard, commands) = parsed.firstOrNull { p -> p.second.none { it is Command.Unknown } } ?: parsed.first()
         transcript.text = heard
         queue.clear(); replies.clear()
         queue.addAll(if (commands.size > 1) commands.sortedBy { opensApp(it) } else commands)
         next()
+    }
+
+    /** The user's reply to a question Commander asked. */
+    private fun answer(ask: CommandExecutor.Ask, alternatives: List<String>) {
+        pendingAsk = null
+        val heard = alternatives.firstOrNull { it.isNotBlank() }.orEmpty().trim()
+        transcript.text = heard
+        android.util.Log.i("Errand", "answer: $heard")
+        when (ask) {
+            is CommandExecutor.Ask.YesNo -> {
+                val yes = alternatives.firstNotNullOfOrNull { Answers.yesNo(it) }
+                when {
+                    yes == true -> apply(ask.onYes())
+                    yes == false -> apply(ask.onNo())
+                    askTries++ < 1 -> apply(CommandExecutor.Outcome("Please say yes or no.", kind = Kind.ANSWER, ask = ask))
+                    else -> apply(CommandExecutor.Outcome("OK, never mind.", kind = Kind.FAILED))
+                }
+            }
+            is CommandExecutor.Ask.Dictate ->
+                if (heard.isEmpty()) apply(CommandExecutor.Outcome("OK, never mind.", kind = Kind.FAILED)) else apply(ask.onText(heard))
+        }
+    }
+
+    /** Ask the question's follow-up: listen again (after the bing, for a message to send). */
+    private fun startAsk(ask: CommandExecutor.Ask) {
+        if (isFinishing || isDestroyed) return
+        pendingAsk = ask
+        if (silent) {
+            // Testing: wait for a typed answer (am start … --es text "yes") instead of using the microphone.
+            showStatus("Waiting for a typed answer…")
+            handler.postDelayed({ if (pendingAsk === ask) finish() }, 30_000)
+            return
+        }
+        if (ask is CommandExecutor.Ask.Dictate) {
+            showStatus("Say your message…")
+            if (prefs.replyStyle != "silent") Earcons.success()
+            whenQuiet(150) { if (pendingAsk === ask) listen(fresh = false) }
+        } else listen(fresh = false)
     }
 
     private fun next() { queue.removeFirstOrNull()?.let(::run) }
@@ -259,6 +310,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         val deferred = out.deferred
         when {
             deferred != null -> deferred { result -> if (!isFinishing && !isDestroyed) apply(result) }
+            out.ask != null -> whenQuiet(300) { startAsk(out.ask) }
             queue.isNotEmpty() -> {
                 out.followUp?.let { f -> handler.postDelayed({ runCatching { startActivity(f) } }, 800) }
                 whenQuiet(if (out.closeNow || out.followUp != null) 1500 else 400) { next() }

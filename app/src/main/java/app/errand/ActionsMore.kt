@@ -2,6 +2,9 @@ package app.errand
 
 import android.Manifest
 import android.app.Notification
+import android.app.PendingIntent
+import android.app.RemoteInput
+import android.os.Bundle
 import android.content.Intent
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
@@ -54,7 +57,9 @@ internal fun randomNumber(c: Command.RandomNumber) = Outcome("${Random.nextInt(c
 
 // ---------- Reading notifications ----------
 
-private class Item(val app: String, val who: String?, val text: String, val time: Long)
+/** [reply]: the notification's own reply button, if it has one; [replyTo] is who a reply goes to. */
+private class Item(val app: String, val who: String?, val text: String, val time: Long,
+    val reply: Notification.Action? = null, val replyTo: String? = null)
 
 internal fun CommandExecutor.readNotifications(c: Command.ReadNotifications): Outcome {
     val listener = MediaListener.instance
@@ -113,21 +118,65 @@ internal fun CommandExecutor.readNotifications(c: Command.ReadNotifications): Ou
             if (i.who != null) "${i.who} says, $text$end" else "$text$end"
         }
     }
-    return Outcome("$head $body", kind = Kind.ANSWER)
+    // Offer to reply to the newest message whose notification has a reply button.
+    val target = shown.firstOrNull { it.reply != null && it.replyTo != null }
+        ?: return Outcome("$head $body", kind = Kind.ANSWER)
+    val conversations = shown.mapNotNull { it.replyTo }.distinct().size
+    val question = if (conversations > 1) "Do you wish to reply to ${target.replyTo}?" else "Do you wish to reply?"
+    return Outcome("$head $body $question", kind = Kind.ANSWER, ask = replyFlow(target))
+}
+
+/** "Do you wish to reply?" → yes → bing → the message → "I got '…'. Would you like me to send it?" → yes → sent. */
+private fun CommandExecutor.replyFlow(target: Item): CommandExecutor.Ask = CommandExecutor.Ask.YesNo(
+    onYes = {
+        Outcome("", speak = false, ask = CommandExecutor.Ask.Dictate { text ->
+            Outcome("I got \u201c$text\u201d. Would you like me to send it?", kind = Kind.ANSWER, ask = CommandExecutor.Ask.YesNo(
+                onYes = { sendReply(target, text) },
+                onNo = { Outcome("OK, I won't send it.") },
+            ))
+        })
+    },
+    onNo = { Outcome("OK.") },
+)
+
+/** Reply through the messaging app's own notification reply button, as Android Auto and watches do. */
+private fun CommandExecutor.sendReply(target: Item, text: String): Outcome {
+    val action = target.reply ?: return Outcome("I can't reply to that message.", kind = Kind.FAILED)
+    val inputs = action.remoteInputs?.filter { it.allowFreeFormInput }.orEmpty()
+    if (inputs.isEmpty()) return Outcome("I can't reply to that message.", kind = Kind.FAILED)
+    val results = Bundle().apply { inputs.forEach { putCharSequence(it.resultKey, text) } }
+    val fill = Intent()
+    RemoteInput.addResultsToIntent(inputs.toTypedArray(), fill, results)
+    RemoteInput.setResultsSource(fill, RemoteInput.SOURCE_FREE_FORM_INPUT)
+    return try {
+        action.actionIntent.send(context, 0, fill)
+        android.util.Log.i("Errand", "reply sent via ${action.actionIntent.creatorPackage}")
+        Outcome("Sent.")
+    } catch (e: PendingIntent.CanceledException) {
+        Outcome("That message is gone, so I couldn't reply to it.", kind = Kind.FAILED)
+    }
+}
+
+private fun replyAction(n: Notification): Notification.Action? {
+    fun ok(a: Notification.Action) = a.remoteInputs?.any { it.allowFreeFormInput } == true
+    val all = n.actions.orEmpty().toList() + Notification.WearableExtender(n).actions
+    return all.firstOrNull { ok(it) && it.semanticAction == Notification.Action.SEMANTIC_ACTION_REPLY } ?: all.firstOrNull(::ok)
 }
 
 private fun CommandExecutor.itemsOf(s: StatusBarNotification): List<Item> {
     val n = s.notification
     val x = n.extras
     val app = apps.label(s.packageName) ?: "Another app" // apps without an icon are hidden from Commander
+    val reply = replyAction(n)
     x.getParcelableArray(Notification.EXTRA_MESSAGES)?.let { arr ->
-        val msgs = Notification.MessagingStyle.Message.getMessagesFromBundleArray(arr)
+        // A message with no sender is one you sent (e.g. an earlier reply); don't read those back.
+        val msgs = Notification.MessagingStyle.Message.getMessagesFromBundleArray(arr).filter { it.senderPerson != null }
         if (msgs.isNotEmpty()) {
             val convo = x.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()
             return msgs.takeLast(3).map { m ->
                 val who = m.senderPerson?.name?.toString() ?: x.getCharSequence(Notification.EXTRA_TITLE)?.toString()
                 Item(app, listOfNotNull(who, convo?.takeIf { it != who }?.let { "in $it" }).joinToString(" ").ifEmpty { null },
-                    m.text?.toString().orEmpty(), m.timestamp)
+                    m.text?.toString().orEmpty(), m.timestamp, reply, convo ?: who)
             }.filter { it.text.isNotBlank() }
         }
     }
@@ -135,7 +184,8 @@ private fun CommandExecutor.itemsOf(s: StatusBarNotification): List<Item> {
     val text = (x.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: x.getCharSequence(Notification.EXTRA_TEXT))?.toString()?.trim()
     if (title.isNullOrEmpty() && text.isNullOrEmpty()) return emptyList()
     return listOf(
-        if (n.category == Notification.CATEGORY_MESSAGE || n.category == Notification.CATEGORY_EMAIL) Item(app, title, text.orEmpty(), s.postTime)
+        if (n.category == Notification.CATEGORY_MESSAGE) Item(app, title, text.orEmpty(), s.postTime, reply, title)
+        else if (n.category == Notification.CATEGORY_EMAIL) Item(app, title, text.orEmpty(), s.postTime)
         else Item(app, null, listOfNotNull(title, text).joinToString(". "), s.postTime),
     )
 }

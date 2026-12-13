@@ -41,7 +41,17 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
         val afterClose: (() -> Unit)? = null,
         /** Whether this did what was asked, answered a question, or failed; picks the sound in “Sounds” reply mode. */
         val kind: Kind = Kind.DONE,
+        /** A question for the user: the assistant listens again for the answer instead of closing. */
+        val ask: Ask? = null,
     )
+
+    /** What a follow-up answer is for. */
+    sealed interface Ask {
+        /** A yes/no question. */
+        class YesNo(val onYes: () -> Outcome, val onNo: () -> Outcome) : Ask
+        /** Free speech (a message to send), cued by the success sound. */
+        class Dictate(val onText: (String) -> Outcome) : Ask
+    }
 
     /** Run off the main thread, then deliver the outcome on it. */
     internal fun background(work: () -> Outcome): Outcome = Outcome("One moment\u2026", speak = false, deferred = { done ->

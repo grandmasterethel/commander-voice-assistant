@@ -348,7 +348,10 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 Messages and notifications
                   • Read my messages · Any new messages on Signal
                   • Read my notifications · Read my texts from Sam
-                  (Needs notification access. Commander only reads; it never replies.)
+                  After reading a message: "Do you wish to reply?"
+                  Say yes, wait for the bing, say your message, then
+                  confirm with yes to send it (through the app's own reply button).
+                  (Needs notification access.)
 
                 Several at once
                   • Turn on the flashlight and set a timer for 5 minutes
