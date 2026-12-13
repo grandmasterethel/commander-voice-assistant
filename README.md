@@ -47,6 +47,14 @@ Besides timers, alarms, music and navigation, Commander also handles:
 - **Answers:** the time and date, arithmetic, weather (open-meteo.com), definitions and synonyms (dictionaryapi.dev), plus web and image search. Anything Commander doesn't recognise falls back to a web search.
 - **Apps and web:** open apps or settings pages, go to websites, find YouTube videos, show your photos, search the app store, show maps and nearby places, and preview a route.
 
+- **Conversions and chance:** units ("how many cups in a litre", "30 degrees in Fahrenheit"), currencies (European Central Bank rates from frankfurter.dev), coin flips, dice and random numbers.
+- **Notifications:** "read my messages", "any new messages on Signal", "read my notifications". This needs notification access. Commander only reads them aloud and never replies.
+- **Journey times:** "how long to get to work", "how far is Leeds". These are answered aloud using OpenStreetMap (Nominatim to find the place, FOSSGIS OSRM for the route). Your location is sent to OpenStreetMap's servers. The answer doesn't include traffic.
+- **Place reminders:** "remind me to call Mum when I get home" / "when I leave work". These use Android's own proximity alerts, with no Google location services, so they work in the Offline build too if you save home and work as locations in settings. They need precise location set to "Allow all the time". Android checks location in the background only a few times an hour, so a reminder can arrive a few minutes late.
+- **Several commands at once:** "turn on the flashlight and set a timer for 5 minutes", "take me home and then play music". A sentence is split at "and"/"then" only when every part is understood, and never inside free text such as a reminder or a message. Commands that open another app run last.
+- **Routines:** in settings, add lines like `good night: set an alarm for 7 am; turn on do not disturb`, then say the name.
+- **In the car:** with a Bluetooth car kit or headset connected, Commander listens through its microphone and replies through its speakers, using the hands-free (call) audio link. With the Nearby devices permission, it also answers the steering-wheel voice button.
+
 Each kind of action has a default-app setting.
 
 **Replies** (Settings › Speech) can be *Spoken* ("Alarm set for 10:00 am"), *Sounds* (a bing when a command worked and an uh-oh when it didn't; answers to questions such as the time or the weather are still read out), or *Silent*. The sounds are generated in code, so there are no audio files.

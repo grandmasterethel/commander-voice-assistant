@@ -35,10 +35,12 @@
             app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
         <EditTextPreference app:key="home_address" app:title="Home address" app:dialogMessage="Used for &#8220;take me home&#8221;" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
         <EditTextPreference app:key="work_address" app:title="Work address" app:dialogMessage="Used for &#8220;directions to work&#8221;" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+        <Preference app:key="place_home" app:title="Home location" app:iconSpaceReserved="false" />
+        <Preference app:key="place_work" app:title="Work location" app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="Answers and actions" app:iconSpaceReserved="false">
-        <SwitchPreferenceCompat app:key="online_lookups" app:title="Answer weather and dictionary questions" app:summary="Looks them up on open-meteo.com and dictionaryapi.dev (no account). Off: opens a web search instead" app:defaultValue="true" app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat app:key="online_lookups" app:title="Look up answers online" app:summary="Weather (open-meteo.com), definitions (dictionaryapi.dev), exchange rates (frankfurter.dev) and journey times (OpenStreetMap). No account. Off: opens a web search or your maps app instead" app:defaultValue="true" app:iconSpaceReserved="false" />
         <ListPreference app:key="temp_unit" app:title="Temperature" app:defaultValue="auto"
             app:entries="@array/temp_names" app:entryValues="@array/temp_values"
             app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
@@ -46,6 +48,13 @@
         <SwitchPreferenceCompat app:key="call_direct" app:title="Place calls directly" app:summary="Off: open the dialer with the number filled in, and you press call" app:defaultValue="false" app:iconSpaceReserved="false" />
         <Preference app:key="setup_write_settings" app:title="Brightness and rotation" app:iconSpaceReserved="false" />
         <Preference app:key="setup_dnd" app:title="Silent mode and Do Not Disturb" app:iconSpaceReserved="false" />
+        <Preference app:key="setup_notifications" app:title="Read notifications aloud" app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Routines" app:iconSpaceReserved="false">
+        <EditTextPreference app:key="routines" app:title="Routines" app:defaultValue="good morning: what's the weather; what's on today"
+            app:dialogMessage="One routine per line: its name, a colon, then commands separated by semicolons. Say the name to run them all.&#10;&#10;good night: set an alarm for 7 am; turn on do not disturb"
+            app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="Wake word" app:iconSpaceReserved="false">
@@ -67,6 +76,8 @@
         <ListPreference app:key="recognizer" app:title="Speech recognition" app:defaultValue="auto"
             app:entries="@array/recognizer_names" app:entryValues="@array/recognizer_values"
             app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat app:key="bt_audio" app:title="Use Bluetooth in the car" app:summary="When a car kit or headset is connected, listen through its microphone and reply through its speakers" app:defaultValue="true" app:iconSpaceReserved="false" />
+        <Preference app:key="setup_bluetooth" app:title="Car voice button" app:iconSpaceReserved="false" />
         <ListPreference app:key="reply_style" app:title="Replies" app:defaultValue="spoken"
             app:entries="@array/reply_style_names" app:entryValues="@array/reply_style_values"
             app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />

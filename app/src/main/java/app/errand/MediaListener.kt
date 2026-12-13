@@ -6,11 +6,19 @@ import android.provider.Settings
 import android.service.notification.NotificationListenerService
 
 /**
- * Empty notification listener. Granting Errand notification access lets it reach music apps'
- * active media sessions, which can start a song directly when the app's search screen won't.
+ * Notification listener. Granting Commander notification access lets it reach music apps'
+ * active media sessions (to start a song directly when the app's search screen won't), and
+ * read notifications and messages aloud when asked.
  */
 class MediaListener : NotificationListenerService() {
+    override fun onListenerConnected() { instance = this }
+    override fun onListenerDisconnected() { if (instance === this) instance = null }
+    override fun onDestroy() { if (instance === this) instance = null; super.onDestroy() }
+
     companion object {
+        /** Set while Android has the listener connected; used to read notifications aloud. */
+        @Volatile var instance: MediaListener? = null
+
         fun component(context: Context) = ComponentName(context, MediaListener::class.java)
         fun enabled(context: Context): Boolean {
             val flat = Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners") ?: return false

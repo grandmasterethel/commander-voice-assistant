@@ -17,6 +17,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import app.errand.command.Command
 import app.errand.command.CommandParser
+import app.errand.speech.BtAudio
 import app.errand.speech.Earcons
 import app.errand.speech.FutoListener
 import app.errand.speech.Listener
@@ -46,12 +47,16 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
     private var wakePaused = false
     private var silent = false
     private var pending: Command? = null
+    /** Commands still to run, when one request held several ("…and then…") or named a routine. */
+    private val queue = ArrayDeque<Command>()
+    /** Replies so far in this request, shown together. */
+    private val replies = mutableListOf<String>()
     private var afterClose: (() -> Unit)? = null
 
     private val permissionRequest = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         val c = pending; pending = null
         if (c != null && r.values.all { it }) run(c)
-        else { show("OK. I'll need that permission to do it.", kind = Kind.FAILED); handler.postDelayed({ finish() }, 3000) }
+        else { queue.clear(); show("OK. I'll need that permission to do it.", kind = Kind.FAILED); handler.postDelayed({ finish() }, 3000) }
     }
 
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -73,7 +78,8 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
 
         prefs = Prefs(this)
         apps = AppResolver(this)
-        parser = CommandParser(apps.musicAppNames(), prefs.wakePhrase)
+        parser = CommandParser(apps.musicAppNames(), prefs.wakePhrase, routines = prefs.routines)
+        if (prefs.btAudio) BtAudio.init(this)
         executor = CommandExecutor(this, prefs, apps)
         Speaker.init(this, Privacy.ttsEngine(this, prefs.privacy))
         Notifications.cancelTapToTalk(this)
@@ -137,9 +143,16 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
     private fun listen() {
         Speaker.stop()
         handler.removeCallbacksAndMessages(null)
+        queue.clear(); replies.clear()
         transcript.text = ""; response.text = ""
-        showStatus("Starting…")
         engines = buildEngines(); engineIndex = 0
+        // In the car (or with a headset), hear and answer through Bluetooth.
+        if (prefs.btAudio && !silent && !BtAudio.active && BtAudio.available(this)) {
+            showStatus("Connecting to Bluetooth…")
+            BtAudio.start(this) { if (!isFinishing && !isDestroyed) { showStatus("Starting…"); startEngine() } }
+            return
+        }
+        showStatus("Starting…")
         startEngine()
     }
 
@@ -175,10 +188,33 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
     // ---- Running a command ----
 
     private fun handle(alternatives: List<String>) {
-        val parsed = alternatives.map { it to parser.parse(it) }
-        val (heard, command) = parsed.firstOrNull { it.second !is Command.Unknown } ?: parsed.first()
+        val parsed = alternatives.map { it to parser.parseAll(it) }
+        val (heard, commands) = parsed.firstOrNull { p -> p.second.none { it is Command.Unknown } } ?: parsed.first()
         transcript.text = heard
-        run(command)
+        queue.clear(); replies.clear()
+        queue.addAll(if (commands.size > 1) commands.sortedBy { opensApp(it) } else commands)
+        next()
+    }
+
+    private fun next() { queue.removeFirstOrNull()?.let(::run) }
+
+    /** Commands that bring up another app go last, so the rest can finish (and be heard) first. */
+    private fun opensApp(c: Command) = when (c) {
+        is Command.Navigate, is Command.PlayMedia, is Command.PlayVideo, is Command.OpenApp, is Command.OpenWebsite,
+        is Command.ShowMap, is Command.RouteOverview, is Command.ShowPhotos, is Command.StoreSearch, is Command.TakePhoto,
+        is Command.Call, is Command.Text, is Command.Email, is Command.CreateEvent, is Command.ShowCalendar, is Command.Note,
+        is Command.WebSearch, is Command.ImageSearch, is Command.Toggle, Command.ShowTimers, Command.ShowAlarms,
+        Command.Screenshot, Command.LockScreen -> true
+        else -> false
+    }
+
+    /** Wait until any reply has finished playing, then [action]. */
+    private fun whenQuiet(minDelay: Long, action: () -> Unit) {
+        handler.postDelayed(object : Runnable {
+            override fun run() {
+                if (Speaker.speaking || Earcons.playing) handler.postDelayed(this, 200) else action()
+            }
+        }, minDelay)
     }
 
     private fun run(command: Command) {
@@ -198,7 +234,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
      * [kind] null means no sound (a permission prompt, or a placeholder while work finishes).
      */
     private fun show(message: String, speak: Boolean = true, kind: Kind? = Kind.DONE) {
-        response.text = message
+        response.text = (replies + message).filter { it.isNotEmpty() }.joinToString("\n")
         showStatus("")
         if (message.isEmpty()) return
         when (prefs.replyStyle) {
@@ -218,10 +254,15 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
     private fun apply(out: CommandExecutor.Outcome) {
         android.util.Log.i("Errand", "reply: ${out.message}")
         show(out.message, out.speak, kind = if (out.deferred != null) null else out.kind)
-        afterClose = out.afterClose
+        if (out.deferred == null && out.message.isNotEmpty()) replies += out.message
+        afterClose = out.afterClose ?: afterClose
         val deferred = out.deferred
         when {
-            deferred != null -> deferred { next -> if (!isFinishing && !isDestroyed) apply(next) }
+            deferred != null -> deferred { result -> if (!isFinishing && !isDestroyed) apply(result) }
+            queue.isNotEmpty() -> {
+                out.followUp?.let { f -> handler.postDelayed({ runCatching { startActivity(f) } }, 800) }
+                whenQuiet(if (out.closeNow || out.followUp != null) 1500 else 400) { next() }
+            }
             out.followUp != null -> handler.postDelayed({ runCatching { startActivity(out.followUp) }; finish() }, 800)
             out.closeNow -> finish()
             else -> handler.postDelayed({ finish() }, (2500L + out.message.length * 50L).coerceAtMost(9000L))
@@ -231,7 +272,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
     override fun onStop() {
         super.onStop()
         // Close when the user leaves (home button, another app), but not while FUTO's screen is on top.
-        if (!isChangingConfigurations && !awaitingExternal && !isFinishing) finish()
+        if (!isChangingConfigurations && !awaitingExternal && !isFinishing && queue.isEmpty()) finish()
     }
 
     override fun onDestroy() {
@@ -239,6 +280,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         handler.removeCallbacksAndMessages(null)
         listener?.destroy(); listener = null
         if (wakePaused) { wakePaused = false; WakeBus.resume() }
+        if (BtAudio.active) BtAudio.releaseWhenQuiet(this)
         afterClose?.let { a -> afterClose = null; Handler(Looper.getMainLooper()).postDelayed(a, 600) }
     }
 

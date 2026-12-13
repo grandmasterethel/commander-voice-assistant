@@ -52,6 +52,7 @@ internal class Rules(private val now: () -> LocalDateTime) {
     fun reminder(n: String): Command? {
         val m = Regex("^(?:remind me|set a reminder|create a reminder|add a reminder|make a reminder|reminder)\\b\\s*(.*)$").find(n) ?: return null
         val body = m.groupValues[1]
+        placeReminder(body)?.let { return it }
         val f = DateTimes.find(body, now())
         val rest = (if (f != null) DateTimes.strip(body, f.ranges) else body)
             .replace(Regex("^(?:for|to|that|about|me to|me that)\\s+"), "")
@@ -75,6 +76,107 @@ internal class Rules(private val now: () -> LocalDateTime) {
     }
 
     // ---------- Information ----------
+
+    private val arrive = Regex("\\b(?:when|once|as soon as|after|(?:the )?next time) i(?: get| arrive| am|'m| reach| come| return| go)?(?: back)?(?: to| at| in)? (home|work|the office|here|the house)\\b")
+    private val leave = Regex("\\b(?:when|once|as soon as|before) i(?: leave| get out of| am leaving|'m leaving| head out of| go out of)(?: from)? (home|work|the office|here|the house)\\b")
+
+    /** "remind me to call mum when I get home" / "when I leave work". */
+    private fun placeReminder(body: String): Command? {
+        val (match, leaving) = (leave.find(body)?.let { it to true } ?: arrive.find(body)?.let { it to false }) ?: return null
+        val place = when (match.groupValues[1]) { "the office" -> "work"; "the house" -> "home"; else -> match.groupValues[1] }
+        val rest = body.removeRange(match.range).replace(Regex("\\s+"), " ").trim()
+            .replace(Regex("^(?:for|to|that|about|me to|me that)\\s+"), "")
+            .replace(Regex("^(?:to|that|about)\\s+"), "").trim()
+        if (rest.isEmpty()) return null
+        return Command.PlaceReminder(cap(rest.replace(Regex("\\bmy\\b"), "your")), place, leaving)
+    }
+
+    // ---------- Conversions ----------
+
+    private val num = "(\\d+(?:\\.\\d+)?|an?|one|half an?|half)"
+    private val convertForms = listOf(
+        Regex("^(?:convert |change |what(?:'s| is) |how much is |what does |how much does )?$num (.+?) (?:in|to|into|as|equal in|make in|in to) (.+?)(?: equal| make)?$"),
+        Regex("^how (?:many|much) (.+?) (?:are |is )?(?:there )?(?:in|to|make|makes|per|for) (?:$num )?(.+?)$"),
+        Regex("^how (?:many|much) (.+?) (?:is|are|for) $num (.+?)$"),
+    )
+
+    fun convert(n: String): Command? {
+        val t = n.replace(Regex("([\$€£¥])\\s?(\\d+(?:\\.\\d+)?)")) { m ->
+            m.groupValues[2] + " " + when (m.groupValues[1]) { "€" -> "eur"; "£" -> "gbp"; "¥" -> "jpy"; else -> "dollars" }
+        }.replace(Regex("(\\d)\\s*%"), "$1 percent")
+        fun amount(s: String?) = when {
+            s.isNullOrEmpty() || s == "a" || s == "an" || s == "one" -> 1.0
+            s.startsWith("half") -> 0.5
+            else -> s.toDoubleOrNull()
+        }
+        for ((i, r) in convertForms.withIndex()) {
+            val g = r.find(t)?.groupValues ?: continue
+            val (amt, fromText, toText) = when (i) {
+                0 -> Triple(amount(g[1]), g[2], g[3])
+                1 -> Triple(amount(g[2]), g[3], g[1])
+                else -> Triple(amount(g[2]), g[3], g[1])
+            }
+            if (amt == null) continue
+            units(amt, fromText, toText)?.let { return it }
+            val a = Units.currency(fromText); val b = Units.currency(toText)
+            if (a != null && b != null && a != b) return Command.ConvertCurrency(amt, a, b)
+        }
+        return null
+    }
+
+    private fun units(amount: Double, fromText: String, toText: String): Command? {
+        val degrees = Regex("^(?:a |one )?degrees?$")
+        var from = Units.find(fromText); var to = Units.find(toText)
+        if (from == null && degrees.matches(fromText.trim()) && to?.kind == Units.Kind.TEMPERATURE)
+            from = Units.unit(if (to.key == "fahrenheit") "celsius" else "fahrenheit")
+        if (to == null && degrees.matches(toText.trim()) && from?.kind == Units.Kind.TEMPERATURE)
+            to = Units.unit(if (from.key == "fahrenheit") "celsius" else "fahrenheit")
+        if (from == null || to == null || from.kind != to.kind || from.key == to.key) return null
+        return Command.Convert(amount, from.key, to.key)
+    }
+
+    // ---------- Chance ----------
+
+    fun chance(n: String): Command? {
+        if (Regex("^(?:flip|toss)(?: me)?(?: a| the)? coin$|^heads or tails$|^coin (?:flip|toss)$").matches(n)) return Command.FlipCoin
+        Regex("^(?:roll|throw)(?: me)?(?: (a|an|the|\\d+))?(?: (\\d+)[ -]?sided)? (?:dice|die|d(\\d+))$").find(n)?.let { m ->
+            val count = m.groupValues[1].toIntOrNull() ?: 1
+            val sides = m.groupValues[2].toIntOrNull() ?: m.groupValues[3].toIntOrNull() ?: 6
+            return Command.RollDice(count.coerceIn(1, 10), sides.coerceIn(2, 1000))
+        }
+        Regex("^(?:(?:pick|choose|give me|generate|think of|tell me)(?: me)? an?(?: random)?|(?:an? )?random) number(?: (?:between|from) (-?\\d+) (?:and|to) (-?\\d+))?$").find(n)?.let { m ->
+            val a = m.groupValues[1].toIntOrNull() ?: 1; val b = m.groupValues[2].toIntOrNull() ?: 100
+            return Command.RandomNumber(minOf(a, b), maxOf(a, b))
+        }
+        return null
+    }
+
+    // ---------- Notifications ----------
+
+    private val notifNoun = "(notifications?|text messages|messages?|texts?|e-?mails?|mail)"
+    private val notifForms = listOf(
+        Regex("^(?:read|check|play|go through|tell me)(?: me)?(?: out)?(?: my| the| any| all(?: my)?)?(.*?) $notifNoun(?: (from|on|in) (.+))?$"),
+        Regex("^(?:do i have|have i got|did i get|are there|is there|any)(?: any)?(.*?) $notifNoun(?: (from|on|in) (.+))?$"),
+        Regex("^what(?:'s| are| is)(?: my| the)?(.*?) $notifNoun(?: (from|on|in) (.+))?$"),
+    )
+
+    fun notifications(lower: String): Command? {
+        if (Regex("^(?:who|has anyone|did anyone|has anybody|did anybody) (?:messaged|texted|message|text|emailed|email|written to)(?: me)?$").matches(lower))
+            return Command.ReadNotifications(if ("email" in lower) NotificationKind.EMAILS else NotificationKind.MESSAGES)
+        for (r in notifForms) {
+            val g = r.find(lower)?.groupValues ?: continue
+            val mid = g[1].replace(Regex("\\b(?:new|unread|latest|recent|last|most recent|all)\\b"), " ").trim()
+            val kind = when {
+                g[2].startsWith("notif") -> NotificationKind.ALL
+                g[2].contains("mail") -> NotificationKind.EMAILS
+                else -> NotificationKind.MESSAGES
+            }
+            val target = g[4].trim().ifEmpty { null }
+            val app = mid.ifEmpty { null } ?: target?.takeIf { g[3] != "from" }
+            return Command.ReadNotifications(kind, app = app, from = target?.takeIf { g[3] == "from" })
+        }
+        return null
+    }
 
     fun info(lower: String): Command? = when {
         Regex("^(?:what )?time is it|^what(?:'s| is) the time|^(?:the )?time$|^tell me the time|^current time|^what time is it").containsMatchIn(lower) -> Command.TellTime
@@ -249,14 +351,49 @@ internal class Rules(private val now: () -> LocalDateTime) {
 
     // ---------- Maps ----------
 
+    private val travelForms = listOf(
+        Regex("^how long (?:will|does|would|is) it (?:take|going to take)(?: me| us)?(?: to (get|drive|walk|cycle|bike|ride|go))?(?: back)?(?: to)? (.+)$", ic),
+        Regex("^how long (?:to|until i|till i|before i) (get|drive|walk|cycle|bike|go)(?: back)?(?: to)? (.+)$", ic),
+        Regex("^how long (?:is|will be) (?:the|my) (drive|walk|ride|journey|trip|commute|cycle)(?: to| back to| back)? ?(.*)$", ic),
+        Regex("^how far(?: away)? is (?:it )?(?:to )?(.+?)(?: from here)?$", ic),
+        Regex("^how far (?:to|until|till) (.+)$|^(?:the )?distance to (.+)$", ic),
+        Regex("^what(?:'s| is) (?:my |the )?(?:eta|e t a|arrival time|travel time|journey time|drive time|driving time) (?:to|for) (.+)$", ic),
+    )
+
+    /** "How long to get to work?", "how far is Leeds", "how long is my commute". */
+    fun travelTime(clean: String): Command? {
+        for ((i, r) in travelForms.withIndex()) {
+            val g = r.find(clean)?.groupValues ?: continue
+            val (verb, rawDest) = when (i) {
+                0, 1, 2 -> g[1].lowercase() to g[2]
+                else -> "" to g.drop(1).first { it.isNotEmpty() }
+            }
+            var dest = rawDest.trim()
+            var mode = when (verb) {
+                "walk" -> TravelMode.WALK
+                "cycle", "bike" -> TravelMode.BIKE
+                else -> TravelMode.DRIVE
+            }
+            Regex("\\s+(?:by (car|bike|bicycle|foot|walking)|on (foot|a bike)|(walking|cycling|driving))$", ic).find(dest)?.let { m ->
+                val w = m.groupValues.drop(1).first { it.isNotEmpty() }.lowercase()
+                mode = when { w == "foot" || w == "walking" -> TravelMode.WALK; w.contains("bike") || w == "cycling" || w == "bicycle" -> TravelMode.BIKE; else -> TravelMode.DRIVE }
+                dest = dest.substring(0, m.range.first).trim()
+            }
+            dest = dest.replace(Regex("^(?:get |back )?(?:to )?", ic), "").trim()
+            if (verb == "commute" && dest.isEmpty()) dest = "work"
+            if (dest.isEmpty()) dest = "home".takeIf { verb == "commute" } ?: return null
+            if (dest.lowercase() in setOf("the house", "my house", "home")) dest = "home"
+            return Command.TravelTime(dest, mode)
+        }
+        return null
+    }
+
     fun maps(clean: String, lower: String): Command? {
         Regex("^(?:what(?:'s| is) )?(?:the )?traffic(?: like)?(?: (?:on the way|on my way|getting))?(?: to| for)?\\s*(.*)$", ic).find(clean)?.let {
             val d = it.groupValues[1].trim().replace(Regex("^(?:to|the)\\s+", ic), "")
             return Command.RouteOverview(d.ifEmpty { "work" })
         }
-        Regex("^how far(?: away)? is (?:it to )?(.+?)(?: from here)?$|^how long (?:does it take|will it take) to get to (.+)$|^distance to (.+)$", ic).find(clean)?.let {
-            return Command.RouteOverview(it.groupValues.drop(1).first { g -> g.isNotEmpty() }.trim())
-        }
+        travelTime(clean)?.let { return it }
         Regex("^(?:show me |find |search for |look for |find me )?(?:the |a )?(?:nearest|closest|nearby|local)\\s+(.+)$", ic).find(clean)?.let { return Command.ShowMap(it.groupValues[1].trim() + " near me") }
         Regex("^(?:where(?:'s| is| are) )(?:the |a )?(?:nearest|closest)\\s+(.+)$", ic).find(clean)?.let { return Command.ShowMap(it.groupValues[1].trim() + " near me") }
         Regex("^(?:show me |find |find me |search for |look for |are there (?:any )?)?(.+?)\\s+(?:near me|nearby|around here|close by|in the area)$", ic).find(clean)?.let {

@@ -40,6 +40,9 @@ class Prefs(context: Context) {
     val galleryApp get() = sp.getString(GALLERY_APP, "")!!
     val onlineLookups get() = sp.getBoolean(ONLINE_LOOKUPS, true) && !privacy.offline
     val tempUnit get() = sp.getString(TEMP_UNIT, "auto")!!
+    val btAudio get() = sp.getBoolean(BT_AUDIO, true)
+    /** Lines like "good morning: what's the weather; what's on today". */
+    val routines: Map<String, List<String>> get() = parseRoutines(sp.getString(ROUTINES, DEFAULT_ROUTINES)!!)
     var wakeEnabled
         get() = sp.getBoolean(WAKE_ENABLED, false)
         set(v) = sp.edit { putBoolean(WAKE_ENABLED, v) }
@@ -72,6 +75,15 @@ class Prefs(context: Context) {
         const val GALLERY_APP = "gallery_app"
         const val ONLINE_LOOKUPS = "online_lookups"
         const val TEMP_UNIT = "temp_unit"
+        const val BT_AUDIO = "bt_audio"
+        const val ROUTINES = "routines"
+        const val DEFAULT_ROUTINES = "good morning: what's the weather; what's on today"
+
+        fun parseRoutines(text: String): Map<String, List<String>> = text.lines().mapNotNull { line ->
+            val name = line.substringBefore(':', "").trim()
+            val steps = line.substringAfter(':', "").split(';').map { it.trim() }.filter { it.isNotEmpty() }
+            if (name.isEmpty() || steps.isEmpty()) null else name to steps
+        }.toMap()
         const val WAKE_ENABLED = "wake_enabled"
         const val WAKE_PHRASE = "wake_phrase"
         private const val WAKE_DEFAULT_MOVED = "wake_default_moved"

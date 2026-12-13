@@ -111,7 +111,7 @@ class ExtendedCommandsTest {
     @Test fun nearest() = assertEquals(ShowMap("gas station near me"), parse("nearest gas station"))
     @Test fun nearMe() = assertEquals(ShowMap("coffee near me"), parse("coffee near me"))
     @Test fun findNearby() = assertEquals(ShowMap("restaurants near me"), parse("find restaurants nearby"))
-    @Test fun howFar() = assertEquals(RouteOverview("Boston"), parse("how far is Boston"))
+    @Test fun howFar() = assertEquals(TravelTime("Boston"), parse("how far is Boston"))
     @Test fun traffic() = assertEquals(RouteOverview("work"), parse("what's the traffic like to work"))
     @Test fun navigateStill() = assertTrue(parse("navigate to the library") is Navigate)
 

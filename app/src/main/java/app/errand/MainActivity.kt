@@ -41,6 +41,17 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
     }
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { refresh() }
+    private val btPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) app.errand.speech.BtAudio.init(requireContext())
+        else Toast.makeText(requireContext(), "Without it, the car's voice button may not reach Commander. Listening through the car still works.", Toast.LENGTH_LONG).show()
+        refresh()
+    }
+    private var placeToSave: String? = null
+    private val locationPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
+        val place = placeToSave ?: return@registerForActivityResult
+        if (r.values.any { it }) saveCurrentPlace(place)
+        else Toast.makeText(requireContext(), "Commander needs your location to save it.", Toast.LENGTH_LONG).show()
+    }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         Prefs(requireContext()) // migrates old settings before the screen reads them
@@ -61,6 +72,17 @@ class SettingsFragment : PreferenceFragmentCompat() {
             startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:${requireContext().packageName}")))
         }
         click("setup_dnd") { startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
+        click("setup_notifications") { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+        click("setup_bluetooth") { btPermission.launch(Manifest.permission.BLUETOOTH_CONNECT) }
+        click("place_home") { choosePlace("home") }
+        click("place_work") { choosePlace("work") }
+        findPreference<EditTextPreference>(Prefs.ROUTINES)?.apply {
+            setOnBindEditTextListener { it.isSingleLine = false; it.minLines = 3 }
+            summaryProvider = Preference.SummaryProvider<EditTextPreference> { p ->
+                val r = Prefs.parseRoutines(p.text.orEmpty())
+                if (r.isEmpty()) "None. Tap to add one" else r.keys.joinToString(" · ") { "\u201c$it\u201d" }
+            }
+        }
         setUpPrivacy()
 
         click("talk") { startActivity(Intent(requireContext(), AssistActivity::class.java)) }
@@ -182,9 +204,47 @@ class SettingsFragment : PreferenceFragmentCompat() {
         findPreference<Preference>("setup_dnd")?.summary =
             if (ctx.getSystemService(android.app.NotificationManager::class.java).isNotificationPolicyAccessGranted) "✓ Commander can switch silent mode and Do Not Disturb"
             else "Tap and allow Commander so it can switch silent mode and Do Not Disturb"
+        for (place in listOf("home", "work")) findPreference<Preference>("place_$place")?.summary =
+            if (Places.isSaved(ctx, place)) "✓ Saved from your location. Used for place reminders and journey times"
+            else "Not set: uses the $place address. Tap to use where you are now (needed for “remind me when I get $place” offline)"
+        findPreference<Preference>("setup_notifications")?.summary =
+            if (MediaListener.enabled(ctx)) "✓ Commander can read out your messages and notifications when you ask"
+            else "Tap and allow Commander, so you can say “read my messages”"
+        findPreference<Preference>("setup_bluetooth")?.summary =
+            if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED)
+                "✓ The car's voice button can start Commander"
+            else "Tap to allow Nearby devices, so the voice button on your steering wheel can start Commander"
         findPreference<SwitchPreferenceCompat>(Prefs.WAKE_ENABLED)?.summary =
             if (!isAssistant) "Works best with Commander as the default assistant (so it can open over other apps)"
             else "Mic stays on in the background; uses some battery"
+    }
+
+    /** Home or work as a point on the map, for "remind me when I get home" and journey times. */
+    private fun choosePlace(place: String) {
+        val ctx = requireContext()
+        val options = arrayOf("Use where I am now", "Use the $place address")
+        AlertDialog.Builder(ctx)
+            .setTitle("${place.replaceFirstChar { it.uppercase() }} location")
+            .setItems(options) { _, which ->
+                if (which == 0) {
+                    placeToSave = place
+                    locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                } else { Places.clear(ctx, place); refresh() }
+            }
+            .show()
+    }
+
+    private fun saveCurrentPlace(place: String) {
+        val ctx = requireContext().applicationContext
+        Toast.makeText(ctx, "Finding where you are…", Toast.LENGTH_SHORT).show()
+        Thread {
+            val spot = Places.current(ctx, maxAgeMs = 60_000L, timeoutMs = 20_000L)
+            view?.post {
+                if (spot == null) Toast.makeText(ctx, "Couldn't get your location. Is location turned on?", Toast.LENGTH_LONG).show()
+                else { Places.save(ctx, place, spot); Toast.makeText(ctx, "Saved this spot as $place.", Toast.LENGTH_SHORT).show() }
+                refresh()
+            }
+        }.start()
     }
 
     private fun accessibilityEnabled(): Boolean {
@@ -245,7 +305,8 @@ class SettingsFragment : PreferenceFragmentCompat() {
                   • How do I get to the library by foot
                   • Map of Paris · Where is the Eiffel Tower
                   • Nearest gas station · Coffee near me
-                  • How far is Boston · Traffic to work
+                  • How far is Boston · How long to get to work
+                  • Traffic to work
 
                 Phone
                   • Turn on the flashlight · Flashlight off
@@ -270,6 +331,8 @@ class SettingsFragment : PreferenceFragmentCompat() {
                   • When's my next meeting · Where's my next meeting
                   • Remind me to call the bank at 5 pm
                   • Remind me tomorrow morning to water the plants
+                  • Remind me to call Mum when I get home
+                  • Remind me to buy milk when I leave work
                   • Note to self: buy more coffee · Start a shopping list
 
                 Answers
@@ -278,6 +341,24 @@ class SettingsFragment : PreferenceFragmentCompat() {
                   • What's 15% of 80 · Square root of 144
                   • Define serendipity · Synonyms for happy
                   • Search for pizza recipes · Show me pictures of otters
+                  • How many cups in a litre · 5 miles in km
+                  • 30 degrees in Fahrenheit · 50 dollars in euros
+                  • Flip a coin · Roll two dice · Pick a number from 1 to 10
+
+                Messages and notifications
+                  • Read my messages · Any new messages on Signal
+                  • Read my notifications · Read my texts from Sam
+                  (Needs notification access. Commander only reads; it never replies.)
+
+                Several at once
+                  • Turn on the flashlight and set a timer for 5 minutes
+                  • Take me home and then play some music
+                  • Routines: say “good morning”, or make your own in settings
+
+                In the car
+                  • With a Bluetooth car kit connected, Commander listens through
+                    the car's microphone and answers through its speakers.
+                  • The steering-wheel voice button can start it too.
 
                 Apps and web
                   • Open Calculator · Open Wi-Fi settings

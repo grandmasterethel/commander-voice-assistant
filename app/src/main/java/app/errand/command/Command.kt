@@ -72,6 +72,21 @@ sealed interface Command {
     data object LockScreen : Command
     data object FindPhone : Command
 
+    // ---- Conversions, chance, notifications, travel ----
+    /** Units are keys of [Units]; e.g. Convert(5.0, "mile", "kilometre"). */
+    data class Convert(val amount: Double, val from: String, val to: String) : Command
+    /** ISO currency codes, e.g. ConvertCurrency(50.0, "USD", "EUR"). */
+    data class ConvertCurrency(val amount: Double, val from: String, val to: String) : Command
+    data object FlipCoin : Command
+    data class RollDice(val count: Int = 1, val sides: Int = 6) : Command
+    data class RandomNumber(val min: Int = 1, val max: Int = 100) : Command
+    /** Read out notifications. [app] is a spoken app name; [from] a sender's name. */
+    data class ReadNotifications(val kind: NotificationKind = NotificationKind.ALL, val app: String? = null, val from: String? = null) : Command
+    /** Answer "how long to get to X" aloud. */
+    data class TravelTime(val destination: String, val mode: TravelMode = TravelMode.DRIVE) : Command
+    /** "Remind me to X when I get home"; [place] is "home", "work" or "here". */
+    data class PlaceReminder(val text: String, val place: String, val leaving: Boolean) : Command
+
     data object Dismiss : Command
     data class Unknown(val text: String) : Command
 }
@@ -83,4 +98,5 @@ enum class LevelChange { UP, DOWN, SET, MAX, MIN, MUTE, UNMUTE, AUTO_ON, AUTO_OF
 enum class AudioStream { MEDIA, RING, ALARM, NOTIFICATION, CALL }
 enum class RingerMode { SILENT, VIBRATE, NORMAL }
 enum class PhoneSetting { WIFI, BLUETOOTH, NFC, AIRPLANE, LOCATION, MOBILE_DATA, HOTSPOT, BATTERY_SAVER, DO_NOT_DISTURB, DARK_MODE, AUTO_ROTATE }
+enum class NotificationKind { ALL, MESSAGES, EMAILS }
 enum class WeatherQuestion { GENERAL, RAIN, SNOW, HOT, COLD }

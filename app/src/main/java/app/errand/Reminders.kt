@@ -8,12 +8,16 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.location.LocationManager
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Errand's own reminders: a notification at the chosen time, kept across reboots. */
+/**
+ * Commander's own reminders: a notification at the chosen time, or on arriving at / leaving a place
+ * (Android's proximity alerts, no Google services needed). Kept across reboots.
+ */
 object Reminders {
     private const val KEY = "reminders_json"
     private const val CHANNEL = "reminders"
@@ -26,9 +30,15 @@ object Reminders {
     private fun save(context: Context, list: List<JSONObject>) =
         PreferenceManager.getDefaultSharedPreferences(context).edit { putString(KEY, JSONArray(list).toString()) }
 
+    private const val RADIUS_M = 200f
+    private const val ACTION_PLACE = "app.errand.PLACE_REMINDER"
+
+    private fun isPlace(o: JSONObject) = o.has("lat")
+    private fun live(o: JSONObject) = isPlace(o) || o.getLong("at") > System.currentTimeMillis()
+
     fun schedule(context: Context, text: String, atMillis: Long) {
         val id = (System.currentTimeMillis() % Int.MAX_VALUE).toInt()
-        val list = load(context).filter { it.getLong("at") > System.currentTimeMillis() }.toMutableList()
+        val list = load(context).filter(::live).toMutableList()
         list += JSONObject().put("id", id).put("text", text).put("at", atMillis)
         save(context, list)
         arm(context, id, text, atMillis)
@@ -43,12 +53,61 @@ object Reminders {
         else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
     }
 
-    /** After a reboot, alarms are gone; set them again. */
+    /**
+     * Remind on arriving at ([leaving] false) or leaving a place. [startsInside]: the phone is there already,
+     * so an arrival only counts after leaving first.
+     */
+    fun schedulePlace(context: Context, text: String, place: String, lat: Double, lon: Double, leaving: Boolean, startsInside: Boolean) {
+        val id = (System.currentTimeMillis() % Int.MAX_VALUE).toInt()
+        val list = load(context).filter(::live).toMutableList()
+        list += JSONObject().put("id", id).put("text", text).put("place", place).put("lat", lat).put("lon", lon)
+            .put("leaving", leaving).put("armed", leaving || !startsInside)
+        save(context, list)
+        armPlace(context, id, lat, lon)
+    }
+
+    private fun placeIntent(context: Context, id: Int) = PendingIntent.getBroadcast(context, id,
+        Intent(context, ReminderReceiver::class.java).setAction(ACTION_PLACE).putExtra("id", id),
+        // Mutable: Android adds whether the phone is entering or leaving.
+        PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+    private fun armPlace(context: Context, id: Int, lat: Double, lon: Double) {
+        try {
+            context.getSystemService(LocationManager::class.java).addProximityAlert(lat, lon, RADIUS_M, -1, placeIntent(context, id))
+        } catch (e: SecurityException) {
+            android.util.Log.w("Errand", "place reminder needs location permission: $e")
+        }
+    }
+
+    /** Android says the phone entered or left a reminder's area. */
+    fun onPlace(context: Context, id: Int, entering: Boolean) {
+        val list = load(context)
+        val r = list.firstOrNull { it.getInt("id") == id } ?: run {
+            runCatching { context.getSystemService(LocationManager::class.java).removeProximityAlert(placeIntent(context, id)) }
+            return
+        }
+        val leaving = r.getBoolean("leaving")
+        when {
+            leaving && !entering -> done(context, r, id)
+            !leaving && entering && r.optBoolean("armed", true) -> done(context, r, id)
+            !leaving && !entering -> { r.put("armed", true); save(context, list) }
+        }
+    }
+
+    private fun done(context: Context, r: JSONObject, id: Int) {
+        runCatching { context.getSystemService(LocationManager::class.java).removeProximityAlert(placeIntent(context, id)) }
+        fire(context, id, r.getString("text"))
+    }
+
+    /** After a reboot or an app update, alarms and proximity alerts are gone; set them again. */
     fun rearm(context: Context) {
         val now = System.currentTimeMillis()
-        val list = load(context)
-        list.filter { it.getLong("at") > now }.forEach { arm(context, it.getInt("id"), it.getString("text"), it.getLong("at")) }
-        save(context, list.filter { it.getLong("at") > now })
+        val list = load(context).filter(::live)
+        list.forEach {
+            if (isPlace(it)) armPlace(context, it.getInt("id"), it.getDouble("lat"), it.getDouble("lon"))
+            else if (it.getLong("at") > now) arm(context, it.getInt("id"), it.getString("text"), it.getLong("at"))
+        }
+        save(context, list)
     }
 
     fun fire(context: Context, id: Int, text: String) {
@@ -70,6 +129,12 @@ object Reminders {
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        Reminders.fire(context, intent.getIntExtra("id", 0), intent.getStringExtra("text") ?: "Reminder")
+        val id = intent.getIntExtra("id", 0)
+        if (intent.action == "app.errand.PLACE_REMINDER") {
+            if (intent.hasExtra(LocationManager.KEY_PROXIMITY_ENTERING))
+                Reminders.onPlace(context, id, intent.getBooleanExtra(LocationManager.KEY_PROXIMITY_ENTERING, false))
+            return
+        }
+        Reminders.fire(context, id, intent.getStringExtra("text") ?: "Reminder")
     }
 }

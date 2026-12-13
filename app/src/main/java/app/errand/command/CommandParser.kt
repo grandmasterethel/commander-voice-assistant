@@ -11,7 +11,10 @@ class CommandParser(
     musicApps: Collection<String> = DEFAULT_MUSIC_APPS,
     wakePhrase: String? = null,
     private val clock: () -> LocalDateTime = { LocalDateTime.now() },
+    /** Routine name -> the commands it runs, e.g. "good morning" -> ["what's the weather", "what's on today"]. */
+    routines: Map<String, List<String>> = emptyMap(),
 ) {
+    private val routines = routines.mapKeys { routineKey(it.key) }.filterKeys { it.isNotEmpty() }
     private val now: () -> LocalTime = { clock().toLocalTime() }
     private val rules = Rules(clock)
     private val apps = musicApps.map { it.lowercase().trim() }.filter { it.isNotEmpty() }.distinct().sortedByDescending { it.length }
@@ -41,9 +44,12 @@ class CommandParser(
             ?: rules.toggle(lower)
             ?: rules.camera(lower)
             ?: rules.info(lower)
+            ?: rules.chance(num)
+            ?: rules.convert(num)
             ?: rules.calc(num, clean)
             ?: rules.weather(lower, num)
             ?: rules.define(lower)
+            ?: rules.notifications(lower)
             ?: rules.call(clean)
             ?: rules.text(clean)
             ?: rules.email(clean)
@@ -58,6 +64,43 @@ class CommandParser(
             ?: rules.search(clean)
             ?: Command.Unknown(clean)
     }
+
+    /**
+     * Everything said, as one or more commands: a routine's steps, or "turn on the flashlight and set a timer
+     * for 5 minutes" split at "and"/"then". A split is used only when every part is understood, and never
+     * inside free text ("remind me to call mum and dad", "text Sam see you and bye").
+     */
+    fun parseAll(input: String): List<Command> {
+        routines[routineKey(clean(input))]?.let { steps ->
+            return steps.flatMap { split(clean(it)) }.ifEmpty { listOf(Command.Unknown(input)) }
+        }
+        return split(clean(input))
+    }
+
+    private val connector = Regex("\\s+(?:and then|and also|and after that|then|after that|and)\\s+", RegexOption.IGNORE_CASE)
+
+    private fun split(text: String): List<Command> {
+        if (text.isEmpty()) return listOf(Command.Unknown(text))
+        // Right to left, so "play salt and pepper and set a timer" keeps "salt and pepper" together.
+        for (m in connector.findAll(text).toList().asReversed()) {
+            val right = parse(text.substring(m.range.last + 1))
+            if (right is Command.Unknown || right is Command.Dismiss) continue
+            val left = split(text.substring(0, m.range.first))
+            if (left.any { it is Command.Unknown || it is Command.Dismiss } || isFreeText(left.last())) continue
+            return left + right
+        }
+        return listOf(parse(text))
+    }
+
+    /** Commands whose last part is free text, which may itself contain "and". */
+    private fun isFreeText(c: Command) = c is Command.Reminder || c is Command.PlaceReminder || c is Command.Note ||
+        c is Command.Text || c is Command.Email || c is Command.CreateEvent || c is Command.WebSearch ||
+        c is Command.ImageSearch || c is Command.StoreSearch || c is Command.Define
+
+    private fun routineKey(s: String) = s.lowercase().replace(Regex("[^a-z0-9' ]"), " ")
+        .replace(Regex("^(?:run|start|do|begin|activate|trigger)(?: my| the)?\\s+"), "")
+        .replace(Regex("\\s+routine$"), "")
+        .replace(Regex("\\s+"), " ").trim()
 
     internal fun clean(input: String): String {
         var s = input.replace('’', '\'').replace('‘', '\'')

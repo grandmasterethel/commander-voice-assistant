@@ -14,7 +14,10 @@ import kotlin.math.sin
 object Earcons {
     private const val RATE = 44100
     private val main = Handler(Looper.getMainLooper())
-    private var playing: AudioTrack? = null
+    private var track: AudioTrack? = null
+
+    /** True while a sound is playing. */
+    val playing get() = track != null
 
     private class Note(val startMs: Int, val lengthMs: Int, val hz: Double, val endHz: Double = hz, val decay: Double, val gain: Double, val overtone: Double)
 
@@ -38,15 +41,15 @@ object Earcons {
     fun failure() = play(failure)
 
     fun stop() {
-        playing?.let { runCatching { it.stop() }; it.release() }
-        playing = null
+        track?.let { runCatching { it.stop() }; it.release() }
+        track = null
     }
 
     private fun play(pcm: ShortArray) {
         stop()
-        val track = AudioTrack.Builder()
+        val t = AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                .setUsage(if (BtAudio.active) AudioAttributes.USAGE_VOICE_COMMUNICATION else AudioAttributes.USAGE_ASSISTANT)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
             .setAudioFormat(AudioFormat.Builder()
                 .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
@@ -55,11 +58,11 @@ object Earcons {
             .setTransferMode(AudioTrack.MODE_STATIC)
             .setBufferSizeInBytes(pcm.size * 2)
             .build()
-        track.write(pcm, 0, pcm.size)
-        track.play()
-        playing = track
+        t.write(pcm, 0, pcm.size)
+        t.play()
+        track = t
         val ms = pcm.size * 1000L / RATE
-        main.postDelayed({ if (playing === track) stop() }, ms + 300)
+        main.postDelayed({ if (track === t) stop() }, ms + 300)
     }
 
     private fun render(notes: List<Note>): ShortArray {

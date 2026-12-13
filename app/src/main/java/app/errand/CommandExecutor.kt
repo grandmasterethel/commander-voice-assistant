@@ -108,6 +108,14 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
             Command.FindPhone -> Outcome(if (prefs.privacy.noGoogle)
                 "Commander can't find a lost phone by itself. Without Google, apps like microG's Find My Device or a ring-by-SMS app can do it, set up in advance."
                 else "To find a lost phone, open google.com/android/find on another device. It can ring this phone even when it's on silent.", kind = Kind.ANSWER)
+            is Command.Convert -> convert(c)
+            is Command.ConvertCurrency -> convertCurrency(c)
+            Command.FlipCoin -> flipCoin()
+            is Command.RollDice -> rollDice(c)
+            is Command.RandomNumber -> randomNumber(c)
+            is Command.ReadNotifications -> readNotifications(c)
+            is Command.TravelTime -> travelTime(c)
+            is Command.PlaceReminder -> placeReminder(c)
             Command.Dismiss -> closed
             is Command.Unknown -> if (prefs.fallbackSearch && c.text.split(' ').size >= 2) webSearch(c.text)
                 else Outcome("Sorry, I can't do that yet.", kind = Kind.FAILED)
