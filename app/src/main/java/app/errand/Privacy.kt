@@ -11,7 +11,7 @@ import androidx.preference.PreferenceManager
  * Privacy levels.
  *  - STANDARD: use whatever works best, Google services included.
  *  - NO_GOOGLE: never hand anything to Google apps or services unless the user picked that app themselves.
- *  - OFFLINE: Errand itself makes no network requests (also no Google). The "offline" build removes the
+ *  - OFFLINE: Commander itself makes no network requests (also no Google). The "offline" build removes the
  *    INTERNET permission entirely, so this is enforced by Android, not just promised.
  */
 enum class Privacy { STANDARD, NO_GOOGLE, OFFLINE;

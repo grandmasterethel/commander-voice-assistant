@@ -55,7 +55,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
     }
 
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) listen() else showStatus("Errand needs the microphone to hear you. You can still type a command.")
+        if (granted) listen() else showStatus("Commander needs the microphone to hear you. You can still type a command.")
     }
     private val futoResult = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         awaitingExternal = false

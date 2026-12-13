@@ -84,14 +84,14 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
         findPreference<ListPreference>(Prefs.BUTTON_TRIGGER)?.setOnPreferenceChangeListener { _, value ->
             if (value != "off" && !accessibilityEnabled()) {
-                Toast.makeText(requireContext(), "Turn on “Errand button trigger” on the next screen.", Toast.LENGTH_LONG).show()
+                Toast.makeText(requireContext(), "Turn on “Commander button trigger” on the next screen.", Toast.LENGTH_LONG).show()
                 startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             }
             true
         }
         findPreference<ListPreference>(Prefs.RECOGNIZER)?.setOnPreferenceChangeListener { _, value ->
             if (value == "futo" && app.errand.speech.FutoListener.intent().resolveActivity(requireContext().packageManager) == null) {
-                Toast.makeText(requireContext(), "FUTO Voice Input isn't installed; Errand will use the phone's recognizer until it is.", Toast.LENGTH_LONG).show()
+                Toast.makeText(requireContext(), "FUTO Voice Input isn't installed; Commander will use the phone's recognizer until it is.", Toast.LENGTH_LONG).show()
             }
             true
         }
@@ -102,11 +102,11 @@ class SettingsFragment : PreferenceFragmentCompat() {
     private fun setUpPrivacy() {
         val pref = findPreference<ListPreference>(Prefs.PRIVACY) ?: return
         pref.summaryProvider = Preference.SummaryProvider<ListPreference> { p ->
-            if (BuildConfig.OFFLINE) "Offline build: Errand has no internet permission, so it can't go online at all"
+            if (BuildConfig.OFFLINE) "Offline build: Commander has no internet permission, so it can't go online at all"
             else when (Privacy.from(p.value)) {
                 Privacy.STANDARD -> "Standard. Uses Google services where they work best"
                 Privacy.NO_GOOGLE -> "No Google. Nothing goes to Google unless you choose a Google app yourself"
-                Privacy.OFFLINE -> "Offline. Errand makes no network requests and avoids Google"
+                Privacy.OFFLINE -> "Offline. Commander makes no network requests and avoids Google"
             }
         }
         if (BuildConfig.OFFLINE) {
@@ -129,9 +129,9 @@ class SettingsFragment : PreferenceFragmentCompat() {
             AlertDialog.Builder(requireContext())
                 .setTitle(when (level) { Privacy.STANDARD -> "Standard"; Privacy.NO_GOOGLE -> "No Google"; Privacy.OFFLINE -> "Offline" })
                 .setMessage((listOf(when (level) {
-                    Privacy.STANDARD -> "Errand will use whatever works best, including Google services."
-                    Privacy.NO_GOOGLE -> "Errand won't send anything to Google: no Google speech recognition, search, maps or YouTube defaults. Any app you pick yourself is still used."
-                    Privacy.OFFLINE -> "Errand itself won't use the internet: no weather, dictionary or music lookups, and only offline speech recognition. Apps you open, such as a browser, can still go online. For a guarantee, use the Errand Offline build, which has no internet permission at all."
+                    Privacy.STANDARD -> "Commander will use whatever works best, including Google services."
+                    Privacy.NO_GOOGLE -> "Commander won't send anything to Google: no Google speech recognition, search, maps or YouTube defaults. Any app you pick yourself is still used."
+                    Privacy.OFFLINE -> "Commander itself won't use the internet: no weather, dictionary or music lookups, and only offline speech recognition. Apps you open, such as a browser, can still go online. For a guarantee, use the Commander Offline build, which has no internet permission at all."
                 }) + (if (changes.size > 1) listOf("", "Changed:") + changes.filterNot { it.startsWith("Privacy:") }.map { "• $it" } else emptyList()))
                     .joinToString("\n"))
                 .setPositiveButton("OK", null)
@@ -168,7 +168,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         val ctx = requireContext()
         val isAssistant = ctx.getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT)
         findPreference<Preference>("setup_assistant")?.summary =
-            if (isAssistant) "✓ Errand is your digital assistant" else "Not set. Tap, then choose Digital assistant app → Errand"
+            if (isAssistant) "✓ Commander is your digital assistant" else "Not set. Tap, then choose Digital assistant app → Commander"
         val mic = ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         findPreference<Preference>("setup_mic")?.apply {
             summary = if (mic) "✓ Granted" else "Not granted. Tap to allow"
@@ -177,13 +177,13 @@ class SettingsFragment : PreferenceFragmentCompat() {
         findPreference<Preference>("setup_accessibility")?.summary =
             if (accessibilityEnabled()) "✓ On" else "Off. Needed for volume-key triggers"
         findPreference<Preference>("setup_write_settings")?.summary =
-            if (Settings.System.canWrite(ctx)) "✓ Errand can change brightness and auto-rotate"
-            else "Tap and turn on \u201cModify system settings\u201d so Errand can change brightness and auto-rotate"
+            if (Settings.System.canWrite(ctx)) "✓ Commander can change brightness and auto-rotate"
+            else "Tap and turn on \u201cModify system settings\u201d so Commander can change brightness and auto-rotate"
         findPreference<Preference>("setup_dnd")?.summary =
-            if (ctx.getSystemService(android.app.NotificationManager::class.java).isNotificationPolicyAccessGranted) "✓ Errand can switch silent mode and Do Not Disturb"
-            else "Tap and allow Errand so it can switch silent mode and Do Not Disturb"
+            if (ctx.getSystemService(android.app.NotificationManager::class.java).isNotificationPolicyAccessGranted) "✓ Commander can switch silent mode and Do Not Disturb"
+            else "Tap and allow Commander so it can switch silent mode and Do Not Disturb"
         findPreference<SwitchPreferenceCompat>(Prefs.WAKE_ENABLED)?.summary =
-            if (!isAssistant) "Works best with Errand as the default assistant (so it can open over other apps)"
+            if (!isAssistant) "Works best with Commander as the default assistant (so it can open over other apps)"
             else "Mic stays on in the background; uses some battery"
     }
 

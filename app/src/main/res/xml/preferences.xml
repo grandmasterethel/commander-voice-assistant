@@ -18,7 +18,7 @@
     <PreferenceCategory app:title="Default apps" app:iconSpaceReserved="false">
         <ListPreference app:key="music_app" app:title="Music" app:defaultValue="" app:iconSpaceReserved="false" />
         <ListPreference app:key="maps_app" app:title="Navigation" app:defaultValue="" app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat app:key="ytm_lookup" app:title="Start songs in YouTube Music" app:summary="YouTube Music won't autoplay requests from other assistants, so Errand looks the song up on music.youtube.com and opens it directly (sends the song name to YouTube)" app:defaultValue="true" app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat app:key="ytm_lookup" app:title="Start songs in YouTube Music" app:summary="YouTube Music won't autoplay requests from other assistants, so Commander looks the song up on music.youtube.com and opens it directly (sends the song name to YouTube)" app:defaultValue="true" app:iconSpaceReserved="false" />
         <ListPreference app:key="clock_app" app:title="Timers and alarms" app:defaultValue="" app:iconSpaceReserved="false" />
         <ListPreference app:key="camera_app" app:title="Camera" app:defaultValue="" app:iconSpaceReserved="false" />
         <ListPreference app:key="gallery_app" app:title="Photos" app:defaultValue="" app:iconSpaceReserved="false" />
@@ -42,7 +42,7 @@
         <ListPreference app:key="temp_unit" app:title="Temperature" app:defaultValue="auto"
             app:entries="@array/temp_names" app:entryValues="@array/temp_values"
             app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat app:key="fallback_search" app:title="Search the web for anything else" app:summary="When Errand doesn't recognise a request, search for it" app:defaultValue="true" app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat app:key="fallback_search" app:title="Search the web for anything else" app:summary="When Commander doesn't recognise a request, search for it" app:defaultValue="true" app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat app:key="call_direct" app:title="Place calls directly" app:summary="Off: open the dialer with the number filled in, and you press call" app:defaultValue="false" app:iconSpaceReserved="false" />
         <Preference app:key="setup_write_settings" app:title="Brightness and rotation" app:iconSpaceReserved="false" />
         <Preference app:key="setup_dnd" app:title="Silent mode and Do Not Disturb" app:iconSpaceReserved="false" />
@@ -56,7 +56,7 @@
     </PreferenceCategory>
 
     <PreferenceCategory app:title="Buttons" app:iconSpaceReserved="false">
-        <Preference app:key="power_button" app:title="Hold the power button" app:summary="With Errand as the default assistant: Settings &#8594; System &#8594; Gestures &#8594; Press and hold power button &#8594; Digital assistant" app:iconSpaceReserved="false" />
+        <Preference app:key="power_button" app:title="Hold the power button" app:summary="With Commander as the default assistant: Settings &#8594; System &#8594; Gestures &#8594; Press and hold power button &#8594; Digital assistant" app:iconSpaceReserved="false" />
         <ListPreference app:key="button_trigger" app:title="Volume-key shortcut" app:defaultValue="off"
             app:entries="@array/button_trigger_names" app:entryValues="@array/button_trigger_values"
             app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />

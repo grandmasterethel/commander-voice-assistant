@@ -71,7 +71,7 @@ private fun CommandExecutor.doNotDisturb(on: Boolean?): Outcome {
     if (!nm.isNotificationPolicyAccessGranted) {
         start(Intent(Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS).takeIf { it.resolveActivity(context.packageManager) != null }
             ?: Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
-        return Outcome("Here are the Do Not Disturb settings. To let me switch it for you, allow Errand under Settings › Notifications › Do Not Disturb access.", closeNow = true, kind = Kind.FAILED)
+        return Outcome("Here are the Do Not Disturb settings. To let me switch it for you, allow Commander under Settings › Notifications › Do Not Disturb access.", closeNow = true, kind = Kind.FAILED)
     }
     val turnOn = on ?: (nm.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL)
     nm.setInterruptionFilter(if (turnOn) NotificationManager.INTERRUPTION_FILTER_PRIORITY else NotificationManager.INTERRUPTION_FILTER_ALL)
@@ -80,7 +80,7 @@ private fun CommandExecutor.doNotDisturb(on: Boolean?): Outcome {
 
 private fun CommandExecutor.writeSettingsNeeded(what: String): Outcome {
     start(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${context.packageName}")))
-    return Outcome("To change $what, turn on “Modify system settings” for Errand, then ask again.", closeNow = true, kind = Kind.FAILED)
+    return Outcome("To change $what, turn on “Modify system settings” for Commander, then ask again.", closeNow = true, kind = Kind.FAILED)
 }
 
 private fun CommandExecutor.autoRotate(on: Boolean?): Outcome {
@@ -176,13 +176,13 @@ internal fun CommandExecutor.ringer(c: Command.Ringer): Outcome {
         Outcome(words, speak = false)
     } catch (e: SecurityException) {
         start(Intent(Settings.ACTION_SOUND_SETTINGS))
-        Outcome("Here are the sound settings. To let me switch silent mode for you, allow Errand under Do Not Disturb access.", closeNow = true, kind = Kind.FAILED)
+        Outcome("Here are the sound settings. To let me switch silent mode for you, allow Commander under Do Not Disturb access.", closeNow = true, kind = Kind.FAILED)
     }
 }
 
 private fun CommandExecutor.accessibility(action: Int, what: String): Outcome {
     val svc = KeyTriggerService.instance
-        ?: return Outcome("To $what, turn on Errand's accessibility service (Settings › Accessibility › Errand). It's the same one the button trigger uses.", kind = Kind.FAILED)
+        ?: return Outcome("To $what, turn on Commander's accessibility service (Settings › Accessibility › Commander button trigger). It's the same one the button trigger uses.", kind = Kind.FAILED)
     return Outcome("", speak = false, closeNow = true, afterClose = { svc.performGlobalAction(action) })
 }
 

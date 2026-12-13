@@ -106,7 +106,7 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
             Command.Screenshot -> screenshot()
             Command.LockScreen -> lockScreen()
             Command.FindPhone -> Outcome(if (prefs.privacy.noGoogle)
-                "Errand can't find a lost phone by itself. Without Google, apps like microG's Find My Device or a ring-by-SMS app can do it, set up in advance."
+                "Commander can't find a lost phone by itself. Without Google, apps like microG's Find My Device or a ring-by-SMS app can do it, set up in advance."
                 else "To find a lost phone, open google.com/android/find on another device. It can ring this phone even when it's on silent.", kind = Kind.ANSWER)
             Command.Dismiss -> closed
             is Command.Unknown -> if (prefs.fallbackSearch && c.text.split(' ').size >= 2) webSearch(c.text)
@@ -296,7 +296,7 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
             else openUrl("https://www.google.com/maps/dir/?api=1&destination=$enc&travelmode=$mode")
         }
         val note = if ((dest == "home" && prefs.homeAddress.isEmpty()) || (dest == "work" && prefs.workAddress.isEmpty()))
-            " Tip: save your ${dest} address in Errand's settings." else ""
+            " Tip: save your ${dest} address in Commander's settings." else ""
         return Outcome("Getting directions to $dest.$note", speak = false, closeNow = true)
     }
 

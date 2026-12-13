@@ -18,7 +18,7 @@ object Notifications {
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL_WAKE, "Wake word listening", NotificationManager.IMPORTANCE_LOW))
-        nm.createNotificationChannel(NotificationChannel(CHANNEL_ALERTS, "Errand alerts", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_ALERTS, "Commander alerts", NotificationManager.IMPORTANCE_HIGH))
     }
 
     /** Android won't let the microphone service start in the background (e.g. after a reboot); a tap on this restarts it. */
@@ -39,7 +39,7 @@ object Notifications {
         notify(context, ID_TAP_TO_TALK, Notification.Builder(context, CHANNEL_ALERTS)
             .setSmallIcon(R.drawable.ic_mic)
             .setContentTitle("Tap to talk")
-            .setContentText("Make Errand your default assistant to open it hands-free.")
+            .setContentText("Make Commander your default assistant to open it hands-free.")
             .setTimeoutAfter(15_000)
             .setContentIntent(pi).setAutoCancel(true).build())
     }

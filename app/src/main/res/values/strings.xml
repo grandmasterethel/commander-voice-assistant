@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Errand</string>
+    <string name="app_name">Commander - Voice Assistant</string>
+    <string name="launcher_name">Commander</string>
     <string name="settings">Settings</string>
     <string name="talk">Talk</string>
     <string name="type_hint">Or type a command</string>
-    <string name="key_service_name">Errand button trigger</string>
-    <string name="accessibility_description">Opens Errand when you hold a volume key (or press both). It only watches the volume keys and reads nothing on screen. Pick the gesture in Errand\'s settings.</string>
+    <string name="key_service_name">Commander button trigger</string>
+    <string name="accessibility_description">Opens Commander when you hold a volume key (or press both). It only watches the volume keys and reads nothing on screen. Pick the gesture in Commander\'s settings.</string>
     <string-array name="button_trigger_names">
         <item>Off</item>
         <item>Hold volume down</item>
