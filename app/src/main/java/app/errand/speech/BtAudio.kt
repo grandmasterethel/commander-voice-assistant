@@ -31,6 +31,12 @@ object BtAudio {
     private var waiting: Runnable? = null
     private var listener: AudioManager.OnCommunicationDeviceChangedListener? = null
 
+    /**
+     * Always the application's AudioManager: Android tracks setCommunicationDevice() per AudioManager
+     * instance, so clearing through a different one (e.g. an activity's) would leave the route held.
+     */
+    private fun audio(context: Context): AudioManager = context.applicationContext.getSystemService(AudioManager::class.java)
+
     /** True while listening and replies go over Bluetooth; speech and sounds then use the call audio path. */
     @Volatile var active = false
         private set
@@ -55,14 +61,14 @@ object BtAudio {
     }
 
     /** Whether a Bluetooth car kit or headset with a microphone is connected. */
-    fun available(context: Context) = device(context.getSystemService(AudioManager::class.java)) != null
+    fun available(context: Context) = device(audio(context)) != null
 
     /**
      * Route the microphone and replies to Bluetooth, then call [ready] (true if it worked). Gives up after a few
      * seconds and carries on with the phone's own microphone.
      */
     fun start(context: Context, ready: (Boolean) -> Unit) {
-        val am = context.getSystemService(AudioManager::class.java)
+        val am = audio(context)
         if (active) { ready(true); return }
         val target = device(am) ?: run { ready(false); return }
         init(context)
@@ -101,18 +107,19 @@ object BtAudio {
         val started = System.currentTimeMillis()
         fun check() {
             if ((Speaker.speaking || Earcons.playing) && System.currentTimeMillis() - started < 60_000) main.postDelayed(::check, 250)
-            else main.postDelayed({ if (!Speaker.speaking && !Earcons.playing) release(app) }, 300)
+            else main.postDelayed({ release(app) }, 300)
         }
         check()
     }
 
     fun release(context: Context) {
         waiting?.let(main::removeCallbacks); waiting = null
-        val am = context.getSystemService(AudioManager::class.java)
+        val am = audio(context)
         listener?.let { runCatching { am.removeOnCommunicationDeviceChangedListener(it) } }; listener = null
         vrDevice?.let { d -> runCatching { headset?.stopVoiceRecognition(d) } }; vrDevice = null
         if (routed) runCatching { am.clearCommunicationDevice() }
         routed = false
         active = false
+        Log.i(TAG, "bluetooth audio: released")
     }
 }

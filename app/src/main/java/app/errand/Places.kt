@@ -85,6 +85,31 @@ object Places {
         return Spot(r.getString("lat").toDouble(), r.getString("lon").toDouble(), r.optString("name").ifEmpty { null })
     }
 
+    /** OpenStreetMap's own words for some everyday places. */
+    private val synonyms = mapOf(
+        "train station" to "railway station", "rail station" to "railway station", "gas station" to "fuel",
+        "petrol station" to "fuel", "gas" to "fuel", "petrol" to "fuel", "chemist" to "pharmacy", "drugstore" to "pharmacy",
+        "atm" to "atm", "cash machine" to "atm", "cashpoint" to "atm", "toilet" to "toilets", "bathroom" to "toilets",
+        "coffee shop" to "cafe", "coffee" to "cafe", "grocery store" to "supermarket", "groceries" to "supermarket",
+        "car park" to "parking", "parking lot" to "parking", "hospital" to "hospital", "doctor" to "doctors",
+    )
+
+    /** The closest match for a kind of place ("train station", "pharmacy") around [near], or null. */
+    fun nearest(kind: String, near: Spot): Spot? {
+        val q = kind.lowercase().trim().removeSuffix("s").let { k -> synonyms[k] ?: synonyms[kind.lowercase().trim()] ?: kind }
+        for (span in listOf(0.08, 0.3)) {
+            val box = "${near.lon - span * 1.5},${near.lat + span},${near.lon + span * 1.5},${near.lat - span}"
+            val body = Net.get("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=20&bounded=1&viewbox=$box&q=${Uri.encode(q)}") ?: return null
+            val arr = JSONArray(body)
+            val best = (0 until arr.length()).map { arr.getJSONObject(it) }
+                .map { Spot(it.getString("lat").toDouble(), it.getString("lon").toDouble(), it.optString("name").ifEmpty { null }) }
+                .minByOrNull { distance(it, near) }
+            if (best != null) return best
+            Thread.sleep(1100) // Nominatim asks for at most one request a second
+        }
+        return null
+    }
+
     data class Route(val seconds: Double, val metres: Double)
 
     /** Road route from the FOSSGIS OSRM servers. [profile]: car, bike or foot. */

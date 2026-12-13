@@ -164,10 +164,20 @@ internal fun CommandExecutor.travelTime(c: Command.TravelTime): Outcome {
     return background {
         val from = Places.current(context) ?: return@background Outcome("I couldn't tell where you are right now.", kind = Kind.FAILED)
         val key = savedKey(c.destination)
+        val nearest = Regex("^(?:the |a )?(?:nearest|closest|local|nearby) (.+)$|^(?:the |a )?(.+?) (?:near me|nearby|near here)$", RegexOption.IGNORE_CASE)
+            .find(c.destination)?.groupValues?.drop(1)?.first { it.isNotEmpty() }
         val to = if (key != null) Places.saved(context, key, allowLookup = true)
             ?: return@background Outcome("I don't know where $key is yet. Add your $key address in Commander's settings.", kind = Kind.FAILED)
-        else Places.geocode(c.destination, from) ?: return@background Outcome("I couldn't find ${c.destination}.", kind = Kind.FAILED)
-        val name = when (key) { "home" -> "get home"; "work" -> "get to work"; else -> "get to " + (to.name ?: c.destination) }
+        else {
+            (if (nearest != null) Places.nearest(nearest, from) else Places.geocode(c.destination, from))
+                ?: return@background Outcome("I couldn't find ${c.destination}.", kind = Kind.FAILED)
+        }
+        val name = when {
+            key == "home" -> "get home"
+            key == "work" -> "get to work"
+            nearest != null -> "the nearest $nearest" + (to.name?.let { ", $it," } ?: "")
+            else -> "get to " + (to.name ?: c.destination)
+        }
         val profile = when (c.mode) { TravelMode.WALK -> "foot"; TravelMode.BIKE -> "bike"; else -> "car" }
         val r = Places.route(from, to, profile)
             ?: return@background Outcome("I couldn't find a route to ${to.name ?: c.destination}.", kind = Kind.FAILED)
