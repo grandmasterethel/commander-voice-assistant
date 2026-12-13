@@ -7,3 +7,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Errand"
 include(":app")
+include(":testpost")

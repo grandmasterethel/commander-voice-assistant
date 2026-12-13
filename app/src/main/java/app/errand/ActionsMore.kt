@@ -95,16 +95,23 @@ internal fun CommandExecutor.readNotifications(c: Command.ReadNotifications): Ou
         .sortedByDescending { it.time }
 
     val noun = when (c.kind) { NotificationKind.ALL -> "notification"; NotificationKind.MESSAGES -> "message"; NotificationKind.EMAILS -> "email" }
-    val scope = listOfNotNull(c.from?.let { " from $it" }, c.app?.let { " on $it" }).joinToString("")
+    fun title(t: String) = t.split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
+    val scope = listOfNotNull(
+        c.from?.let { f -> " from " + (items.firstOrNull()?.who?.substringBefore(" in ") ?: title(f)) },
+        c.app?.let { a -> " on " + (items.firstOrNull()?.app ?: apps.installedLabel(a) ?: title(a)) },
+    ).joinToString("")
     if (items.isEmpty()) return Outcome("You don't have any new ${noun}s$scope.", kind = Kind.ANSWER)
 
     val shown = items.take(6)
     val head = if (items.size == 1) "One $noun$scope." else "${items.size} ${noun}s$scope." +
         if (items.size > shown.size) " Here are the latest ${shown.size}." else ""
-    val body = shown.joinToString(" ") { i ->
-        val text = i.text.replace(Regex("\\s+"), " ").trim().let { if (it.length > 180) it.take(177).trimEnd() + "…" else it }
-        val end = if (text.endsWith('.') || text.endsWith('!') || text.endsWith('?') || text.endsWith('…')) "" else "."
-        if (i.who != null) "${i.app}, from ${i.who}: $text$end" else "${i.app}: $text$end"
+    // Grouped by app, so the app's name is said once: "Signal: Sam says … Alex says …".
+    val body = shown.groupBy { it.app }.entries.joinToString(" ") { (app, group) ->
+        "$app: " + group.joinToString(" ") { i ->
+            val text = i.text.replace(Regex("\\s+"), " ").trim().let { if (it.length > 180) it.take(177).trimEnd() + "…" else it }
+            val end = if (text.endsWith('.') || text.endsWith('!') || text.endsWith('?') || text.endsWith('…')) "" else "."
+            if (i.who != null) "${i.who} says, $text$end" else "$text$end"
+        }
     }
     return Outcome("$head $body", kind = Kind.ANSWER)
 }
@@ -112,7 +119,7 @@ internal fun CommandExecutor.readNotifications(c: Command.ReadNotifications): Ou
 private fun CommandExecutor.itemsOf(s: StatusBarNotification): List<Item> {
     val n = s.notification
     val x = n.extras
-    val app = apps.label(s.packageName) ?: s.packageName
+    val app = apps.label(s.packageName) ?: "Another app" // apps without an icon are hidden from Commander
     x.getParcelableArray(Notification.EXTRA_MESSAGES)?.let { arr ->
         val msgs = Notification.MessagingStyle.Message.getMessagesFromBundleArray(arr)
         if (msgs.isNotEmpty()) {

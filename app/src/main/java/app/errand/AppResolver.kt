@@ -35,6 +35,13 @@ class AppResolver(private val context: Context) {
         .distinct().filter(::isInstalled).mapNotNull { p -> label(p)?.let { App(p, it) } })
 
     fun isInstalled(pkg: String) = runCatching { pm.getPackageInfo(pkg, 0) }.isSuccess
+    /** The label of an installed app matching a spoken name ("whatsapp" -> "WhatsApp"), or null. */
+    fun installedLabel(spoken: String): String? {
+        val labels = pm.queryIntentActivities(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER), 0)
+            .map { it.loadLabel(pm).toString() }
+        return Fuzzy.best(spoken, labels, 0.8) { it }
+    }
+
     fun label(pkg: String): String? = runCatching { pm.getApplicationInfo(pkg, 0).loadLabel(pm).toString() }.getOrNull()
 
     /** Spoken names the parser should recognise at the end of "play X on ___". */
