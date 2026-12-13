@@ -7,13 +7,20 @@ import androidx.preference.PreferenceManager
 class Prefs(context: Context) {
     private val sp = PreferenceManager.getDefaultSharedPreferences(context)
 
+    init {
+        // “Speak replies” used to be an on/off switch.
+        if (!sp.contains(REPLY_STYLE) && sp.contains(SPEAK))
+            sp.edit { putString(REPLY_STYLE, if (sp.getBoolean(SPEAK, true)) "spoken" else "silent") }
+    }
+
     val musicApp get() = sp.getString(MUSIC_APP, "")!!
     val mapsApp get() = sp.getString(MAPS_APP, "")!!
     val clockApp get() = sp.getString(CLOCK_APP, "")!!
     val homeAddress get() = sp.getString(HOME_ADDRESS, "")!!.trim()
     val workAddress get() = sp.getString(WORK_ADDRESS, "")!!.trim()
     val recognizer get() = sp.getString(RECOGNIZER, "auto")!!
-    val speak get() = sp.getBoolean(SPEAK, true)
+    /** spoken (read replies aloud), sounds (a bing or an uh-oh; answers to questions are still read out), or silent. */
+    val replyStyle get() = sp.getString(REPLY_STYLE, "spoken")!!
     val ytmLookup get() = sp.getBoolean(YTM_LOOKUP, true) && !privacy.offline
     /** The offline build is always OFFLINE, whatever the setting says. */
     val privacy: Privacy get() = if (BuildConfig.OFFLINE) Privacy.OFFLINE else Privacy.from(sp.getString(PRIVACY, "standard"))
@@ -46,6 +53,7 @@ class Prefs(context: Context) {
         const val WORK_ADDRESS = "work_address"
         const val RECOGNIZER = "recognizer"
         const val SPEAK = "speak"
+        const val REPLY_STYLE = "reply_style"
         const val YTM_LOOKUP = "ytm_lookup"
         const val FALLBACK_SEARCH = "fallback_search"
         const val PRIVACY = "privacy"

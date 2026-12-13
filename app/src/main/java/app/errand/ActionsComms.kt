@@ -46,7 +46,7 @@ private fun spokenNumber(s: String): String? {
 internal fun CommandExecutor.call(c: Command.Call): Outcome {
     val number = spokenNumber(c.who) ?: run {
         if (!has(Manifest.permission.READ_CONTACTS)) return Outcome("I need to see your contacts to call people by name.", permissions = listOf(Manifest.permission.READ_CONTACTS))
-        val p = Fuzzy.best(c.who, people("phone")) { it.name } ?: return Outcome("I couldn't find ${c.who} in your contacts.")
+        val p = Fuzzy.best(c.who, people("phone")) { it.name } ?: return Outcome("I couldn't find ${c.who} in your contacts.", kind = Kind.FAILED)
         p.number!!
     }
     if (prefs.callDirect) {
@@ -74,7 +74,7 @@ internal fun CommandExecutor.text(c: Command.Text): Outcome {
         if (who == null) { who = words.first(); body = words.drop(1).joinToString(" ").ifEmpty { null } }
     }
     number = number ?: who?.let { spokenNumber(it) } ?: who?.let { w -> Fuzzy.best(w, contacts) { it.name }?.number }
-        ?: return Outcome("I couldn't find ${who ?: "them"} in your contacts.")
+        ?: return Outcome("I couldn't find ${who ?: "them"} in your contacts.", kind = Kind.FAILED)
 
     val app = c.app ?: prefs.messagingApp
     val intent = when (app) {
@@ -99,7 +99,7 @@ internal fun CommandExecutor.email(c: Command.Email): Outcome {
         val spokenAddr = who.lowercase().replace(" at ", "@").replace(" dot ", ".").replace(" ", "")
         address = if (Regex("^[\\w.+-]+@[\\w-]+\\.[\\w.]+$").matches(spokenAddr)) spokenAddr else {
             if (!has(Manifest.permission.READ_CONTACTS)) return Outcome("I need to see your contacts to email people by name.", permissions = listOf(Manifest.permission.READ_CONTACTS))
-            Fuzzy.best(who, people("email")) { it.name }?.email ?: return Outcome("I couldn't find an email address for $who.")
+            Fuzzy.best(who, people("email")) { it.name }?.email ?: return Outcome("I couldn't find an email address for $who.", kind = Kind.FAILED)
         }
     }
     val q = listOfNotNull(c.subject?.let { "subject=${Uri.encode(it)}" }, c.body?.let { "body=${Uri.encode(it)}" }).joinToString("&")

@@ -19,6 +19,9 @@ import app.errand.command.TransportAction
 import app.errand.command.TravelMode
 import java.util.Calendar
 
+/** What a reply amounts to, for the success and failure sounds. */
+enum class Kind { DONE, ANSWER, FAILED }
+
 /** Carries out a parsed command by handing it to the right app. */
 class CommandExecutor(internal val context: Context, internal val prefs: Prefs, internal val apps: AppResolver) {
     internal val main = android.os.Handler(android.os.Looper.getMainLooper())
@@ -36,11 +39,13 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
         val permissions: List<String> = emptyList(),
         /** Runs after the assistant card has closed (e.g. a screenshot of what's underneath). */
         val afterClose: (() -> Unit)? = null,
+        /** Whether this did what was asked, answered a question, or failed; picks the sound in “Sounds” reply mode. */
+        val kind: Kind = Kind.DONE,
     )
 
     /** Run off the main thread, then deliver the outcome on it. */
     internal fun background(work: () -> Outcome): Outcome = Outcome("One moment\u2026", speak = false, deferred = { done ->
-        Thread { val o = runCatching(work).getOrElse { Outcome("Sorry, that didn't work.") }; main.post { done(o) } }.start()
+        Thread { val o = runCatching(work).getOrElse { Outcome("Sorry, that didn't work.", kind = Kind.FAILED) }; main.post { done(o) } }.start()
     })
 
     private val closed = Outcome("", speak = false, closeNow = true)
@@ -102,13 +107,13 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
             Command.LockScreen -> lockScreen()
             Command.FindPhone -> Outcome(if (prefs.privacy.noGoogle)
                 "Errand can't find a lost phone by itself. Without Google, apps like microG's Find My Device or a ring-by-SMS app can do it, set up in advance."
-                else "To find a lost phone, open google.com/android/find on another device. It can ring this phone even when it's on silent.")
+                else "To find a lost phone, open google.com/android/find on another device. It can ring this phone even when it's on silent.", kind = Kind.ANSWER)
             Command.Dismiss -> closed
             is Command.Unknown -> if (prefs.fallbackSearch && c.text.split(' ').size >= 2) webSearch(c.text)
-                else Outcome("Sorry, I can't do that yet.")
+                else Outcome("Sorry, I can't do that yet.", kind = Kind.FAILED)
         }
     } catch (e: ActivityNotFoundException) {
-        Outcome("I couldn't find an app that can do that.")
+        Outcome("I couldn't find an app that can do that.", kind = Kind.FAILED)
     }
 
     internal fun start(i: Intent) = context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -185,7 +190,7 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
 
     private fun play(c: Command.PlayMedia): Outcome {
         val pkg = if (c.app != null) {
-            apps.musicPackageFor(c.app) ?: return Outcome("${c.app.split(' ').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }} isn't installed.")
+            apps.musicPackageFor(c.app) ?: return Outcome("${c.app.split(' ').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }} isn't installed.", kind = Kind.FAILED)
         } else prefs.musicApp.ifEmpty { null }
 
         val i = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).putExtra(SearchManager.QUERY, c.query)
@@ -208,19 +213,19 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
         val what = if (c.query.isEmpty()) "music" else c.query
         val playing = "Playing $what" + (appName?.let { " on $it" } ?: "") + "."
 
-        fun viaIntent(): String? {
+        fun viaIntent(): Outcome? {
             if (i.resolveActivity(context.packageManager) == null) {
                 val launch = pkg?.let { context.packageManager.getLaunchIntentForPackage(it) }
-                    ?: return "None of your apps accept voice music requests."
+                    ?: return Outcome("None of your apps accept voice music requests.", kind = Kind.FAILED)
                 start(launch)
-                return "$appName doesn't accept voice requests, so I opened it."
+                return Outcome("$appName doesn't accept voice requests, so I opened it.")
             }
             start(i)
             return null
         }
 
         if (pkg == null) {
-            return viaIntent()?.let { Outcome(it) } ?: Outcome(playing, speak = false, closeNow = true)
+            return viaIntent() ?: Outcome(playing, speak = false, closeNow = true)
         }
         val extras = Bundle(i.extras ?: Bundle()).apply { remove(SearchManager.QUERY) }
         val direct: ((Boolean) -> Unit) -> Unit = { cb -> BrowserPlayer.play(context, pkg, c.query, extras, cb) }
@@ -234,14 +239,14 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
                         if (url != null && runCatching {
                                 start(Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(pkg))
                             }.isSuccess) done(closed)
-                        else direct { ok -> done(if (ok) closed else viaIntent()?.let { Outcome(it) } ?: closed) }
+                        else direct { ok -> done(if (ok) closed else viaIntent() ?: closed) }
                     }
                 }.start()
             })
         }
         // Other apps: try the direct route first (starts playback in apps that otherwise only show search results).
         return Outcome("Starting ${appName ?: "music"}…", speak = false, deferred = { done ->
-            direct { ok -> done(if (ok) closed else viaIntent()?.let { Outcome(it) } ?: closed) }
+            direct { ok -> done(if (ok) closed else viaIntent() ?: closed) }
         })
     }
 

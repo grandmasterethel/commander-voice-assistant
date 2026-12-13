@@ -43,6 +43,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { refresh() }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
+        Prefs(requireContext()) // migrates old settings before the screen reads them
         setPreferencesFromResource(R.xml.preferences, rootKey)
         apps = AppResolver(requireContext())
 

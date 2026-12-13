@@ -26,7 +26,7 @@ internal fun CommandExecutor.openApp(name: String): Outcome {
         .map { it to it.loadLabel(pm).toString() }
     val (hit, label) = Fuzzy.best(name, launchable, 0.78) { it.second }
         ?: Fuzzy.best(name, launchable, 0.7) { it.first.activityInfo.packageName.substringAfterLast('.') }
-        ?: return Outcome("I couldn't find an app called $name.")
+        ?: return Outcome("I couldn't find an app called $name.", kind = Kind.FAILED)
     start(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         .setClassName(hit.activityInfo.packageName, hit.activityInfo.name)
         .addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))

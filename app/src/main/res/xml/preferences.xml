@@ -67,6 +67,8 @@
         <ListPreference app:key="recognizer" app:title="Speech recognition" app:defaultValue="auto"
             app:entries="@array/recognizer_names" app:entryValues="@array/recognizer_values"
             app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat app:key="speak" app:title="Speak replies" app:summary="e.g. &#8220;Timer set for 10 minutes&#8221;" app:defaultValue="true" app:iconSpaceReserved="false" />
+        <ListPreference app:key="reply_style" app:title="Replies" app:defaultValue="spoken"
+            app:entries="@array/reply_style_names" app:entryValues="@array/reply_style_values"
+            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
     </PreferenceCategory>
 </PreferenceScreen>

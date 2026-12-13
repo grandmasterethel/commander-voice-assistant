@@ -47,7 +47,9 @@ Besides timers, alarms, music and navigation, Errand also handles:
 
 Each kind of action has a default-app setting.
 
-Testing: `./install.sh` installs only into the test profile (user 10). `./say.sh "what's the weather"` sends a typed command with spoken replies turned off.
+**Replies** (Settings › Speech) can be *Spoken* ("Alarm set for 10:00 am"), *Sounds* (a bing when a command worked and an uh-oh when it didn't; answers to questions such as the time or the weather are still read out), or *Silent*. The sounds are generated in code, so there are no audio files.
+
+Testing: `./install.sh` installs only into the test profile (user 10). `./say.sh "what's the weather"` sends a typed command with no spoken reply or sound (the log still records which sound would have played).
 
 ## Privacy levels
 

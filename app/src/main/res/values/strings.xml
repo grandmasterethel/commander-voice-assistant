@@ -28,6 +28,16 @@
         <item>futo</item>
         <item>vosk</item>
     </string-array>
+    <string-array name="reply_style_names">
+        <item>Spoken (&#8220;Alarm set for 10:00 am&#8221;)</item>
+        <item>Sounds (a bing when it worked, uh-oh when it didn’t)</item>
+        <item>Silent</item>
+    </string-array>
+    <string-array name="reply_style_values">
+        <item>spoken</item>
+        <item>sounds</item>
+        <item>silent</item>
+    </string-array>
     <string-array name="search_engine_names">
         <item>Google</item><item>DuckDuckGo</item><item>Bing</item><item>Brave Search</item><item>Startpage</item><item>Ecosia</item>
     </string-array>

@@ -17,6 +17,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import app.errand.command.Command
 import app.errand.command.CommandParser
+import app.errand.speech.Earcons
 import app.errand.speech.FutoListener
 import app.errand.speech.Listener
 import app.errand.speech.Speaker
@@ -50,7 +51,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
     private val permissionRequest = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         val c = pending; pending = null
         if (c != null && r.values.all { it }) run(c)
-        else { show("OK. I'll need that permission to do it."); handler.postDelayed({ finish() }, 3000) }
+        else { show("OK. I'll need that permission to do it.", kind = Kind.FAILED); handler.postDelayed({ finish() }, 3000) }
     }
 
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -167,6 +168,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
     override fun onError(message: String, tryNext: Boolean) {
         if (tryNext && engineIndex + 1 < engines.size) { engineIndex++; startEngine(); return }
         stopListening(message)
+        if (prefs.replyStyle == "sounds") sound(Kind.FAILED)
         if (!tryNext) handler.postDelayed({ finish() }, 4000)
     }
 
@@ -183,7 +185,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         android.util.Log.i("Errand", "command: $command")
         val out = executor.execute(command)
         if (out.permissions.isNotEmpty()) {
-            show(out.message, out.speak)
+            show(out.message, out.speak, kind = null)
             pending = command
             permissionRequest.launch(out.permissions.toTypedArray())
             return
@@ -191,15 +193,31 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         apply(out)
     }
 
-    private fun show(message: String, speak: Boolean = true) {
+    /**
+     * Shows a reply and, depending on the Replies setting, reads it out or plays a sound.
+     * [kind] null means no sound (a permission prompt, or a placeholder while work finishes).
+     */
+    private fun show(message: String, speak: Boolean = true, kind: Kind? = Kind.DONE) {
         response.text = message
         showStatus("")
-        if (speak && !silent && prefs.speak && message.isNotEmpty()) Speaker.say(message)
+        if (message.isEmpty()) return
+        when (prefs.replyStyle) {
+            "spoken" -> if (speak) say(message)
+            "sounds" -> if (kind == Kind.ANSWER) { if (speak) say(message) } else if (kind != null) sound(kind)
+        }
+    }
+
+    private fun say(message: String) { if (!silent) Speaker.say(message) }
+
+    private fun sound(kind: Kind) {
+        android.util.Log.i("Errand", "reply sound: $kind")
+        if (silent) return
+        if (kind == Kind.FAILED) Earcons.failure() else Earcons.success()
     }
 
     private fun apply(out: CommandExecutor.Outcome) {
         android.util.Log.i("Errand", "reply: ${out.message}")
-        show(out.message, out.speak)
+        show(out.message, out.speak, kind = if (out.deferred != null) null else out.kind)
         afterClose = out.afterClose
         val deferred = out.deferred
         when {

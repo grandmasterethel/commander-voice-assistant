@@ -19,10 +19,10 @@ import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 
-internal fun CommandExecutor.tellTime(): Outcome = Outcome("It's ${timeText(LocalDateTime.now())}.")
+internal fun CommandExecutor.tellTime(): Outcome = Outcome("It's ${timeText(LocalDateTime.now())}.", kind = Kind.ANSWER)
 
 internal fun CommandExecutor.tellDate(): Outcome =
-    Outcome("Today is ${LocalDate.now().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL))}.")
+    Outcome("Today is ${LocalDate.now().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL))}.", kind = Kind.ANSWER)
 
 internal fun CommandExecutor.battery(): Outcome {
     val bm = context.getSystemService(BatteryManager::class.java)
@@ -36,13 +36,13 @@ internal fun CommandExecutor.battery(): Outcome {
         charging -> ", charging"
         else -> ""
     }
-    return Outcome("Battery is at $pct percent$tail.")
+    return Outcome("Battery is at $pct percent$tail.", kind = Kind.ANSWER)
 }
 
 internal fun CommandExecutor.calculate(c: Command.Calculate): Outcome {
-    val v = runCatching { Calc.eval(c.expression) }.getOrNull() ?: return Outcome("I couldn't work that out.")
+    val v = runCatching { Calc.eval(c.expression) }.getOrNull() ?: return Outcome("I couldn't work that out.", kind = Kind.FAILED)
     val shown = c.expression.replace("%of", "% of").replace("sqrt", "√").replace("*", "×").replace("/", "÷").replace(Regex("\\s+"), " ")
-    return Outcome("$shown = ${Calc.format(v)}")
+    return Outcome("$shown = ${Calc.format(v)}", kind = Kind.ANSWER)
 }
 
 // ---------- Search ----------
@@ -88,7 +88,7 @@ internal fun CommandExecutor.imageSearch(query: String): Outcome {
 
 internal fun CommandExecutor.define(c: Command.Define): Outcome {
     val fallback = { webSearch(if (c.synonyms) "synonyms for ${c.word}" else "define ${c.word}") }
-    if (prefs.privacy.offline) return Outcome("Looking up words needs the internet, and Errand is in offline mode.")
+    if (prefs.privacy.offline) return Outcome("Looking up words needs the internet, and Errand is in offline mode.", kind = Kind.FAILED)
     if (!prefs.onlineLookups) return fallback()
     return background {
         val body = Net.get("https://api.dictionaryapi.dev/api/v2/entries/en/${Uri.encode(c.word)}") ?: return@background fallback()
@@ -103,11 +103,11 @@ internal fun CommandExecutor.define(c: Command.Define): Outcome {
                 for (j in 0 until defs.length()) defs.getJSONObject(j).optJSONArray("synonyms")?.let { a -> for (k in 0 until a.length()) syn += a.getString(k) }
             }
             if (syn.isEmpty()) return@background fallback()
-            Outcome("Synonyms for ${c.word}: ${syn.take(6).joinToString(", ")}.")
+            Outcome("Synonyms for ${c.word}: ${syn.take(6).joinToString(", ")}.", kind = Kind.ANSWER)
         } else {
             val m = meanings.getJSONObject(0)
             val def = m.getJSONArray("definitions").getJSONObject(0).getString("definition")
-            Outcome("${entry.optString("word", c.word).replaceFirstChar(Char::uppercase)}, ${m.optString("partOfSpeech")}: $def")
+            Outcome("${entry.optString("word", c.word).replaceFirstChar(Char::uppercase)}, ${m.optString("partOfSpeech")}: $def", kind = Kind.ANSWER)
         }
     }
 }
@@ -143,7 +143,7 @@ private fun geocode(name: String): Place? {
 internal fun CommandExecutor.weather(c: Command.Weather): Outcome {
     val day = when (c.dayOffset) { 0 -> "today"; 1 -> "tomorrow"; else -> dayText(LocalDate.now().plusDays(c.dayOffset.toLong())).removePrefix("on ") }
     val fallback = { webSearch(listOfNotNull("weather", c.place, day.takeIf { c.dayOffset > 0 }).joinToString(" ")) }
-    if (prefs.privacy.offline) return Outcome("Weather needs the internet, and Errand is in offline mode.")
+    if (prefs.privacy.offline) return Outcome("Weather needs the internet, and Errand is in offline mode.", kind = Kind.FAILED)
     if (!prefs.onlineLookups) return fallback()
     if (c.place == null && !has(Manifest.permission.ACCESS_COARSE_LOCATION))
         return Outcome("To tell you the local weather I need your approximate location.", permissions = listOf(Manifest.permission.ACCESS_COARSE_LOCATION))
@@ -171,6 +171,6 @@ internal fun CommandExecutor.weather(c: Command.Weather): Outcome {
             WeatherQuestion.HOT, WeatherQuestion.COLD -> ""
             WeatherQuestion.GENERAL -> ""
         }
-        Outcome(answer + now + summary.replaceFirstChar(Char::uppercase))
+        Outcome(answer + now + summary.replaceFirstChar(Char::uppercase), kind = Kind.ANSWER)
     }
 }

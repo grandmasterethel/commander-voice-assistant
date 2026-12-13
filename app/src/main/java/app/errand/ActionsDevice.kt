@@ -38,11 +38,11 @@ internal object Torch {
 internal fun CommandExecutor.flashlight(on: Boolean): Outcome {
     val cm = context.getSystemService(CameraManager::class.java)
     val id = cm.cameraIdList.firstOrNull { cm.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true }
-        ?: return Outcome("This phone doesn't have a flashlight.")
+        ?: return Outcome("This phone doesn't have a flashlight.", kind = Kind.FAILED)
     return try {
         cm.setTorchMode(id, on); Torch.on = on
         Outcome(if (on) "Flashlight on." else "Flashlight off.", speak = false)
-    } catch (e: Exception) { Outcome("The flashlight is busy right now. Is the camera open?") }
+    } catch (e: Exception) { Outcome("The flashlight is busy right now. Is the camera open?", kind = Kind.FAILED) }
 }
 
 internal fun CommandExecutor.toggle(c: Command.Toggle): Outcome {
@@ -71,7 +71,7 @@ private fun CommandExecutor.doNotDisturb(on: Boolean?): Outcome {
     if (!nm.isNotificationPolicyAccessGranted) {
         start(Intent(Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS).takeIf { it.resolveActivity(context.packageManager) != null }
             ?: Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
-        return Outcome("Here are the Do Not Disturb settings. To let me switch it for you, allow Errand under Settings › Notifications › Do Not Disturb access.", closeNow = true)
+        return Outcome("Here are the Do Not Disturb settings. To let me switch it for you, allow Errand under Settings › Notifications › Do Not Disturb access.", closeNow = true, kind = Kind.FAILED)
     }
     val turnOn = on ?: (nm.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL)
     nm.setInterruptionFilter(if (turnOn) NotificationManager.INTERRUPTION_FILTER_PRIORITY else NotificationManager.INTERRUPTION_FILTER_ALL)
@@ -80,7 +80,7 @@ private fun CommandExecutor.doNotDisturb(on: Boolean?): Outcome {
 
 private fun CommandExecutor.writeSettingsNeeded(what: String): Outcome {
     start(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${context.packageName}")))
-    return Outcome("To change $what, turn on “Modify system settings” for Errand, then ask again.", closeNow = true)
+    return Outcome("To change $what, turn on “Modify system settings” for Errand, then ask again.", closeNow = true, kind = Kind.FAILED)
 }
 
 private fun CommandExecutor.autoRotate(on: Boolean?): Outcome {
@@ -161,7 +161,7 @@ internal fun CommandExecutor.volume(c: Command.Volume): Outcome {
     } catch (e: SecurityException) {
         // Changing ring/notification volume to or from zero counts as changing Do Not Disturb.
         start(Intent(Settings.ACTION_SOUND_SETTINGS))
-        Outcome("Android won't let me change that while Do Not Disturb is on. Here are the sound settings.", closeNow = true)
+        Outcome("Android won't let me change that while Do Not Disturb is on. Here are the sound settings.", closeNow = true, kind = Kind.FAILED)
     }
 }
 
@@ -176,13 +176,13 @@ internal fun CommandExecutor.ringer(c: Command.Ringer): Outcome {
         Outcome(words, speak = false)
     } catch (e: SecurityException) {
         start(Intent(Settings.ACTION_SOUND_SETTINGS))
-        Outcome("Here are the sound settings. To let me switch silent mode for you, allow Errand under Do Not Disturb access.", closeNow = true)
+        Outcome("Here are the sound settings. To let me switch silent mode for you, allow Errand under Do Not Disturb access.", closeNow = true, kind = Kind.FAILED)
     }
 }
 
 private fun CommandExecutor.accessibility(action: Int, what: String): Outcome {
     val svc = KeyTriggerService.instance
-        ?: return Outcome("To $what, turn on Errand's accessibility service (Settings › Accessibility › Errand). It's the same one the button trigger uses.")
+        ?: return Outcome("To $what, turn on Errand's accessibility service (Settings › Accessibility › Errand). It's the same one the button trigger uses.", kind = Kind.FAILED)
     return Outcome("", speak = false, closeNow = true, afterClose = { svc.performGlobalAction(action) })
 }
 

@@ -81,26 +81,26 @@ internal fun CommandExecutor.agenda(c: Command.Agenda): Outcome {
     if (!has(Manifest.permission.READ_CALENDAR)) return Outcome("I need calendar access to read your schedule.", permissions = calendarPermission)
     val list = events(c.date.atStartOfDay(), c.date.plusDays(1).atStartOfDay()).filter { it.allDay || it.begin.toLocalDate() == c.date }
     val day = dayText(c.date)
-    if (list.isEmpty()) return Outcome("Nothing on your calendar ${day}.")
+    if (list.isEmpty()) return Outcome("Nothing on your calendar ${day}.", kind = Kind.ANSWER)
     val items = list.take(5).map { if (it.allDay) "${it.title} (all day)" else "${it.title} at ${timeText(it.begin)}" }
     val joined = if (items.size == 1) items[0] else items.dropLast(1).joinToString(", ") + ", and " + items.last()
     val more = if (list.size > 5) " and ${list.size - 5} more" else ""
-    return Outcome("${day.replaceFirstChar(Char::uppercase)} you have ${list.size} ${if (list.size == 1) "event" else "events"}: $joined$more.")
+    return Outcome("${day.replaceFirstChar(Char::uppercase)} you have ${list.size} ${if (list.size == 1) "event" else "events"}: $joined$more.", kind = Kind.ANSWER)
 }
 
 internal fun CommandExecutor.nextEvent(c: Command.NextEvent): Outcome {
     if (!has(Manifest.permission.READ_CALENDAR)) return Outcome("I need calendar access to check your schedule.", permissions = calendarPermission)
     val now = LocalDateTime.now()
     val e = events(now, now.plusDays(60)).firstOrNull { !it.allDay && it.begin >= now.minusMinutes(5) }
-        ?: return Outcome("You don't have anything coming up in the next two months.")
+        ?: return Outcome("You don't have anything coming up in the next two months.", kind = Kind.ANSWER)
     val whenText = "${dayText(e.begin.toLocalDate())} at ${timeText(e.begin)}"
-    return if (c.askWhere) Outcome(e.location?.let { "${e.title} is at $it, $whenText." } ?: "${e.title} ($whenText) doesn't have a location.")
-    else Outcome("Your next event is ${e.title}, $whenText" + (e.location?.let { ", at $it" } ?: "") + ".")
+    return if (c.askWhere) Outcome(e.location?.let { "${e.title} is at $it, $whenText." } ?: "${e.title} ($whenText) doesn't have a location.", kind = Kind.ANSWER)
+    else Outcome("Your next event is ${e.title}, $whenText" + (e.location?.let { ", at $it" } ?: "") + ".", kind = Kind.ANSWER)
 }
 
 internal fun CommandExecutor.reminder(c: Command.Reminder): Outcome {
-    val at = c.at ?: return Outcome("When should I remind you? For example, “remind me to ${c.text.lowercase()} at 5 pm”.")
-    if (at <= LocalDateTime.now()) return Outcome("That time has already passed.")
+    val at = c.at ?: return Outcome("When should I remind you? For example, “remind me to ${c.text.lowercase()} at 5 pm”.", kind = Kind.FAILED)
+    if (at <= LocalDateTime.now()) return Outcome("That time has already passed.", kind = Kind.FAILED)
     if (Build.VERSION.SDK_INT >= 33 && !has(Manifest.permission.POST_NOTIFICATIONS))
         return Outcome("Allow notifications so I can remind you.", permissions = listOf(Manifest.permission.POST_NOTIFICATIONS))
     Reminders.schedule(context, c.text, at.millis())
