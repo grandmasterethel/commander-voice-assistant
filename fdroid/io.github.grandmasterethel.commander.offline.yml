@@ -1,15 +1,15 @@
-# Draft recipe for fdroiddata (metadata/app.errand.offline.yml). Replace OWNER/REPO with the public repo.
+# Draft recipe for fdroiddata (metadata/io.github.grandmasterethel.commander.offline.yml).
 Categories:
   - System
 License: GPL-3.0-or-later
-SourceCode: https://codeberg.org/OWNER/commander
-IssueTracker: https://codeberg.org/OWNER/commander/issues
-Changelog: https://codeberg.org/OWNER/commander/src/branch/main/fastlane/metadata/android/en-US/changelogs
+SourceCode: https://github.com/grandmasterethel/commander-voice-assistant
+IssueTracker: https://github.com/grandmasterethel/commander-voice-assistant/issues
+Changelog: https://github.com/grandmasterethel/commander-voice-assistant/blob/main/fastlane/metadata/android/en-US/changelogs
 
 AutoName: Commander Offline
 
 RepoType: git
-Repo: https://codeberg.org/OWNER/commander.git
+Repo: https://github.com/grandmasterethel/commander-voice-assistant.git
 
 Builds:
   - versionName: 1.0.0

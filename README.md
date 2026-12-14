@@ -5,7 +5,25 @@ No AI, no account, no server. The internet is used only for optional lookups suc
 
 Commander is for people who want a dumb voice assistant that does tasks, rather than a genius that can't set a timer or play music. It understands a fixed set of commands and carries them out the same way every time.
 
-The project was called Errand at first. The package ID (`app.errand`), code names and this folder still use that name, so existing installs update in place.
+This application was written with the help of Claude Code, but does not contain any LLM or AI parts.
+
+The project was called Errand at first; the Kotlin package (`app.errand`) and some class names still use that name. The installed app ID is `io.github.grandmasterethel.commander`.
+
+## Install
+
+Download the APK from the [latest release](https://github.com/grandmasterethel/commander-voice-assistant/releases/latest), or let [Obtainium](https://github.com/ImranR98/Obtainium) install it and keep it updated:
+
+1. Install Obtainium.
+2. On your phone, open [Add Commander to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/grandmasterethel/commander-voice-assistant). Or, in Obtainium, tap **Add app** and paste `https://github.com/grandmasterethel/commander-voice-assistant`.
+3. Each release has two APKs. Pick `commander-….apk` for the normal app, or `commander-offline-….apk` for **Commander Offline**, which has no internet permission. To make Obtainium always pick the Offline one, set **Filter APKs by regular expression** to `offline` in the app's settings in Obtainium.
+
+Then follow [Setup on the phone](#setup-on-the-phone).
+
+Releases are signed with this certificate (SHA-256), which you can check with AppVerifier or `apksigner verify --print-certs`:
+
+```
+91:20:0D:6D:B7:C4:10:75:AD:40:DE:C3:B5:EE:2F:FA:68:8D:11:B1:C8:37:70:3E:BA:74:26:BA:04:3E:8B:9B
+```
 
 ## Build & install
 
@@ -18,7 +36,7 @@ The project was called Errand at first. The package ID (`app.errand`), code name
 Try a command without speaking:
 
 ```sh
-adb shell am start -n app.errand/.AssistActivity --es text "set a timer for 5 minutes"
+adb shell am start -n io.github.grandmasterethel.commander/app.errand.AssistActivity --es text "set a timer for 5 minutes"
 ```
 
 ### Release builds
@@ -89,8 +107,8 @@ Settings › Privacy level. Choosing a level sets every default to match and lis
 
 There are two builds:
 
-- `./gradlew assembleFullDebug`: the normal app, `app.errand`.
-- `./gradlew assembleOfflineDebug`: **Commander Offline** (`app.errand.offline`). It has no INTERNET permission, so Android itself guarantees it never goes online. It's locked to the Offline level and installs alongside the full app.
+- `./gradlew assembleFullDebug`: the normal app, `io.github.grandmasterethel.commander`.
+- `./gradlew assembleOfflineDebug`: **Commander Offline** (`io.github.grandmasterethel.commander.offline`). It has no INTERNET permission, so Android itself guarantees it never goes online. It's locked to the Offline level and installs alongside the full app.
 
 ## Licence
 

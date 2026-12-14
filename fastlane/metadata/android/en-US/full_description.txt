@@ -30,4 +30,3 @@
 </ul>
 <p>The separate <b>Commander Offline</b> app has no internet permission at all.</p>
 
-<p>Commander was formerly called Errand, which is why its package name is app.errand.</p>

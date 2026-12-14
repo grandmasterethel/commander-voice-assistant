@@ -15,7 +15,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "app.errand"
+        applicationId = "io.github.grandmasterethel.commander"
         minSdk = 31
         targetSdk = 37
         versionCode = 100

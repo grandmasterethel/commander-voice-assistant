@@ -3,4 +3,4 @@
 #   ./say.sh "what's the time"
 . ~/Android/env.sh
 q=${1//\'/\'\\\'\'}
-adb shell "am start --user 10 -n app.errand/.AssistActivity --es text '$q' --ez silent true" >/dev/null
+adb shell "am start --user 10 -n io.github.grandmasterethel.commander/app.errand.AssistActivity --es text '$q' --ez silent true" >/dev/null
