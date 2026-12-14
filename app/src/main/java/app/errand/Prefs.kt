@@ -53,6 +53,7 @@ class Prefs(context: Context) {
     val wakePhrase get() = sp.getString(WAKE_PHRASE, DEFAULT_WAKE_PHRASE)!!.trim().lowercase().ifEmpty { DEFAULT_WAKE_PHRASE }
     val wakeRequirePause get() = sp.getBoolean(WAKE_REQUIRE_PAUSE, true)
     val wakeScreenOff get() = sp.getBoolean(WAKE_SCREEN_OFF, true)
+    val wakeSensitivity get() = sp.getString(WAKE_SENSITIVITY, "normal")!!
     val buttonTrigger get() = sp.getString(BUTTON_TRIGGER, "off")!!
 
     companion object {
@@ -94,6 +95,7 @@ class Prefs(context: Context) {
         private const val WAKE_DEFAULT_MOVED = "wake_default_moved"
         const val WAKE_REQUIRE_PAUSE = "wake_require_pause"
         const val WAKE_SCREEN_OFF = "wake_screen_off"
+        const val WAKE_SENSITIVITY = "wake_sensitivity"
         const val BUTTON_TRIGGER = "button_trigger"
         const val DEFAULT_WAKE_PHRASE = "hey commander"
     }

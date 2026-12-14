@@ -1,0 +1,2 @@
+- Fewer false wake word starts: noise now has other words to match, and weak matches are ignored.
+- New setting: Wake word sensitivity (Low, Normal, High).

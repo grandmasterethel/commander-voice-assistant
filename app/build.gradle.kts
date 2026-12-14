@@ -18,8 +18,8 @@ android {
         applicationId = "io.github.grandmasterethel.commander"
         minSdk = 31
         targetSdk = 37
-        versionCode = 102
-        versionName = "1.0.2"
+        versionCode = 103
+        versionName = "1.0.3"
         // Modern phones (Pixel included) are arm64; keeps the APK small.
         ndk { abiFilters += "arm64-v8a" }
     }

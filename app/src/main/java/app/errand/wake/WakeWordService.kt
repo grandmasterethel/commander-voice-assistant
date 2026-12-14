@@ -12,6 +12,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.util.Log
 import app.errand.Launcher
 import app.errand.MainActivity
 import app.errand.Notifications
@@ -98,8 +99,9 @@ class WakeWordService : Service(), WakeBus.Client {
         VoskModel.load(this, { model ->
             if (speech != null || !shouldListen()) return@load
             try {
-                val grammar = JSONArray().put(phrase).put("[unk]").toString()
+                val grammar = JSONArray(WakeGrammar.phrases(phrase)).toString()
                 val r = Recognizer(model, 16000f, grammar).also { recognizer = it }
+                r.setWords(true) // per-word confidence in full results
                 speech = SpeechService(r, 16000f).also { it.startListening(Session(session)) }
             } catch (e: Exception) {
                 stopSpotting()
@@ -116,9 +118,23 @@ class WakeWordService : Service(), WakeBus.Client {
         recognizer?.close(); recognizer = null
     }
 
-    private fun heard(json: String?, key: String): Boolean {
-        val text = json?.let { runCatching { JSONObject(it).optString(key) }.getOrNull() } ?: return false
-        return text.contains(phrase)
+    /** Partial results carry no confidence: used only when "Pause after the wake phrase" is off. */
+    private fun heardPartial(json: String?): Boolean {
+        val text = json?.let { runCatching { JSONObject(it).optString("partial") }.getOrNull() } ?: return false
+        return " $text ".contains(" $phrase ")
+    }
+
+    /** A full result counts only if the phrase's words were each heard with enough confidence. */
+    private fun heard(json: String?): Boolean {
+        val o = json?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return false
+        val text = o.optString("text")
+        if (text.isEmpty()) return false
+        val list = o.optJSONArray("result") ?: return false
+        val words = (0 until list.length()).map { list.getJSONObject(it).let { w -> w.optString("word") to w.optDouble("conf", 0.0) } }
+        val conf = WakeGrammar.match(words, phrase)
+        val need = WakeGrammar.threshold(prefs.wakeSensitivity)
+        if (conf != null) Log.i(TAG, "heard \"$text\", phrase confidence %.2f, need %.2f: %s".format(conf, need, if (conf >= need) "open" else "ignored"))
+        return conf != null && conf >= need
     }
 
     private fun trigger() {
@@ -132,9 +148,9 @@ class WakeWordService : Service(), WakeBus.Client {
     /** Vosk's callbacks for one listening session; they do nothing once that session has stopped. */
     private inner class Session(private val id: Int) : RecognitionListener {
         private val live get() = id == session && speech != null
-        override fun onPartialResult(hypothesis: String?) { if (live && !prefs.wakeRequirePause && heard(hypothesis, "partial")) trigger() }
-        override fun onResult(hypothesis: String?) { if (live && heard(hypothesis, "text")) trigger() }
-        override fun onFinalResult(hypothesis: String?) { if (live && heard(hypothesis, "text")) trigger() }
+        override fun onPartialResult(hypothesis: String?) { if (live && !prefs.wakeRequirePause && heardPartial(hypothesis)) trigger() }
+        override fun onResult(hypothesis: String?) { if (live && heard(hypothesis)) trigger() }
+        override fun onFinalResult(hypothesis: String?) { if (live && heard(hypothesis)) trigger() }
         override fun onError(exception: Exception?) { if (live) { stopSpotting(); handler.postDelayed({ startSpotting() }, 3000) } }
         override fun onTimeout() { if (live) { stopSpotting(); startSpotting() } }
     }
@@ -153,6 +169,7 @@ class WakeWordService : Service(), WakeBus.Client {
 
     companion object {
         const val ACTION_STOP = "app.errand.STOP_WAKE"
+        private const val TAG = "WakeWord"
         @Volatile var running = false
 
         fun start(context: Context) { context.startForegroundService(Intent(context, WakeWordService::class.java)) }

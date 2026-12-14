@@ -65,4 +65,14 @@
     <string-array name="privacy_values">
         <item>standard</item><item>no_google</item><item>offline</item>
     </string-array>
+    <string-array name="wake_sensitivity_names">
+        <item>Low: fewest false starts, say it clearly</item>
+        <item>Normal</item>
+        <item>High: hears quieter or farther speech</item>
+    </string-array>
+    <string-array name="wake_sensitivity_values">
+        <item>low</item>
+        <item>normal</item>
+        <item>high</item>
+    </string-array>
 </resources>
