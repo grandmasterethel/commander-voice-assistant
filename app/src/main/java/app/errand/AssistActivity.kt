@@ -146,8 +146,8 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
     }
 
     private fun buildEngines(): List<() -> Listener> {
-        val system = SystemListener.factories(this, prefs.privacy).map { f -> { SystemListener(this, f, this) as Listener } }
-        val vosk: () -> Listener = { VoskListener(this, this) }
+        val system = SystemListener.factories(this, prefs.privacy).map { f -> { SystemListener(this, f, this, prefs.endPauseMs) as Listener } }
+        val vosk: () -> Listener = { VoskListener(this, this, prefs.endPauseMs) }
         val futoInstalled = FutoListener.intent().resolveActivity(packageManager) != null
         val futo: () -> Listener = { FutoListener(futoResult, this).also { awaitingExternal = true } }
         return when (prefs.recognizer) {

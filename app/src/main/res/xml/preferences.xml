@@ -83,6 +83,9 @@
         <SwitchPreferenceCompat app:key="bt_audio" app:title="Use Bluetooth in the car" app:summary="When a car kit or headset is connected, listen through its microphone and reply through its speakers" app:defaultValue="true" app:iconSpaceReserved="false" />
         <Preference app:key="setup_bluetooth" app:title="Car voice button" app:iconSpaceReserved="false" />
         <Preference app:key="announce_devices" app:title="Announce new messages" app:iconSpaceReserved="false" />
+        <ListPreference app:key="end_pause" app:title="Pause before I stop listening" app:defaultValue="normal"
+            app:entries="@array/end_pause_names" app:entryValues="@array/end_pause_values"
+            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
         <ListPreference app:key="reply_style" app:title="Replies" app:defaultValue="spoken"
             app:entries="@array/reply_style_names" app:entryValues="@array/reply_style_values"
             app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />

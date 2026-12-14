@@ -30,6 +30,13 @@ class Prefs(context: Context) {
     val fallbackSearch get() = sp.getBoolean(FALLBACK_SEARCH, true) && !privacy.offline
     val callDirect get() = sp.getBoolean(CALL_DIRECT, false)
     val autoSend get() = sp.getBoolean(AUTO_SEND, false)
+    /** Silence (ms) that ends what you're saying, or null for the recognizer's own default. */
+    val endPauseMs: Int? get() = when (sp.getString(END_PAUSE, "normal")) {
+        "short" -> 600
+        "long" -> 1500
+        "longer" -> 2500
+        else -> null
+    }
     val browserApp get() = sp.getString(BROWSER_APP, "")!!
     val searchEngine get() = sp.getString(SEARCH_ENGINE, "google")!!
     val videoApp get() = sp.getString(VIDEO_APP, "")!!
@@ -71,6 +78,7 @@ class Prefs(context: Context) {
         const val PRIVACY = "privacy"
         const val CALL_DIRECT = "call_direct"
         const val AUTO_SEND = "auto_send"
+        const val END_PAUSE = "end_pause"
         const val BROWSER_APP = "browser_app"
         const val SEARCH_ENGINE = "search_engine"
         const val VIDEO_APP = "video_app"

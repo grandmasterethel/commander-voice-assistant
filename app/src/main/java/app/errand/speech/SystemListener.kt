@@ -16,6 +16,8 @@ class SystemListener(
     private val context: Context,
     private val create: () -> SpeechRecognizer,
     private val cb: Listener.Callbacks,
+    /** Silence that ends the utterance; null leaves it to the recognizer. Not every recognizer honours it. */
+    private val endPauseMs: Int? = null,
 ) : Listener, RecognitionListener {
     private var recognizer: SpeechRecognizer? = null
 
@@ -28,6 +30,10 @@ class SystemListener(
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
+            endPauseMs?.let {
+                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, it.toLong())
+                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, it.toLong())
+            }
         })
     }
 

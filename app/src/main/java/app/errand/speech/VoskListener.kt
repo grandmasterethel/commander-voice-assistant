@@ -7,7 +7,12 @@ import org.vosk.android.RecognitionListener
 import org.vosk.android.SpeechService
 
 /** Fully offline recognition with the bundled Vosk model. */
-class VoskListener(private val context: Context, private val cb: Listener.Callbacks) : Listener, RecognitionListener {
+class VoskListener(
+    private val context: Context,
+    private val cb: Listener.Callbacks,
+    /** Silence that ends the utterance; null keeps Vosk's default (about half a second). */
+    private val endPauseMs: Int? = null,
+) : Listener, RecognitionListener {
     private var recognizer: Recognizer? = null
     private var service: SpeechService? = null
     private var done = false
@@ -18,6 +23,8 @@ class VoskListener(private val context: Context, private val cb: Listener.Callba
             if (destroyed) return@load
             try {
                 val r = Recognizer(model, 16000f).also { recognizer = it }
+                // Wait up to 5 s for speech to start, end after the chosen silence, and stop at 30 s regardless.
+                endPauseMs?.let { r.setEndpointerDelays(5f, it / 1000f, 30f) }
                 service = SpeechService(r, 16000f).also { it.startListening(this, 10_000) }
                 cb.onReady()
             } catch (e: Exception) {

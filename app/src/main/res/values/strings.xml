@@ -75,4 +75,16 @@
         <item>normal</item>
         <item>high</item>
     </string-array>
+    <string-array name="end_pause_names">
+        <item>Short: quickest replies</item>
+        <item>Normal: the recognizer\'s own timing</item>
+        <item>Long: about 1.5 seconds of silence</item>
+        <item>Longer: about 2.5 seconds, for longer messages</item>
+    </string-array>
+    <string-array name="end_pause_values">
+        <item>short</item>
+        <item>normal</item>
+        <item>long</item>
+        <item>longer</item>
+    </string-array>
 </resources>
