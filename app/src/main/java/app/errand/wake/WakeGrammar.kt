@@ -10,14 +10,24 @@ package app.errand.wake
 object WakeGrammar {
     private val DECOYS = listOf(
         "hey", "hi", "hello", "okay", "oh", "yeah", "yes", "no", "and", "the", "a", "what", "so", "um", "huh",
-        "come on", "come", "command", "comment", "common", "commander", "computer", "calm", "hand", "her", "mind",
-        "hey you", "hang on", "hey there", "okay then",
+        "hey you", "hang on", "hey there", "okay then", "see", "is", "it", "this", "that", "be",
     )
 
-    /** Vosk grammar: the phrase, its words alone, decoys and "[unk]". */
+    /**
+     * Words that sound like a wake word, for noise and speech to land on instead. Vosk skips any that aren't in its
+     * vocabulary, so a few extra do no harm.
+     */
+    private val NEAR = mapOf(
+        "commander" to listOf("come on", "come", "command", "comment", "common", "computer", "calm", "hand", "her", "mind"),
+        "ziggy" to listOf("piggy", "biggie", "jiggy", "zig", "iggy", "ziggurat", "sticky", "dizzy", "fizzy", "busy",
+            "easy", "giggle", "digging", "ziggy's", "zippy", "ziti", "zigzag", "see", "zee", "big", "dig"),
+    )
+
+    /** Vosk grammar: the phrase, its words alone, sound-alikes, decoys and "[unk]". */
     fun phrases(phrase: String): List<String> {
         val words = phrase.split(' ').filter { it.isNotBlank() }
-        return (listOf(phrase) + words + DECOYS).distinct() + "[unk]"
+        val near = words.flatMap { NEAR[it].orEmpty() }
+        return (listOf(phrase) + words + near + DECOYS).distinct() + "[unk]"
     }
 
     /** Lowest confidence each sensitivity accepts for every word of the phrase. */

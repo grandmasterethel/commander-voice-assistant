@@ -16,6 +16,15 @@ class WakeGrammarTest {
         assertEquals(g.size, g.toSet().size)
     }
 
+    @Test fun ziggyGetsSoundAlikes() {
+        val g = WakeGrammar.phrases("ziggy")
+        assertEquals("ziggy", g.first())
+        assertTrue(g.containsAll(listOf("piggy", "dizzy", "hey")))
+        assertTrue("computer" !in g)
+        assertEquals(1.0, WakeGrammar.match(listOf("ziggy" to 1.0), "ziggy")!!, 1e-9)
+        assertNull(WakeGrammar.match(listOf("piggy" to 1.0), "ziggy"))
+    }
+
     @Test fun customPhraseWordsBecomeDecoys() {
         val g = WakeGrammar.phrases("okay jarvis")
         assertTrue(g.containsAll(listOf("okay jarvis", "okay", "jarvis")))
