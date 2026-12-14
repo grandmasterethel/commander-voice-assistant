@@ -327,12 +327,20 @@ internal class Rules(private val now: () -> LocalDateTime) {
             app = it.groupValues[1].lowercase().takeUnless { a -> a in setOf("sms", "messages", "text") } ?: "sms"; s = s.substring(0, it.range.first)
         }
         val split = Regex("\\s+(?:saying|that says|to say|and say|telling (?:him|her|them)|that)\\s+", ic)
-        Regex("^send (.+?) an? (?:text|message|text message|whatsapp|signal message)\\b\\s*(.*)$", ic).find(s)?.let { m ->
-            val body = m.groupValues[2].replace(Regex("^(?:saying|that says|that)\\s+", ic), "").trim()
-            return Command.Text(m.groupValues[1].trim(), body.ifEmpty { null }, app = app)
+        // The kind of message names the app: "a Signal message", "a WhatsApp", "an SMS".
+        fun appFor(kind: String) = when {
+            kind.contains("signal", true) -> "signal"
+            kind.contains("whatsapp", true) -> "whatsapp"
+            kind.contains("sms", true) -> "sms"
+            else -> null
         }
-        val m = Regex("^(?:send (?:an? )?(?:text|message|text message|sms|whatsapp|signal message)(?: message)? to|text|message|sms|whatsapp)\\s+(.+)$", ic).find(s) ?: return null
-        val rest = m.groupValues[1].trim()
+        Regex("^send (.+?) an? (text message|text|message|sms message|sms|whatsapp message|whatsapp|signal message)\\b\\s*(.*)$", ic).find(s)?.let { m ->
+            val body = m.groupValues[3].replace(Regex("^(?:saying|that says|that)\\s+", ic), "").trim()
+            return Command.Text(m.groupValues[1].trim(), body.ifEmpty { null }, app = app ?: appFor(m.groupValues[2]))
+        }
+        val m = Regex("^(?:(?:send )?(?:an? )?(text message|text|message|sms message|sms|whatsapp message|whatsapp|signal message|signal)(?: message)? to|(text|message|sms|whatsapp))\\s+(.+)$", ic).find(s) ?: return null
+        app = app ?: appFor(m.groupValues[1] + m.groupValues[2])
+        val rest = m.groupValues[3].trim()
         val parts = split.split(rest, 2)
         return if (parts.size == 2) Command.Text(parts[0].trim(), parts[1].trim().ifEmpty { null }, app = app)
         else Command.Text(null, null, combined = rest, app = app)

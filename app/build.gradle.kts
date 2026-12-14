@@ -18,8 +18,8 @@ android {
         applicationId = "io.github.grandmasterethel.commander"
         minSdk = 31
         targetSdk = 37
-        versionCode = 103
-        versionName = "1.0.3"
+        versionCode = 104
+        versionName = "1.0.4"
         // Modern phones are arm64; keeps the APK small.
         ndk { abiFilters += "arm64-v8a" }
     }

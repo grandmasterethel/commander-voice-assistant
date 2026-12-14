@@ -65,31 +65,42 @@ internal fun CommandExecutor.text(c: Command.Text): Outcome {
         return Outcome("I need to see your contacts to message people by name.", permissions = listOf(Manifest.permission.READ_CONTACTS))
     val contacts by lazy { people("phone") }
     if (c.combined != null) {
+        // "Bob Smith see you soon": the longest run of leading words that names a contact, the rest is the message.
         val words = c.combined.split(' ')
-        for (k in words.size - 1 downTo 1) {
+        for (k in words.size downTo 1) {
             val name = words.take(k).joinToString(" ")
             val hit = contacts.firstOrNull { Fuzzy.score(name, it.name) >= 0.9 }
-            if (hit != null) { who = name; number = hit.number; body = words.drop(k).joinToString(" "); break }
+            if (hit != null) { who = hit.name; number = hit.number; body = words.drop(k).joinToString(" ").ifEmpty { null }; break }
         }
         if (who == null) { who = words.first(); body = words.drop(1).joinToString(" ").ifEmpty { null } }
     }
-    number = number ?: who?.let { spokenNumber(it) } ?: who?.let { w -> Fuzzy.best(w, contacts) { it.name }?.number }
-        ?: return Outcome("I couldn't find ${who ?: "them"} in your contacts.", kind = Kind.FAILED)
-
+    if (number == null) {
+        number = who?.let { spokenNumber(it) } ?: who?.let { w -> Fuzzy.best(w, contacts) { it.name } }?.also { who = it.name }?.number
+            ?: return Outcome("I couldn't find ${who ?: "them"} in your contacts.", kind = Kind.FAILED)
+    }
     val app = c.app ?: prefs.messagingApp
+    val name = who ?: number
+    // No message yet: ask for it, then open the prefilled message as usual.
+    if (body.isNullOrBlank()) return Outcome("What's the message?", kind = Kind.ANSWER,
+        ask = CommandExecutor.Ask.Dictate { text -> openMessage(app, number, name, text) })
+    return openMessage(app, number, name, body)
+}
+
+/** Opens [app]'s compose screen for [number] with [body] filled in; the user presses send. */
+private fun CommandExecutor.openMessage(app: String, number: String, name: String, body: String): Outcome {
     val intent = when (app) {
         "whatsapp" -> {
             val country = (context.getSystemService(TelephonyManager::class.java)?.networkCountryIso?.ifEmpty { null } ?: Locale.getDefault().country).uppercase()
             val e164 = PhoneNumberUtils.formatNumberToE164(number, country) ?: number
-            Intent(Intent.ACTION_VIEW, Uri.parse("https://api.whatsapp.com/send?phone=${e164.removePrefix("+")}&text=${Uri.encode(body ?: "")}")).setPackage("com.whatsapp")
+            Intent(Intent.ACTION_VIEW, Uri.parse("https://api.whatsapp.com/send?phone=${e164.removePrefix("+")}&text=${Uri.encode(body)}")).setPackage("com.whatsapp")
         }
-        "signal" -> Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).putExtra("sms_body", body ?: "").setPackage("org.thoughtcrime.securesms")
-        else -> Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).putExtra("sms_body", body ?: "").apply {
+        "signal" -> Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).putExtra("sms_body", body).setPackage("org.thoughtcrime.securesms")
+        else -> Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).putExtra("sms_body", body).apply {
             Telephony.Sms.getDefaultSmsPackage(context)?.let { setPackage(it) }
         }
     }
     start(intent)
-    return Outcome("Your message to $who is ready. Tap send when it looks right.", speak = false, closeNow = true)
+    return Outcome("Your message to $name is ready. Tap send when it looks right.", speak = false, closeNow = true)
 }
 
 internal fun CommandExecutor.email(c: Command.Email): Outcome {

@@ -80,6 +80,14 @@ class ExtendedCommandsTest {
     @Test fun sendText() = assertEquals(Text("Alex", "on my way"), parse("send a text to Alex saying on my way"))
     @Test fun whatsapp() = assertEquals(Text("Alex", "on my way", app = "whatsapp"), parse("send a message to Alex saying on my way on WhatsApp"))
     @Test fun sendXAText() = assertEquals(Text("mom", "happy birthday"), parse("send mom a text saying happy birthday"))
+    // No message given: the executor asks "What's the message?".
+    @Test fun sendMessageToNoBody() = assertEquals(Text(null, null, combined = "Bob"), parse("send message to Bob"))
+    @Test fun messageToNoBody() = assertEquals(Text(null, null, combined = "Bob"), parse("message to Bob"))
+    @Test fun sendSignalMessageTo() = assertEquals(Text(null, null, combined = "Bob", app = "signal"), parse("send a Signal message to Bob"))
+    @Test fun signalMessageTo() = assertEquals(Text(null, null, combined = "Bob", app = "signal"), parse("Signal message to Bob"))
+    @Test fun sendSmsTo() = assertEquals(Text(null, null, combined = "Bob", app = "sms"), parse("send SMS to Bob"))
+    @Test fun sendXAWhatsApp() = assertEquals(Text("Bob", null, app = "whatsapp"), parse("send Bob a WhatsApp message"))
+    @Test fun spokenAppWinsOverKind() = assertEquals(Text("Alex", "hi", app = "whatsapp"), parse("send a Signal message to Alex saying hi on WhatsApp"))
     @Test fun email() = assertEquals(Email("Jo", "Dinner", null), parse("email Jo about dinner"))
     @Test fun emailBody() = assertEquals(Email("Jo", "Dinner", "See you at 8"), parse("send an email to Jo subject dinner message see you at 8"))
 

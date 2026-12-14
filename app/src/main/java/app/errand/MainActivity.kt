@@ -415,6 +415,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
                   • Call Mom · Call 555 123 4567
                   • Text Sam I'm running late
                   • Send a WhatsApp to Alex saying on my way
+                  • Send a Signal message to Bob (I'll ask what it says)
                   • Email Jo about dinner
                   (Messages and emails open ready to send; you press send.)
 
