@@ -16,6 +16,12 @@ class WakeGrammarTest {
         assertEquals(g.size, g.toSet().size)
     }
 
+    @Test fun endIndexFindsPhraseEnd() {
+        assertEquals(0, WakeGrammar.endIndex(listOf("ziggy" to 1.0, "[unk]" to 0.5), "ziggy"))
+        assertEquals(2, WakeGrammar.endIndex(listOf("so" to 1.0, "hey" to 1.0, "commander" to 1.0, "what" to 1.0), "hey commander"))
+        assertNull(WakeGrammar.endIndex(listOf("piggy" to 1.0), "ziggy"))
+    }
+
     @Test fun ziggyGetsSoundAlikes() {
         val g = WakeGrammar.phrases("ziggy")
         assertEquals("ziggy", g.first())

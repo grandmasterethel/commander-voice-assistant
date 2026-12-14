@@ -96,6 +96,7 @@ class WakeWordService : Service(), WakeBus.Client {
     }
 
     private var loadAttempts = 0
+    private var heardEndAt: Long? = null
 
     /**
      * Turns the screen on (and ends a screensaver/doze), so the card can come to the front: on a smart display the
@@ -127,7 +128,7 @@ class WakeWordService : Service(), WakeBus.Client {
             if (speech != null || !shouldListen()) return@load
             try {
                 val grammar = JSONArray(WakeGrammar.phrases(phrase)).toString()
-                val r = Recognizer(model, 16000f, grammar).also { recognizer = it }
+                val r = synchronized(VoskModel.lock) { Recognizer(model, 16000f, grammar) }.also { recognizer = it }
                 r.setWords(true) // per-word confidence in full results
                 speech = MicService(r, 16000, prefs.micGain, prefs.micSource).also { it.startListening(Session(session)) }
             } catch (e: Exception) {
@@ -142,7 +143,7 @@ class WakeWordService : Service(), WakeBus.Client {
         // cancel() stops and waits for Vosk's audio thread; shutdown() alone only releases the microphone, and
         // closing the recognizer while that thread still feeds it crashes the app inside Kaldi.
         speech?.let { it.cancel(); it.shutdown() }; speech = null
-        recognizer?.close(); recognizer = null
+        recognizer?.let { r -> synchronized(VoskModel.lock) { r.close() } }; recognizer = null
     }
 
     /** Partial results carry no confidence: used only when "Pause after the wake phrase" is off. */
@@ -159,13 +160,16 @@ class WakeWordService : Service(), WakeBus.Client {
         val list = o.optJSONArray("result") ?: return false
         val words = (0 until list.length()).map { list.getJSONObject(it).let { w -> w.optString("word") to w.optDouble("conf", 0.0) } }
         val conf = WakeGrammar.match(words, phrase)
+        // When the phrase ended in the audio: the command starts there, even if this result came after it.
+        heardEndAt = WakeGrammar.endIndex(words, phrase)?.let { i -> speech?.timeAt(list.getJSONObject(i).optDouble("end")) }
         val need = WakeGrammar.threshold(prefs.wakeSensitivity)
         if (conf != null) Log.i(TAG, "heard \"$text\", phrase confidence %.2f, need %.2f: %s".format(conf, need, if (conf >= need) "open" else "ignored"))
         return conf != null && conf >= need
     }
 
     private fun trigger() {
-        MicHub.markWake()
+        MicHub.markWake(heardEndAt ?: android.os.SystemClock.elapsedRealtime())
+        heardEndAt = null
         stopSpotting()
         wakeScreen()
         Launcher.launch(this)

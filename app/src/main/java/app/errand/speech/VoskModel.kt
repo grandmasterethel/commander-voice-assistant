@@ -6,6 +6,12 @@ import org.vosk.android.StorageService
 
 /** Unpacks the bundled offline model once and shares it (wake word, offline listening, recognition service). */
 object VoskModel {
+    /**
+     * Held while any recognizer is created, fed or closed: two recognizers working on the shared model at the same
+     * time can crash inside Vosk (seen when the wake word restarted while a command was still being decoded).
+     */
+    val lock = Any()
+
     private var model: Model? = null
     private var loading = false
     private val waiting = mutableListOf<Pair<(Model) -> Unit, (String) -> Unit>>()

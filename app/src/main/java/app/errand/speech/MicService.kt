@@ -26,6 +26,12 @@ class MicService(
     private val main = Handler(Looper.getMainLooper())
     private var thread: Worker? = null
     private var released = false
+    /** Elapsed realtime of the first sample this recognizer heard; Vosk's word times count from there. */
+    @Volatile var startedAt = 0L
+        private set
+
+    /** Elapsed realtime of a time in Vosk's results ("end": seconds since this recognizer started). */
+    fun timeAt(seconds: Double): Long? = startedAt.takeIf { it != 0L }?.let { it + (seconds * 1000).toLong() }
 
     init { MicHub.acquire(gain, source) } // throws if the microphone can't be opened
 
@@ -52,17 +58,22 @@ class MicService(
         @Volatile var final = true
         private var remaining = if (timeoutMs == -1) -1 else timeoutMs * sampleRate / 1000
         private val queue = LinkedBlockingQueue<ShortArray>()
-        private val consumer = MicHub.Consumer { queue.offer(it) }
+        private val consumer = MicHub.Consumer { chunk, endAt ->
+            if (startedAt == 0L) startedAt = endAt - chunk.size * 1000L / sampleRate
+            queue.offer(chunk)
+        }
 
         override fun run() {
             MicHub.subscribe(consumer, replayFrom)
             try {
                 while (!interrupted() && (remaining == -1 || remaining > 0)) {
                     val buf = try { queue.poll(500, TimeUnit.MILLISECONDS) } catch (_: InterruptedException) { break } ?: continue
-                    if (recognizer.acceptWaveForm(buf, buf.size)) {
-                        val r = recognizer.result; main.post { listener.onResult(r) }
-                    } else {
-                        val p = recognizer.partialResult; main.post { listener.onPartialResult(p) }
+                    synchronized(VoskModel.lock) {
+                        if (recognizer.acceptWaveForm(buf, buf.size)) {
+                            val r = recognizer.result; main.post { listener.onResult(r) }
+                        } else {
+                            val p = recognizer.partialResult; main.post { listener.onPartialResult(p) }
+                        }
                     }
                     if (remaining != -1) remaining -= buf.size
                 }
@@ -71,7 +82,7 @@ class MicService(
             }
             when {
                 remaining != -1 && remaining <= 0 -> main.post { listener.onTimeout() }
-                final -> { val r = recognizer.finalResult; main.post { listener.onFinalResult(r) } }
+                final -> { val r = synchronized(VoskModel.lock) { recognizer.finalResult }; main.post { listener.onFinalResult(r) } }
             }
         }
     }

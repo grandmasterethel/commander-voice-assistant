@@ -21,7 +21,7 @@ class VoskListener(
         VoskModel.load(context, { model ->
             if (destroyed) return@load
             try {
-                val r = Recognizer(model, 16000f).also { recognizer = it }
+                val r = synchronized(VoskModel.lock) { Recognizer(model, 16000f) }.also { recognizer = it }
                 // Wait up to 5 s for speech to start, end after the chosen silence, and stop at 30 s regardless.
                 endPauseMs?.let { r.setEndpointerDelays(5f, it / 1000f, 30f) }
                 val prefs = app.errand.Prefs(context)
@@ -55,6 +55,6 @@ class VoskListener(
         // cancel() stops and waits for Vosk's audio thread; shutdown() alone only releases the microphone, and
         // closing the recognizer while that thread still feeds it crashes the app inside Kaldi.
         service?.cancel(); service?.shutdown(); service = null
-        recognizer?.close(); recognizer = null
+        recognizer?.let { r -> synchronized(VoskModel.lock) { r.close() } }; recognizer = null
     }
 }

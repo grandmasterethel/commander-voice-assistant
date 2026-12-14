@@ -27,7 +27,9 @@ object MicHub {
     private const val KEEP_MS = 4000L
     private const val GRACE_MS = 4000L
 
-    fun interface Consumer { fun onAudio(chunk: ShortArray) }
+    /** [endAt]: elapsed realtime when the chunk's last sample was recorded. */
+    fun interface Consumer { fun onAudio(chunk: ShortArray, endAt: Long) }
+    const val CHUNK_MS = 100L
 
     private class Chunk(val at: Long, val data: ShortArray)
 
@@ -44,8 +46,8 @@ object MicHub {
 
     @Volatile private var wakeAt = 0L
 
-    /** The wake phrase was just heard: the command that follows starts from here. */
-    fun markWake() { wakeAt = SystemClock.elapsedRealtime() }
+    /** The wake phrase ended at [at] (elapsed realtime): the command that follows starts from there. */
+    fun markWake(at: Long = SystemClock.elapsedRealtime()) { wakeAt = at }
 
     /**
      * Where the next command recognizer should start, once: shortly before the wake phrase was recognised (the
@@ -53,7 +55,7 @@ object MicHub {
      */
     fun takeWakeReplay(): Long? {
         val at = wakeAt; wakeAt = 0L
-        return if (at != 0L && SystemClock.elapsedRealtime() - at < 6000) at - 300 else null
+        return if (at != 0L && SystemClock.elapsedRealtime() - at < 6000) at - 100 else null
     }
 
     /** Starts (or keeps) recording with [gain] and [source]. Throws if the microphone can't be opened. */
@@ -87,7 +89,7 @@ object MicHub {
      * speech that began before the consumer was ready isn't lost.
      */
     fun subscribe(c: Consumer, replayFrom: Long? = null) = synchronized(lock) {
-        if (replayFrom != null) ring.filter { it.at >= replayFrom }.forEach { c.onAudio(it.data) }
+        if (replayFrom != null) ring.filter { it.at > replayFrom }.forEach { c.onAudio(it.data, it.at) }
         consumers += c
     }
 
@@ -138,7 +140,7 @@ object MicHub {
                 while (ring.isNotEmpty() && now - ring.first().at > KEEP_MS) ring.removeFirst()
                 consumers.toList()
             }
-            targets.forEach { it.onAudio(buf) }
+            targets.forEach { it.onAudio(buf, now) }
         }
     }
 

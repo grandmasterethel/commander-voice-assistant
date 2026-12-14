@@ -41,6 +41,15 @@ object WakeGrammar {
      * The phrase's lowest word confidence if [words] (word, confidence) contain the phrase as consecutive words,
      * else null. The caller compares it with [threshold].
      */
+    /** Index in [words] of the phrase's last word (its first occurrence), or null. */
+    fun endIndex(words: List<Pair<String, Double>>, phrase: String): Int? {
+        val target = phrase.split(' ').filter { it.isNotBlank() }
+        if (target.isEmpty() || words.size < target.size) return null
+        for (start in 0..words.size - target.size)
+            if (words.subList(start, start + target.size).map { it.first } == target) return start + target.size - 1
+        return null
+    }
+
     fun match(words: List<Pair<String, Double>>, phrase: String): Double? {
         val target = phrase.split(' ').filter { it.isNotBlank() }
         if (target.isEmpty() || words.size < target.size) return null
