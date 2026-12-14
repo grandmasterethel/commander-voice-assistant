@@ -134,7 +134,12 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
         Outcome("I couldn't find an app that can do that.", kind = Kind.FAILED)
     }
 
-    internal fun start(i: Intent) = context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    /** Opens [i]; false (instead of crashing) when no installed app handles it. */
+    internal fun start(i: Intent): Boolean = try {
+        context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true
+    } catch (e: android.content.ActivityNotFoundException) {
+        android.util.Log.w("Errand", "no app for $i"); false
+    }
 
     /** Send [i] to [pkg] if that app can handle it, otherwise to whatever handles it by default. */
     internal fun preferring(pkg: String, i: Intent): Intent {

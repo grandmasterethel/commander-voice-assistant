@@ -136,20 +136,39 @@ private fun CommandExecutor.sendSms(number: String, name: String, body: String):
 
 /** Opens [app]'s compose screen for [number] with [body] filled in; the user presses send. */
 private fun CommandExecutor.openMessage(app: String, number: String, name: String, body: String, note: String? = null): Outcome {
-    val intent = when (app) {
+    val country = (context.getSystemService(TelephonyManager::class.java)?.networkCountryIso?.ifEmpty { null } ?: Locale.getDefault().country).uppercase()
+    val e164 = PhoneNumberUtils.formatNumberToE164(number, country) ?: number
+    val ready = note ?: "Your message to $name is ready. Tap send when it looks right."
+    when (app) {
         "whatsapp" -> {
-            val country = (context.getSystemService(TelephonyManager::class.java)?.networkCountryIso?.ifEmpty { null } ?: Locale.getDefault().country).uppercase()
-            val e164 = PhoneNumberUtils.formatNumberToE164(number, country) ?: number
-            Intent(Intent.ACTION_VIEW, Uri.parse("https://api.whatsapp.com/send?phone=${e164.removePrefix("+")}&text=${Uri.encode(body)}")).setPackage("com.whatsapp")
+            val i = Intent(Intent.ACTION_VIEW, Uri.parse("https://api.whatsapp.com/send?phone=${e164.removePrefix("+")}&text=${Uri.encode(body)}")).setPackage(WHATSAPP)
+            if (!start(i)) return Outcome("I couldn't open WhatsApp.", kind = Kind.FAILED)
         }
-        "signal" -> Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).putExtra("sms_body", body).setPackage("org.thoughtcrime.securesms")
-        else -> Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).putExtra("sms_body", body).apply {
-            Telephony.Sms.getDefaultSmsPackage(context)?.let { setPackage(it) }
+        "signal" -> {
+            // Signal no longer handles SMS-style "compose to this number" requests and takes no prefilled text, so open
+            // the chat with its own signal.me link and put the message on the clipboard to paste.
+            copy(body)
+            val chat = Intent(Intent.ACTION_VIEW, Uri.parse("https://signal.me/#p/$e164")).setPackage(SIGNAL)
+            val share = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, body).setPackage(SIGNAL)
+            return when {
+                start(chat) -> Outcome(note?.let { "$it I've copied it, so paste it into the chat." }
+                    ?: "Signal opens without the message filled in, so I've copied it. Paste it into the chat with $name and send.", closeNow = true)
+                start(share) -> Outcome("Pick $name in Signal, then send. Your message is filled in.", closeNow = true)
+                else -> Outcome("I couldn't open Signal.", kind = Kind.FAILED)
+            }
+        }
+        else -> {
+            val i = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).putExtra("sms_body", body)
+            Telephony.Sms.getDefaultSmsPackage(context)?.let { i.setPackage(it) }
+            if (!start(i) && !start(i.setPackage(null))) return Outcome("I couldn't find an app to send texts.", kind = Kind.FAILED)
         }
     }
-    start(intent)
-    if (note != null) return Outcome(note, closeNow = true)
-    return Outcome("Your message to $name is ready. Tap send when it looks right.", speak = false, closeNow = true)
+    return if (note != null) Outcome(ready, closeNow = true) else Outcome(ready, speak = false, closeNow = true)
+}
+
+private fun CommandExecutor.copy(text: String) {
+    val cm = context.getSystemService(android.content.ClipboardManager::class.java) ?: return
+    cm.setPrimaryClip(android.content.ClipData.newPlainText("Message", text))
 }
 
 internal fun CommandExecutor.email(c: Command.Email): Outcome {

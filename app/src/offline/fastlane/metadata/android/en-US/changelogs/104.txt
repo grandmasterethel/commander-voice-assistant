@@ -3,3 +3,5 @@
 - Contacts with two-word names are no longer split when the message follows the name.
 - New setting: Send messages for me. Commander reads your message back and sends it when you say yes (SMS directly; Signal and WhatsApp as a reply to a notification from that person).
 - New setting: Pause before I stop listening (Short, Normal, Long, Longer).
+- Fixed a crash when sending a Signal message: Signal now opens the chat with your message copied, ready to paste.
+- Commander no longer crashes when no app can open a request.
