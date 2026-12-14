@@ -75,6 +75,9 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Appear over a lock screen or screensaver and light the screen (wake word on a dozing smart display).
+        setShowWhenLocked(true)
+        setTurnScreenOn(true)
         setContentView(R.layout.activity_assist)
         status = findViewById(R.id.status)
         transcript = findViewById(R.id.transcript)

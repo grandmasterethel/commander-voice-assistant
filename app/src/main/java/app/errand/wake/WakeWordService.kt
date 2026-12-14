@@ -24,6 +24,7 @@ import org.json.JSONObject
 import org.vosk.Recognizer
 import org.vosk.android.RecognitionListener
 import app.errand.speech.MicService
+import app.errand.speech.MicHub
 
 /**
  * Keeps the microphone open and listens for the wake phrase with Vosk, restricted to a tiny
@@ -96,6 +97,18 @@ class WakeWordService : Service(), WakeBus.Client {
 
     private var loadAttempts = 0
 
+    /**
+     * Turns the screen on (and ends a screensaver/doze), so the card can come to the front: on a smart display the
+     * screen is usually dozing when the wake word is heard.
+     */
+    @Suppress("DEPRECATION") // the only way for a service to light the screen
+    private fun wakeScreen() = runCatching {
+        val pm = getSystemService(PowerManager::class.java)
+        if (pm.isInteractive) return@runCatching
+        pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "commander:wake")
+            .acquire(5_000)
+    }
+
     /** Shared storage can be slow to come up after boot: retry the model for a few minutes before giving up. */
     private fun loadModel() {
         VoskModel.load(this, { loadAttempts = 0; startSpotting() }, { msg ->
@@ -152,7 +165,9 @@ class WakeWordService : Service(), WakeBus.Client {
     }
 
     private fun trigger() {
+        MicHub.markWake()
         stopSpotting()
+        wakeScreen()
         Launcher.launch(this)
         // If nothing claims the microphone (the card didn't open), start listening again.
         handler.removeCallbacks(safetyResume)

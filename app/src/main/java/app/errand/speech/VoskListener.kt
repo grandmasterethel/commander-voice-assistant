@@ -25,7 +25,8 @@ class VoskListener(
                 // Wait up to 5 s for speech to start, end after the chosen silence, and stop at 30 s regardless.
                 endPauseMs?.let { r.setEndpointerDelays(5f, it / 1000f, 30f) }
                 val prefs = app.errand.Prefs(context)
-                service = MicService(r, 16000, prefs.micGain, prefs.micSource).also { it.startListening(this, 10_000) }
+                // Start from just after the wake word, so the first words aren't lost while this was set up.
+                service = MicService(r, 16000, prefs.micGain, prefs.micSource, MicHub.takeWakeReplay()).also { it.startListening(this, 10_000) }
                 cb.onReady()
             } catch (e: Exception) {
                 cb.onError("Offline recognizer failed: ${e.message}", true)
