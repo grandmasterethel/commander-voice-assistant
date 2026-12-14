@@ -128,6 +128,8 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
             is Command.ReadNotifications -> readNotifications(c)
             is Command.TravelTime -> travelTime(c)
             is Command.PlaceReminder -> placeReminder(c)
+            is Command.NearReminder -> nearReminder(c)
+            is Command.ApproachReminder -> approachReminder(c)
             Command.Dismiss -> closed
             is Command.Unknown -> if (prefs.fallbackSearch && c.text.split(' ').size >= 2) webSearch(c.text)
                 else Outcome("Sorry, I can't do that yet.", kind = Kind.FAILED)

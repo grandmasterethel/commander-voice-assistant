@@ -283,15 +283,50 @@ internal fun CommandExecutor.travelTime(c: Command.TravelTime): Outcome {
 
 // ---------- Place reminders ----------
 
+/** Precise, all-the-time location and notifications, which every place reminder needs; null when all are granted. */
+private fun CommandExecutor.placePermissions(): Outcome? = when {
+    !has(Manifest.permission.ACCESS_FINE_LOCATION) -> Outcome("To remind you at a place I need your precise location.",
+        permissions = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+    !has(Manifest.permission.ACCESS_BACKGROUND_LOCATION) -> Outcome("Choose “Allow all the time” so I can notice when you get there.",
+        permissions = listOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
+    !has(Manifest.permission.POST_NOTIFICATIONS) -> Outcome("Allow notifications so I can remind you.", permissions = listOf(Manifest.permission.POST_NOTIFICATIONS))
+    else -> null
+}
+
+/** "Remind me to buy eggs when I go to the supermarket": every time, until Done is tapped. */
+internal fun CommandExecutor.nearReminder(c: Command.NearReminder): Outcome {
+    placePermissions()?.let { return it }
+    if (!prefs.onlineLookups) return Outcome("To find places I need online lookups, which are off at this privacy level.", kind = Kind.FAILED)
+    return background {
+        val here = Places.current(context, maxAgeMs = 5 * 60_000L) ?: return@background Outcome("I couldn't tell where you are right now.", kind = Kind.FAILED)
+        val found = PlaceWatch.find(c.place, here) ?: return@background Outcome("I couldn't find ${c.place} near here.", kind = Kind.FAILED)
+        PlaceWatch.addNear(context, c.text, found, here)
+        val where = if (found.mode == "point") found.label else "${found.label} (${found.points.size} nearby)"
+        Outcome("OK, I'll remind you every time you're at $where: ${c.text}. Tap Done on the reminder to stop it.")
+    }
+}
+
+/** "Remind me to start dinner when I'm an hour from home": each trip, until Done is tapped. */
+internal fun CommandExecutor.approachReminder(c: Command.ApproachReminder): Outcome {
+    placePermissions()?.let { return it }
+    return background {
+        val target = when (c.place) {
+            "home", "work" -> Places.saved(context, c.place, allowLookup = prefs.onlineLookups)
+                ?: return@background Outcome("I don't know where ${c.place} is yet. In Commander's settings, set your ${c.place} location.", kind = Kind.FAILED)
+            else -> if (!prefs.onlineLookups) return@background Outcome("To find ${c.place} I need online lookups, which are off at this privacy level.", kind = Kind.FAILED)
+                else Places.geocode(c.place, Places.current(context)) ?: return@background Outcome("I couldn't find ${c.place}.", kind = Kind.FAILED)
+        }
+        val here = Places.current(context, maxAgeMs = 5 * 60_000L)
+        val already = here != null && PlaceWatch.travelSeconds(context, here, target) <= c.seconds
+        PlaceWatch.addApproach(context, c.text, c.place, target, c.seconds, near = already)
+        val span = app.errand.command.Durations.describe(c.seconds)
+        Outcome(if (already) "You're already within $span of ${c.place}, so I'll remind you next time you're on your way back: ${c.text}."
+            else "OK, I'll remind you when you're about $span from ${c.place}: ${c.text}. It repeats each trip until you tap Done.")
+    }
+}
+
 internal fun CommandExecutor.placeReminder(c: Command.PlaceReminder): Outcome {
-    if (!has(Manifest.permission.ACCESS_FINE_LOCATION))
-        return Outcome("To remind you at a place I need your precise location.",
-            permissions = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-    if (!has(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
-        return Outcome("Choose “Allow all the time” so I can notice when you get there.",
-            permissions = listOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
-    if (!has(Manifest.permission.POST_NOTIFICATIONS))
-        return Outcome("Allow notifications so I can remind you.", permissions = listOf(Manifest.permission.POST_NOTIFICATIONS))
+    placePermissions()?.let { return it }
     return background {
         val here = Places.current(context, maxAgeMs = 2 * 60_000L)
         val spot = if (c.place == "here") here ?: return@background Outcome("I couldn't tell where you are right now.", kind = Kind.FAILED)

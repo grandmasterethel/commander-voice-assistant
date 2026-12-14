@@ -10,3 +10,5 @@
 - Replying to a message read aloud now asks "What's the message?" before listening.
 - Full-screen card with large text (button on the card, or in settings), so you can read what you're dictating.
 - When a name matches several contacts, Commander asks which one ("Which Bob: Bob Smith or Bob Jones?") for messages, calls and email.
+- Repeating place reminders: "remind me to buy eggs when I go to the supermarket", "if I go near a CVS…". They fire every time you arrive, until you tap Done.
+- Journey reminders: "remind me to start dinner when I'm an hour away from home".

@@ -188,6 +188,7 @@
 
         <receiver android:name=".ReminderReceiver" android:exported="false" />
         <receiver android:name=".SmsSentReceiver" android:exported="false" />
+        <receiver android:name=".PlaceWatchReceiver" android:exported="false" />
 
         <receiver android:name=".wake.BootReceiver" android:exported="false">
             <intent-filter>

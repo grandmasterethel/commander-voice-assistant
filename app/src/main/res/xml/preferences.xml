@@ -36,6 +36,7 @@
         <EditTextPreference app:key="work_address" app:title="Work address" app:dialogMessage="Used for &#8220;directions to work&#8221;" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
         <Preference app:key="place_home" app:title="Home location" app:iconSpaceReserved="false" />
         <Preference app:key="place_work" app:title="Work location" app:iconSpaceReserved="false" />
+        <Preference app:key="place_reminders" app:title="Place reminders" app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="Answers and actions" app:iconSpaceReserved="false">

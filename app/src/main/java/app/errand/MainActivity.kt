@@ -102,6 +102,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
         click("place_home") { choosePlace("home") }
         click("place_work") { choosePlace("work") }
+        click("place_reminders") { showPlaceReminders() }
         findPreference<EditTextPreference>(Prefs.ROUTINES)?.apply {
             setOnBindEditTextListener { it.isSingleLine = false; it.minLines = 3 }
             summaryProvider = Preference.SummaryProvider<EditTextPreference> { p ->
@@ -262,6 +263,9 @@ class SettingsFragment : PreferenceFragmentCompat() {
             if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED)
                 "✓ The car's voice button can start Commander"
             else "Tap to allow Nearby devices, so the voice button on your steering wheel can start Commander"
+        findPreference<Preference>("place_reminders")?.summary = PlaceWatch.all(ctx).size.let { n ->
+            if (n == 0) "Repeating reminders for places, shops and journeys" else "$n active. Tap to see or stop them"
+        }
         findPreference<SwitchPreferenceCompat>(Prefs.WAKE_ENABLED)?.summary =
             "Uses a lot of battery: the microphone and processor stay on. Best only when the phone is plugged in." +
                 if (!isAssistant) " Works best with Commander as the default assistant, so it can open over other apps." else ""
@@ -382,6 +386,24 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
     }
 
+    /** Repeating place reminders: tap one to stop it. */
+    private fun showPlaceReminders() {
+        val list = PlaceWatch.all(requireContext())
+        if (list.isEmpty()) {
+            AlertDialog.Builder(requireContext()).setTitle("Place reminders")
+                .setMessage("None yet. Try “remind me to buy eggs when I go to the supermarket” or “remind me to start dinner when I'm an hour from home”.")
+                .setPositiveButton(android.R.string.ok, null).show()
+            return
+        }
+        AlertDialog.Builder(requireContext()).setTitle("Tap a reminder to stop it")
+            .setItems(list.map { PlaceWatch.describe(it) }.toTypedArray()) { _, i ->
+                AlertDialog.Builder(requireContext()).setMessage("Stop this reminder?\n\n${PlaceWatch.describe(list[i])}")
+                    .setPositiveButton("Stop") { _, _ -> PlaceWatch.remove(requireContext(), list[i].getInt("id")); refresh() }
+                    .setNegativeButton(android.R.string.cancel, null).show()
+            }
+            .setNegativeButton(android.R.string.cancel, null).show()
+    }
+
     private fun showHelp() {
         AlertDialog.Builder(requireContext())
             .setTitle("Things you can say")
@@ -443,6 +465,9 @@ class SettingsFragment : PreferenceFragmentCompat() {
                   • Remind me to call the bank at 5 pm
                   • Remind me tomorrow morning to water the plants
                   • Remind me to call Mum when I get home
+                  • Remind me to buy eggs when I go to the supermarket
+                  • If I go near a CVS, remind me to get my prescription
+                  • Remind me to start dinner when I'm an hour from home
                   • Remind me to buy milk when I leave work
                   • Note to self: buy more coffee · Start a shopping list
 

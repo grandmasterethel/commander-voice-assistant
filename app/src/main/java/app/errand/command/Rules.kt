@@ -50,9 +50,14 @@ internal class Rules(private val now: () -> LocalDateTime) {
     // ---------- Reminders & notes ----------
 
     fun reminder(n: String): Command? {
-        val m = Regex("^(?:remind me|set a reminder|create a reminder|add a reminder|make a reminder|reminder)\\b\\s*(.*)$").find(n) ?: return null
-        val body = m.groupValues[1]
+        // "if I go near a CVS, remind me to get my prescription" → body "to get my prescription if I go near a CVS".
+        val body = Regex("^((?:when|whenever|if|once|as soon as|(?:the )?next time|every time|each time) i\\b.+?),? (?:remind me|set a reminder)\\b\\s*(.*)$").find(n)
+            ?.let { "${it.groupValues[2]} ${it.groupValues[1]}".trim() }
+            ?: Regex("^(?:remind me|set a reminder|create a reminder|add a reminder|make a reminder|reminder)\\b\\s*(.*)$").find(n)?.groupValues?.get(1)
+            ?: return null
+        approachReminder(body)?.let { return it }
         placeReminder(body)?.let { return it }
+        nearReminder(body)?.let { return it }
         val f = DateTimes.find(body, now())
         val rest = (if (f != null) DateTimes.strip(body, f.ranges) else body)
             .replace(Regex("^(?:for|to|that|about|me to|me that)\\s+"), "")
@@ -79,6 +84,42 @@ internal class Rules(private val now: () -> LocalDateTime) {
 
     private val arrive = Regex("\\b(?:when|once|as soon as|after|(?:the )?next time) i(?: get| arrive| am|'m| reach| come| return| go)?(?: back)?(?: to| at| in)? (home|work|the office|here|the house)\\b")
     private val leave = Regex("\\b(?:when|once|as soon as|before) i(?: leave| get out of| am leaving|'m leaving| head out of| go out of)(?: from)? (home|work|the office|here|the house)\\b")
+
+    private val trigger = "(?:when|whenever|if|once|as soon as|(?:the )?next time|every time|each time) i"
+    private fun reminderText(s: String) = s.replace(Regex("\\s+"), " ").trim().trim(',')
+        .replace(Regex("^(?:for|to|that|about|me to|me that)\\s+"), "").replace(Regex("^(?:to|that|about)\\s+"), "").trim()
+
+    /** "remind me to start dinner when I'm an hour away from home" / "when I'm 20 minutes from work". */
+    private fun approachReminder(body: String): Command? {
+        val m = Regex("\\b$trigger(?:'m| am| get| come| are)?(?: within| about| around)? (.+?) (?:away )?(?:from|of) (home|work|the office|the house|[a-z0-9' ]+?)(?=$| to | that | about |,)").find(body) ?: return null
+        val seconds = Durations.find(m.groupValues[1])?.seconds?.takeIf { it >= 60 } ?: return null
+        val place = when (m.groupValues[2]) { "the office" -> "work"; "the house" -> "home"; else -> m.groupValues[2].trim() }
+        val text = reminderText(body.removeRange(m.range))
+        if (text.isEmpty()) return null
+        return Command.ApproachReminder(cap(text.replace(Regex("\\bmy\\b"), "your")), place, seconds)
+    }
+
+    /** Being at or going to a place: "am at", "go to", "get to", "pass", "drive past", "stop at". */
+    private val nearVerb = "(?:(?:'m|am) (?:passing(?: by)?|near|at|close to|next to|by|in)" +
+        "|(?:go|get|arrive|head|come|drive|walk|stop|swing|pop)(?: (?:by|past|near|close to|next to|over|down|in|into|to|at))+" +
+        "|pass(?: by)?|visit|reach)"
+    private val notPlaces = setOf("home", "work", "here", "there", "it", "back", "the office", "the house", "bed", "sleep",
+        "lunch", "dinner", "breakfast", "the bathroom", "the toilet", "town")
+
+    /**
+     * "remind me to buy eggs when I go to the supermarket", "remind me when I'm near a CVS to get my prescription",
+     * "whenever I pass a pharmacy". Home, work and here are handled by [placeReminder]; anything else is a place,
+     * a chain or a kind of shop, and repeats until dismissed.
+     */
+    private fun nearReminder(body: String): Command? {
+        val stop = "(?= to | that | about | so | and remind|,|$)"
+        val m = Regex("\\b$trigger ?$nearVerb (?:(?:a|an|any|the|some) )?([a-z0-9'&. ]+?)$stop").find(body) ?: return null
+        val place = m.groupValues[1].trim()
+        if (place.isEmpty() || place in notPlaces || "the $place" in notPlaces) return null
+        val text = reminderText(body.removeRange(m.range))
+        if (text.isEmpty()) return null
+        return Command.NearReminder(cap(text.replace(Regex("\\bmy\\b"), "your")), place)
+    }
 
     /** "remind me to call mum when I get home" / "when I leave work". */
     private fun placeReminder(body: String): Command? {

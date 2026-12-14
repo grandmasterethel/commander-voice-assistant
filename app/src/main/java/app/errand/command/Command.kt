@@ -86,6 +86,10 @@ sealed interface Command {
     data class TravelTime(val destination: String, val mode: TravelMode = TravelMode.DRIVE) : Command
     /** "Remind me to X when I get home"; [place] is "home", "work" or "here". */
     data class PlaceReminder(val text: String, val place: String, val leaving: Boolean) : Command
+    /** Every time you're at or near [place] ("supermarket", "cvs", "the library on main street"), until dismissed. */
+    data class NearReminder(val text: String, val place: String) : Command
+    /** When you're within [seconds] of travel from [place] ("home", "work" or a named place), each trip, until dismissed. */
+    data class ApproachReminder(val text: String, val place: String, val seconds: Int) : Command
 
     data object Dismiss : Command
     data class Unknown(val text: String) : Command
