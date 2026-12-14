@@ -255,7 +255,8 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         }
         if (ask is CommandExecutor.Ask.Dictate) {
             showStatus("Say your message…")
-            if (prefs.replyStyle != "silent") Earcons.success()
+            // Android's recognizers play their own "listening" tone; only the offline Vosk recognizer needs our cue.
+            if (prefs.replyStyle != "silent" && prefs.recognizer == "vosk") Earcons.success()
             whenQuiet(150) { if (pendingAsk === ask) listen(fresh = false) }
         } else listen(fresh = false)
     }

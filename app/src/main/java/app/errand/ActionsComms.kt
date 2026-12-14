@@ -58,14 +58,36 @@ internal fun CommandExecutor.call(c: Command.Call): Outcome {
     return Outcome("Calling ${c.who}.", speak = false, closeNow = true)
 }
 
+/** Where a message goes: the SMS app, or a chat app ([messenger] null for an "Other app" choice). */
+private class Target(val pkg: String?, val label: String, val sms: Boolean, val messenger: Messengers.Messenger?) {
+    val link get() = messenger?.link ?: Messengers.Link.SHARE
+    /** SMS and apps that open a chat by phone number need the contact's number; the rest only need a name. */
+    val needsNumber get() = sms || link != Messengers.Link.SHARE
+}
+
+/** "sms" → the SMS app; null → the chosen messenger (or SMS if none); a key → that chat app if installed. */
+private fun CommandExecutor.target(app: String?): Target? {
+    fun smsTarget() = Target(prefs.smsApp.ifEmpty { null } ?: Telephony.Sms.getDefaultSmsPackage(context), "your messages app", true, null)
+    return when (app) {
+        "sms" -> smsTarget()
+        null -> prefs.messengerApp.takeIf { it.isNotEmpty() && apps.isInstalled(it) }
+            ?.let { p -> Target(p, Messengers.byPackage(p)?.label ?: apps.label(p) ?: "the app", false, Messengers.byPackage(p)) }
+            ?: smsTarget()
+        else -> Messengers.byKey(app)?.let { m -> Messengers.installedPackage(context, m, prefs.messengerApp)?.let { Target(it, m.label, false, m) } }
+    }
+}
+
 internal fun CommandExecutor.text(c: Command.Text): Outcome {
+    val target = target(c.app)
+        ?: return Outcome("${Messengers.byKey(c.app.orEmpty())?.label ?: "That app"} isn't installed.", kind = Kind.FAILED)
     var who = c.who
     var body = c.body
     var number: String? = null
-    val needsContacts = (who != null && spokenNumber(who) == null) || c.combined != null
-    if (needsContacts && !has(Manifest.permission.READ_CONTACTS))
+    val canSeeContacts = has(Manifest.permission.READ_CONTACTS)
+    val needsContacts = target.needsNumber && ((who != null && spokenNumber(who) == null) || c.combined != null)
+    if (needsContacts && !canSeeContacts)
         return Outcome("I need to see your contacts to message people by name.", permissions = listOf(Manifest.permission.READ_CONTACTS))
-    val contacts by lazy { people("phone") }
+    val contacts by lazy { if (canSeeContacts) people("phone") else emptyList() }
     if (c.combined != null) {
         // "Bob Smith see you soon": the longest run of leading words that names a contact, the rest is the message.
         val words = c.combined.split(' ')
@@ -78,42 +100,36 @@ internal fun CommandExecutor.text(c: Command.Text): Outcome {
     }
     if (number == null) {
         number = who?.let { spokenNumber(it) } ?: who?.let { w -> Fuzzy.best(w, contacts) { it.name } }?.also { who = it.name }?.number
-            ?: return Outcome("I couldn't find ${who ?: "them"} in your contacts.", kind = Kind.FAILED)
+        if (number == null && target.needsNumber) return Outcome("I couldn't find ${who ?: "them"} in your contacts.", kind = Kind.FAILED)
     }
-    val app = c.app ?: prefs.messagingApp
-    val name = who ?: number
-    // No message yet: ask for it, then open the prefilled message as usual.
+    val name = who ?: number ?: "them"
+    // No message yet: ask for it, then carry on as if it had been said.
     if (body.isNullOrBlank()) return Outcome("What's the message?", kind = Kind.ANSWER,
-        ask = CommandExecutor.Ask.Dictate { text -> compose(app, number, name, text) })
-    return compose(app, number, name, body)
+        ask = CommandExecutor.Ask.Dictate { text -> compose(target, number, name, text) })
+    return compose(target, number, name, body)
 }
 
-/** With "Send messages for me" on: read the message back, and send it on yes. Otherwise open it prefilled. */
-private fun CommandExecutor.compose(app: String, number: String, name: String, body: String): Outcome {
-    if (!prefs.autoSend) return openMessage(app, number, name, body)
+/** With "Send messages for me" on: read the message back, and send it on yes. Otherwise open it ready to send. */
+private fun CommandExecutor.compose(t: Target, number: String?, name: String, body: String): Outcome {
+    if (!prefs.autoSend) return openMessage(t, number, name, body)
     return Outcome("I got \u201c$body\u201d. Send it to $name?", kind = Kind.ANSWER, ask = CommandExecutor.Ask.YesNo(
-        onYes = { sendMessage(app, number, name, body) },
+        onYes = { sendMessage(t, number, name, body) },
         onNo = { Outcome("OK, I won't send it.") },
     ))
 }
 
 /**
- * Sends a confirmed message. SMS goes straight out (with the SMS permission). Signal and WhatsApp offer other apps no
- * way to send, so they're sent only as a reply to a notification from that person; failing that, the message
- * opens ready for the user to press send.
+ * Sends a confirmed message. SMS goes straight out (with the SMS permission). Chat apps offer other apps no way to
+ * send, so they're sent only as a reply to that person's notification; failing that, the message opens ready to send.
  */
-private fun CommandExecutor.sendMessage(app: String, number: String, name: String, body: String): Outcome = when (app) {
-    "signal" -> replyByNotification(SIGNAL, name, body)
-        ?: openMessage(app, number, name, body, "Signal only lets me send a reply to a message from $name, so it's ready for you to press send.")
-    "whatsapp" -> replyByNotification(WHATSAPP, name, body)
-        ?: openMessage(app, number, name, body, "WhatsApp only lets me send a reply to a message from $name, so it's ready for you to press send.")
-    else -> sendSms(number, name, body)
-        ?: openMessage(app, number, name, body, if (has(Manifest.permission.SEND_SMS)) null
-            else "To send texts for you, I need permission to send SMS. Your message is ready for you to press send.")
-}
-
-private const val SIGNAL = "org.thoughtcrime.securesms"
-private const val WHATSAPP = "com.whatsapp"
+private fun CommandExecutor.sendMessage(t: Target, number: String?, name: String, body: String): Outcome =
+    if (t.sms) {
+        number?.let { sendSms(it, name, body) } ?: openMessage(t, number, name, body,
+            if (has(Manifest.permission.SEND_SMS)) null else "To send texts for you, I need permission to send SMS.")
+    } else {
+        t.pkg?.let { replyByNotification(it, name, body) }
+            ?: openMessage(t, number, name, body, "${t.label} only lets me send a reply to a message from $name.")
+    }
 
 /** Sends an SMS from the default SIM. A failure later is reported by [SmsSentReceiver]. Null if it can't be sent. */
 private fun CommandExecutor.sendSms(number: String, name: String, body: String): Outcome? {
@@ -134,36 +150,42 @@ private fun CommandExecutor.sendSms(number: String, name: String, body: String):
     }
 }
 
-/** Opens [app]'s compose screen for [number] with [body] filled in; the user presses send. */
-private fun CommandExecutor.openMessage(app: String, number: String, name: String, body: String, note: String? = null): Outcome {
+/**
+ * Opens the message for the user to send, as far as the app allows: SMS and WhatsApp prefilled; Signal and Telegram
+ * at the chat, with the message copied to paste; other chat apps through their share screen, where the user picks
+ * the person. [note] (why it wasn't sent automatically) is said first.
+ */
+private fun CommandExecutor.openMessage(t: Target, number: String?, name: String, body: String, note: String? = null): Outcome {
     val country = (context.getSystemService(TelephonyManager::class.java)?.networkCountryIso?.ifEmpty { null } ?: Locale.getDefault().country).uppercase()
-    val e164 = PhoneNumberUtils.formatNumberToE164(number, country) ?: number
-    val ready = note ?: "Your message to $name is ready. Tap send when it looks right."
-    when (app) {
-        "whatsapp" -> {
-            val i = Intent(Intent.ACTION_VIEW, Uri.parse("https://api.whatsapp.com/send?phone=${e164.removePrefix("+")}&text=${Uri.encode(body)}")).setPackage(WHATSAPP)
-            if (!start(i)) return Outcome("I couldn't open WhatsApp.", kind = Kind.FAILED)
-        }
-        "signal" -> {
-            // Signal no longer handles SMS-style "compose to this number" requests and takes no prefilled text, so open
-            // the chat with its own signal.me link and put the message on the clipboard to paste.
-            copy(body)
-            val chat = Intent(Intent.ACTION_VIEW, Uri.parse("https://signal.me/#p/$e164")).setPackage(SIGNAL)
-            val share = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, body).setPackage(SIGNAL)
-            return when {
-                start(chat) -> Outcome(note?.let { "$it I've copied it, so paste it into the chat." }
-                    ?: "Signal opens without the message filled in, so I've copied it. Paste it into the chat with $name and send.", closeNow = true)
-                start(share) -> Outcome("Pick $name in Signal, then send. Your message is filled in.", closeNow = true)
-                else -> Outcome("I couldn't open Signal.", kind = Kind.FAILED)
-            }
-        }
-        else -> {
-            val i = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).putExtra("sms_body", body)
-            Telephony.Sms.getDefaultSmsPackage(context)?.let { i.setPackage(it) }
-            if (!start(i) && !start(i.setPackage(null))) return Outcome("I couldn't find an app to send texts.", kind = Kind.FAILED)
-        }
+    val e164 = number?.let { PhoneNumberUtils.formatNumberToE164(it, country) ?: it }
+    fun done(msg: String, quiet: Boolean = false) =
+        if (note == null) Outcome(msg, speak = !quiet, closeNow = true) else Outcome("$note $msg", closeNow = true)
+    val share = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, body).setPackage(t.pkg)
+    fun shareOrCopy(): Outcome = when {
+        start(share) -> done("Pick $name in ${t.label}, then send. Your message is filled in.")
+        t.pkg != null && context.packageManager.getLaunchIntentForPackage(t.pkg)?.let { start(it) } == true ->
+            { copy(body); done("I've copied your message. Find $name in ${t.label}, paste it and send.") }
+        else -> Outcome("I couldn't open ${t.label}.", kind = Kind.FAILED)
     }
-    return if (note != null) Outcome(ready, closeNow = true) else Outcome(ready, speak = false, closeNow = true)
+    if (t.sms) {
+        val i = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${number.orEmpty()}")).putExtra("sms_body", body)
+        if (!start(Intent(i).setPackage(t.pkg)) && !start(i)) return Outcome("I couldn't find an app to send texts.", kind = Kind.FAILED)
+        return done("Your message to $name is ready. Tap send when it looks right.", quiet = true)
+    }
+    return when (t.link) {
+        Messengers.Link.WHATSAPP -> {
+            val i = Intent(Intent.ACTION_VIEW, Uri.parse("https://api.whatsapp.com/send?phone=${e164.orEmpty().removePrefix("+")}&text=${Uri.encode(body)}")).setPackage(t.pkg)
+            if (start(i)) done("Your message to $name is ready. Tap send when it looks right.", quiet = true) else shareOrCopy()
+        }
+        Messengers.Link.SIGNAL, Messengers.Link.TELEGRAM -> {
+            val uri = if (t.link == Messengers.Link.SIGNAL) "https://signal.me/#p/$e164" else "tg://resolve?phone=${e164.orEmpty().removePrefix("+")}"
+            if (start(Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(t.pkg))) {
+                copy(body)
+                done("${t.label} opens without the message filled in, so I've copied it. Paste it into the chat with $name and send.")
+            } else shareOrCopy()
+        }
+        Messengers.Link.SHARE -> shareOrCopy()
+    }
 }
 
 private fun CommandExecutor.copy(text: String) {

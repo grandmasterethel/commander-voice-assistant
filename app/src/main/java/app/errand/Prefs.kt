@@ -14,6 +14,14 @@ class Prefs(context: Context) {
         // The default wake phrase was “hey computer” before the app was renamed; the settings screen may have saved it.
         if (!sp.getBoolean(WAKE_DEFAULT_MOVED, false))
             sp.edit { if (sp.getString(WAKE_PHRASE, null) == "hey computer") putString(WAKE_PHRASE, DEFAULT_WAKE_PHRASE); putBoolean(WAKE_DEFAULT_MOVED, true) }
+        // One "Text messages" choice (sms / whatsapp / signal) became an SMS app plus a messenger.
+        if (sp.contains(MESSAGING_APP)) sp.edit {
+            when (sp.getString(MESSAGING_APP, "sms")) {
+                "signal" -> putString(MESSENGER_APP, "org.thoughtcrime.securesms")
+                "whatsapp" -> putString(MESSENGER_APP, "com.whatsapp")
+            }
+            remove(MESSAGING_APP)
+        }
     }
 
     val musicApp get() = sp.getString(MUSIC_APP, "")!!
@@ -44,7 +52,10 @@ class Prefs(context: Context) {
     val calendarApp get() = sp.getString(CALENDAR_APP, "")!!
     val emailApp get() = sp.getString(EMAIL_APP, "")!!
     val notesApp get() = sp.getString(NOTES_APP, "")!!
-    val messagingApp get() = sp.getString(MESSAGING_APP, "sms")!!
+    /** Package of the app for texts; empty means the phone's default SMS app. */
+    val smsApp get() = sp.getString(SMS_APP, "")!!
+    /** Package of the chat app for "message Bob"; empty means texts (SMS). */
+    val messengerApp get() = sp.getString(MESSENGER_APP, "")!!
     val galleryApp get() = sp.getString(GALLERY_APP, "")!!
     val onlineLookups get() = sp.getBoolean(ONLINE_LOOKUPS, true) && !privacy.offline
     val tempUnit get() = sp.getString(TEMP_UNIT, "auto")!!
@@ -86,7 +97,9 @@ class Prefs(context: Context) {
         const val CALENDAR_APP = "calendar_app"
         const val EMAIL_APP = "email_app"
         const val NOTES_APP = "notes_app"
-        const val MESSAGING_APP = "messaging_app"
+        private const val MESSAGING_APP = "messaging_app"
+        const val SMS_APP = "sms_app"
+        const val MESSENGER_APP = "messenger_app"
         const val GALLERY_APP = "gallery_app"
         const val ONLINE_LOOKUPS = "online_lookups"
         const val TEMP_UNIT = "temp_unit"

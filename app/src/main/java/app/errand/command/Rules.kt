@@ -320,26 +320,28 @@ internal class Rules(private val now: () -> LocalDateTime) {
         return Command.Call(who)
     }
 
+    /**
+     * Texts and messages. [Command.Text.app] is "sms" for a text/SMS, a chat app key for a named app ("a Signal
+     * message", "on WhatsApp"), or null for a plain "message", which goes to the chosen messenger.
+     */
     fun text(clean: String): Command? {
         var app: String? = null
+        var named = false
         var s = clean
-        Regex("\\s+(?:on|via|using|with|through|in)\\s+(whatsapp|signal|telegram|sms|messages|text)$", ic).find(s)?.let {
-            app = it.groupValues[1].lowercase().takeUnless { a -> a in setOf("sms", "messages", "text") } ?: "sms"; s = s.substring(0, it.range.first)
+        val names = MessengerNames.PATTERN
+        Regex("\\s+(?:on|via|using|with|through|in)\\s+($names)$", ic).find(s)?.let {
+            app = MessengerNames.keyFor(it.groupValues[1]); named = true; s = s.substring(0, it.range.first)
         }
+        fun kind(k: String) { if (!named) app = MessengerNames.keyFor(k) }
         val split = Regex("\\s+(?:saying|that says|to say|and say|telling (?:him|her|them)|that)\\s+", ic)
-        // The kind of message names the app: "a Signal message", "a WhatsApp", "an SMS".
-        fun appFor(kind: String) = when {
-            kind.contains("signal", true) -> "signal"
-            kind.contains("whatsapp", true) -> "whatsapp"
-            kind.contains("sms", true) -> "sms"
-            else -> null
-        }
-        Regex("^send (.+?) an? (text message|text|message|sms message|sms|whatsapp message|whatsapp|signal message)\\b\\s*(.*)$", ic).find(s)?.let { m ->
+        val kinds = "(?:$names)(?: message)?|message"
+        Regex("^send (.+?) an? ($kinds)\\b\\s*(.*)$", ic).find(s)?.let { m ->
+            kind(m.groupValues[2])
             val body = m.groupValues[3].replace(Regex("^(?:saying|that says|that)\\s+", ic), "").trim()
-            return Command.Text(m.groupValues[1].trim(), body.ifEmpty { null }, app = app ?: appFor(m.groupValues[2]))
+            return Command.Text(m.groupValues[1].trim(), body.ifEmpty { null }, app = app)
         }
-        val m = Regex("^(?:(?:send )?(?:an? )?(text message|text|message|sms message|sms|whatsapp message|whatsapp|signal message|signal)(?: message)? to|(text|message|sms|whatsapp))\\s+(.+)$", ic).find(s) ?: return null
-        app = app ?: appFor(m.groupValues[1] + m.groupValues[2])
+        val m = Regex("^(?:(?:send )?(?:an? )?($kinds) to|(text|message|sms|whatsapp))\\s+(.+)$", ic).find(s) ?: return null
+        kind(m.groupValues[1] + m.groupValues[2])
         val rest = m.groupValues[3].trim()
         val parts = split.split(rest, 2)
         return if (parts.size == 2) Command.Text(parts[0].trim(), parts[1].trim().ifEmpty { null }, app = app)

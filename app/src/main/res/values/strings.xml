@@ -45,12 +45,6 @@
     <string-array name="search_engine_values">
         <item>google</item><item>duckduckgo</item><item>bing</item><item>brave</item><item>startpage</item><item>ecosia</item>
     </string-array>
-    <string-array name="messaging_names">
-        <item>Default SMS app</item><item>WhatsApp</item><item>Signal</item>
-    </string-array>
-    <string-array name="messaging_values">
-        <item>sms</item><item>whatsapp</item><item>signal</item>
-    </string-array>
     <string-array name="temp_names">
         <item>Based on region</item><item>Fahrenheit</item><item>Celsius</item>
     </string-array>

@@ -85,6 +85,8 @@ class SettingsFragment : PreferenceFragmentCompat() {
         fillApps(Prefs.BROWSER_APP, apps.browserApps(), "System default")
         fillApps(Prefs.CALENDAR_APP, apps.calendarApps(), "System default")
         fillNotesApps()
+        fillApps(Prefs.SMS_APP, apps.smsApps(), "Default SMS app")
+        fillMessengerApps()
         fillApps(Prefs.EMAIL_APP, apps.emailApps(), "System default")
         click("setup_write_settings") {
             startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:${requireContext().packageName}")))
@@ -349,24 +351,30 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
     }
 
-    /** Notes apps, plus the saved app if it isn't one of them, plus "Other app…" to pick from every share target. */
-    private fun fillNotesApps() {
-        val pref = findPreference<ListPreference>(Prefs.NOTES_APP) ?: return
-        val notes = apps.notesApps()
+    /** Notes apps, plus "Other app…" to pick from every app that accepts text. */
+    private fun fillNotesApps() = fillWithOther(Prefs.NOTES_APP, apps.notesApps(), "Ask each time", "Save notes with")
+
+    /** Known chat apps that are installed, plus "Other app…". */
+    private fun fillMessengerApps() =
+        fillWithOther(Prefs.MESSENGER_APP, Messengers.installedApps(requireContext()), "Same as text messages (SMS)", "Send messages with")
+
+    /** [list], plus the saved app if it isn't in it, plus "Other app…" to choose from every app that accepts text. */
+    private fun fillWithOther(key: String, list: List<AppResolver.App>, defaultLabel: String, otherTitle: String) {
+        val pref = findPreference<ListPreference>(key) ?: return
         val saved = pref.value.orEmpty()
-        val list = if (saved.isEmpty() || notes.any { it.pkg == saved }) notes
-            else notes + listOfNotNull(apps.label(saved)?.let { AppResolver.App(saved, it) })
-        fillApps(Prefs.NOTES_APP, list, "Ask each time")
+        val shown = if (saved.isEmpty() || list.any { it.pkg == saved }) list
+            else list + listOfNotNull(apps.label(saved)?.let { AppResolver.App(saved, it) })
+        fillApps(key, shown, defaultLabel)
         pref.entries = pref.entries + "Other app…"
         pref.entryValues = pref.entryValues + OTHER_APP
         pref.setOnPreferenceChangeListener { p, value ->
             if (value != OTHER_APP) return@setOnPreferenceChangeListener true
             val all = apps.shareTargets()
             AlertDialog.Builder(requireContext())
-                .setTitle("Save notes with")
+                .setTitle(otherTitle)
                 .setItems(all.map { it.label }.toTypedArray()) { _, i ->
                     (p as ListPreference).value = all[i].pkg
-                    fillNotesApps()
+                    fillWithOther(key, list, defaultLabel, otherTitle)
                 }
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
@@ -421,9 +429,10 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
                 People
                   • Call Mom · Call 555 123 4567
-                  • Text Sam I'm running late
+                  • Text Sam I'm running late (your SMS app)
+                  • Message Alex saying on my way (your messenger)
                   • Send a WhatsApp to Alex saying on my way
-                  • Send a Signal message to Bob (I'll ask what it says)
+                  • Send a Telegram message to Bob (I'll ask what it says)
                   • Email Jo about dinner
                   (Messages and emails open ready to send; you press send.)
 

@@ -27,6 +27,7 @@ class AppResolver(private val context: Context) {
     fun cameraApps() = handlers(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
     fun calendarApps() = handlers(Intent(Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI))
     fun emailApps() = handlers(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")))
+    fun smsApps() = handlers(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")))
     /** Every app that accepts shared text: almost all of them, so only for "Other app…". */
     fun shareTargets() = handlers(Intent(Intent.ACTION_SEND).setType("text/plain"))
     /**

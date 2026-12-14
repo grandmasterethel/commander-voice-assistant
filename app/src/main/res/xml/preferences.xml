@@ -30,9 +30,8 @@
         <ListPreference app:key="calendar_app" app:title="Calendar" app:defaultValue="" app:iconSpaceReserved="false" />
         <ListPreference app:key="notes_app" app:title="Notes and lists" app:defaultValue="" app:iconSpaceReserved="false" />
         <ListPreference app:key="email_app" app:title="Email" app:defaultValue="" app:iconSpaceReserved="false" />
-        <ListPreference app:key="messaging_app" app:title="Text messages" app:defaultValue="sms"
-            app:entries="@array/messaging_names" app:entryValues="@array/messaging_values"
-            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+        <ListPreference app:key="sms_app" app:title="Text messages (SMS)" app:defaultValue="" app:iconSpaceReserved="false" />
+        <ListPreference app:key="messenger_app" app:title="Messenger" app:dialogTitle="For &#8220;message Bob&#8221;" app:defaultValue="" app:iconSpaceReserved="false" />
         <EditTextPreference app:key="home_address" app:title="Home address" app:dialogMessage="Used for &#8220;take me home&#8221;" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
         <EditTextPreference app:key="work_address" app:title="Work address" app:dialogMessage="Used for &#8220;directions to work&#8221;" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
         <Preference app:key="place_home" app:title="Home location" app:iconSpaceReserved="false" />
