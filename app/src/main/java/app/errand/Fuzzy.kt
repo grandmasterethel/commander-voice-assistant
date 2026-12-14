@@ -27,6 +27,13 @@ object Fuzzy {
         return 1.0 - d[a.length][b.length].toDouble() / maxOf(a.length, b.length)
     }
 
+    /** Every item tied for the best score (at least [threshold]): more than one means the name is ambiguous. */
+    fun <T> top(spoken: String, items: Collection<T>, threshold: Double = 0.75, name: (T) -> String): List<T> {
+        val scored = items.map { it to score(spoken, name(it)) }.filter { it.second >= threshold }
+        val best = scored.maxOfOrNull { it.second } ?: return emptyList()
+        return scored.filter { it.second >= best - 1e-9 }.map { it.first }
+    }
+
     fun <T> best(spoken: String, items: Collection<T>, threshold: Double = 0.75, name: (T) -> String): T? =
         items.map { it to score(spoken, name(it)) }.filter { it.second >= threshold }.maxByOrNull { it.second }?.first
 }

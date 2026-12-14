@@ -45,17 +45,36 @@ private fun spokenNumber(s: String): String? {
     return digits.takeIf { it.count(Char::isDigit) >= 3 }
 }
 
+/**
+ * Several contacts match [spoken] equally ("Bob" with Bob Smith and Bob Jones): ask which, then carry on with [then].
+ * Up to three are named; with more, the user is asked for the full name.
+ */
+private fun choosePerson(spoken: String, matches: List<Person>, then: (Person) -> Outcome): Outcome {
+    val names = matches.map { it.name }
+    val question = if (matches.size <= 3) "Which ${cap(spoken)}: ${names.dropLast(1).joinToString(", ")} or ${names.last()}?"
+        else "I found ${matches.size} contacts called ${cap(spoken)}. Which one? Say the full name."
+    return Outcome(question, kind = Kind.ANSWER, ask = CommandExecutor.Ask.Choose(names) { i -> then(matches[i]) })
+}
+
+private fun cap(s: String) = s.split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
+
 internal fun CommandExecutor.call(c: Command.Call): Outcome {
-    val number = spokenNumber(c.who) ?: run {
-        if (!has(Manifest.permission.READ_CONTACTS)) return Outcome("I need to see your contacts to call people by name.", permissions = listOf(Manifest.permission.READ_CONTACTS))
-        val p = Fuzzy.best(c.who, people("phone")) { it.name } ?: return Outcome("I couldn't find ${c.who} in your contacts.", kind = Kind.FAILED)
-        p.number!!
+    spokenNumber(c.who)?.let { return dial(it, c.who) }
+    if (!has(Manifest.permission.READ_CONTACTS)) return Outcome("I need to see your contacts to call people by name.", permissions = listOf(Manifest.permission.READ_CONTACTS))
+    val matches = Fuzzy.top(c.who, people("phone")) { it.name }
+    return when (matches.size) {
+        0 -> Outcome("I couldn't find ${c.who} in your contacts.", kind = Kind.FAILED)
+        1 -> dial(matches[0].number!!, matches[0].name)
+        else -> choosePerson(c.who, matches) { p -> dial(p.number!!, p.name) }
     }
+}
+
+private fun CommandExecutor.dial(number: String, name: String): Outcome {
     if (prefs.callDirect) {
         if (!has(Manifest.permission.CALL_PHONE)) return Outcome("Allow phone calls so I can dial for you.", permissions = listOf(Manifest.permission.CALL_PHONE))
         start(Intent(Intent.ACTION_CALL, Uri.fromParts("tel", number, null)))
     } else start(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)))
-    return Outcome("Calling ${c.who}.", speak = false, closeNow = true)
+    return Outcome("Calling $name.", speak = false, closeNow = true)
 }
 
 /** Where a message goes: the SMS app, or a chat app ([messenger] null for an "Other app" choice). */
@@ -82,31 +101,37 @@ internal fun CommandExecutor.text(c: Command.Text): Outcome {
         ?: return Outcome("${Messengers.byKey(c.app.orEmpty())?.label ?: "That app"} isn't installed.", kind = Kind.FAILED)
     var who = c.who
     var body = c.body
-    var number: String? = null
     val canSeeContacts = has(Manifest.permission.READ_CONTACTS)
     val needsContacts = target.needsNumber && ((who != null && spokenNumber(who) == null) || c.combined != null)
     if (needsContacts && !canSeeContacts)
         return Outcome("I need to see your contacts to message people by name.", permissions = listOf(Manifest.permission.READ_CONTACTS))
     val contacts by lazy { if (canSeeContacts) people("phone") else emptyList() }
+    var matches: List<Person> = emptyList()
     if (c.combined != null) {
         // "Bob Smith see you soon": the longest run of leading words that names a contact, the rest is the message.
         val words = c.combined.split(' ')
         for (k in words.size downTo 1) {
             val name = words.take(k).joinToString(" ")
-            val hit = contacts.firstOrNull { Fuzzy.score(name, it.name) >= 0.9 }
-            if (hit != null) { who = hit.name; number = hit.number; body = words.drop(k).joinToString(" ").ifEmpty { null }; break }
+            val hits = Fuzzy.top(name, contacts, 0.9) { it.name }
+            if (hits.isNotEmpty()) { who = name; matches = hits; body = words.drop(k).joinToString(" ").ifEmpty { null }; break }
         }
         if (who == null) { who = words.first(); body = words.drop(1).joinToString(" ").ifEmpty { null } }
-    }
-    if (number == null) {
-        number = who?.let { spokenNumber(it) } ?: who?.let { w -> Fuzzy.best(w, contacts) { it.name } }?.also { who = it.name }?.number
+    } else if (who != null && spokenNumber(who) == null) matches = Fuzzy.top(who, contacts) { it.name }
+    val spokenNum = who?.let { spokenNumber(it) }
+    val message = body
+
+    /** Carries on once the person is known (null: no contact match, e.g. a chat app that only needs a name). */
+    fun proceed(p: Person?): Outcome {
+        val number = spokenNum ?: p?.number
         if (number == null && target.needsNumber) return Outcome("I couldn't find ${who ?: "them"} in your contacts.", kind = Kind.FAILED)
+        val name = p?.name ?: who ?: number ?: "them"
+        // No message yet: ask for it, then carry on as if it had been said.
+        if (message.isNullOrBlank()) return Outcome("What's the message?", kind = Kind.ANSWER,
+            ask = CommandExecutor.Ask.Dictate { text -> compose(target, number, name, text) })
+        return compose(target, number, name, message)
     }
-    val name = who ?: number ?: "them"
-    // No message yet: ask for it, then carry on as if it had been said.
-    if (body.isNullOrBlank()) return Outcome("What's the message?", kind = Kind.ANSWER,
-        ask = CommandExecutor.Ask.Dictate { text -> compose(target, number, name, text) })
-    return compose(target, number, name, body)
+    if (spokenNum == null && matches.size > 1) return choosePerson(who!!, matches) { proceed(it) }
+    return proceed(matches.firstOrNull())
 }
 
 /** With "Send messages for me" on: read the message back, and send it on yes. Otherwise open it ready to send. */
@@ -200,7 +225,12 @@ internal fun CommandExecutor.email(c: Command.Email): Outcome {
         val spokenAddr = who.lowercase().replace(" at ", "@").replace(" dot ", ".").replace(" ", "")
         address = if (Regex("^[\\w.+-]+@[\\w-]+\\.[\\w.]+$").matches(spokenAddr)) spokenAddr else {
             if (!has(Manifest.permission.READ_CONTACTS)) return Outcome("I need to see your contacts to email people by name.", permissions = listOf(Manifest.permission.READ_CONTACTS))
-            Fuzzy.best(who, people("email")) { it.name }?.email ?: return Outcome("I couldn't find an email address for $who.", kind = Kind.FAILED)
+            val matches = Fuzzy.top(who, people("email")) { it.name }
+            when (matches.size) {
+                0 -> return Outcome("I couldn't find an email address for $who.", kind = Kind.FAILED)
+                1 -> matches[0].email!!
+                else -> return choosePerson(who, matches) { p -> email(c.copy(who = p.email)) }
+            }
         }
     }
     val q = listOfNotNull(c.subject?.let { "subject=${Uri.encode(it)}" }, c.body?.let { "body=${Uri.encode(it)}" }).joinToString("&")

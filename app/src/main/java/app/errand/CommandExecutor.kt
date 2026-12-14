@@ -51,6 +51,8 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
         class YesNo(val onYes: () -> Outcome, val onNo: () -> Outcome) : Ask
         /** Free speech (a message to send), cued by the success sound. */
         class Dictate(val onText: (String) -> Outcome) : Ask
+        /** One of [options] (contact names), by name or position ("the second one"). */
+        class Choose(val options: List<String>, val onPick: (Int) -> Outcome) : Ask
     }
 
     /** Run off the main thread, then deliver the outcome on it. */

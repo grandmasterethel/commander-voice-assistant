@@ -267,6 +267,15 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
             }
             is CommandExecutor.Ask.Dictate ->
                 if (heard.isEmpty()) apply(CommandExecutor.Outcome("OK, never mind.", kind = Kind.FAILED)) else apply(ask.onText(heard))
+            is CommandExecutor.Ask.Choose -> {
+                val i = alternatives.firstNotNullOfOrNull { Answers.pick(it, ask.options) }
+                when {
+                    i != null -> apply(ask.onPick(i))
+                    alternatives.any { Answers.yesNo(it) == false } -> apply(CommandExecutor.Outcome("OK, never mind.", kind = Kind.FAILED))
+                    askTries++ < 1 -> apply(CommandExecutor.Outcome("Please say the full name.", kind = Kind.ANSWER, ask = ask))
+                    else -> apply(CommandExecutor.Outcome("OK, never mind.", kind = Kind.FAILED))
+                }
+            }
         }
     }
 

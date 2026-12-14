@@ -9,3 +9,4 @@
 - No double tone before dictating a message: Commander leaves the cue to Android's recogniser.
 - Replying to a message read aloud now asks "What's the message?" before listening.
 - Full-screen card with large text (button on the card, or in settings), so you can read what you're dictating.
+- When a name matches several contacts, Commander asks which one ("Which Bob: Bob Smith or Bob Jones?") for messages, calls and email.
