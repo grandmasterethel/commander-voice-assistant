@@ -5,7 +5,7 @@ No AI, no account, no server. The internet is used only for optional lookups suc
 
 Commander is for people who want a dumb voice assistant that does tasks, rather than a genius that can't set a timer or play music. It understands a fixed set of commands and carries them out the same way every time.
 
-This application was written with the help of Claude Code, but does not contain any LLM or AI parts.
+**This application was written with the help of Claude Code, but does not contain any LLM or AI parts.**
 
 ## Install
 
