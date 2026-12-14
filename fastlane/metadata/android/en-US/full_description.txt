@@ -8,7 +8,7 @@
 <li><b>Music</b>: play songs, artists, albums and playlists in the music app you choose, and pause, skip and resume.</li>
 <li><b>Navigation</b>: "take me home", "directions to the station", journey times read aloud.</li>
 <li><b>Phone controls</b>: flashlight, volume, brightness, Wi-Fi, Bluetooth, do not disturb, screenshots, battery level and more.</li>
-<li><b>Calls and messages</b>: call contacts, and start texts and emails. Messages open ready for you to send.</li>
+<li><b>Calls and messages</b>: call contacts, and send texts and emails. Messages open ready for you to send, or, if you turn it on, Commander reads them back and sends them when you say yes.</li>
 <li><b>Notifications</b>: hear your messages read out, then reply by voice. Commander repeats your reply and only sends it after you confirm.</li>
 <li><b>In the car</b>: uses your car's Bluetooth microphone and speakers and answers the steering-wheel voice button. It can announce new messages while connected to devices you choose.</li>
 <li><b>Calendar, reminders and notes</b>, including reminders for when you arrive home or leave work.</li>

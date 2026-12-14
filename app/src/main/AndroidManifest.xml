@@ -13,6 +13,9 @@
     <!-- Each of these is asked for only when a command first needs it. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- Only used when "Send messages for me" is on, after the user confirms the read-back. -->
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Place reminders ("when I get home") need precise location, in the background too. -->
@@ -184,6 +187,7 @@
         </service>
 
         <receiver android:name=".ReminderReceiver" android:exported="false" />
+        <receiver android:name=".SmsSentReceiver" android:exported="false" />
 
         <receiver android:name=".wake.BootReceiver" android:exported="false">
             <intent-filter>

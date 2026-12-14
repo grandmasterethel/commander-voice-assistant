@@ -1,3 +1,4 @@
 - "Send a message to Bob" without the message now asks "What's the message?" and listens for it.
 - "Send a Signal message", "a WhatsApp" or "an SMS" now uses that app.
 - Contacts with two-word names are no longer split when the message follows the name.
+- New setting: Send messages for me. Commander reads your message back and sends it when you say yes (SMS directly; Signal and WhatsApp as a reply to a notification from that person).

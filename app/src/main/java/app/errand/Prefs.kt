@@ -29,6 +29,7 @@ class Prefs(context: Context) {
     val privacy: Privacy get() = if (BuildConfig.OFFLINE) Privacy.OFFLINE else Privacy.from(sp.getString(PRIVACY, "standard"))
     val fallbackSearch get() = sp.getBoolean(FALLBACK_SEARCH, true) && !privacy.offline
     val callDirect get() = sp.getBoolean(CALL_DIRECT, false)
+    val autoSend get() = sp.getBoolean(AUTO_SEND, false)
     val browserApp get() = sp.getString(BROWSER_APP, "")!!
     val searchEngine get() = sp.getString(SEARCH_ENGINE, "google")!!
     val videoApp get() = sp.getString(VIDEO_APP, "")!!
@@ -69,6 +70,7 @@ class Prefs(context: Context) {
         const val FALLBACK_SEARCH = "fallback_search"
         const val PRIVACY = "privacy"
         const val CALL_DIRECT = "call_direct"
+        const val AUTO_SEND = "auto_send"
         const val BROWSER_APP = "browser_app"
         const val SEARCH_ENGINE = "search_engine"
         const val VIDEO_APP = "video_app"

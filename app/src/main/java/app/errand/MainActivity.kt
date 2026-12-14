@@ -54,6 +54,9 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
     }
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { refresh() }
+    private val smsPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (!ok) Toast.makeText(requireContext(), "Without SMS permission, texts open for you to send. Signal and WhatsApp replies still work.", Toast.LENGTH_LONG).show()
+    }
     private var chooseDevicesAfterPermission = false
     private val btPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (chooseDevicesAfterPermission) { chooseDevicesAfterPermission = false; chooseAnnounceDevices(); refresh(); return@registerForActivityResult }
@@ -112,6 +115,11 @@ class SettingsFragment : PreferenceFragmentCompat() {
         click("setup_accessibility") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         click("power_button") { openDefaultApps() }
         click("help") { showHelp() }
+        findPreference<SwitchPreferenceCompat>(Prefs.AUTO_SEND)?.setOnPreferenceChangeListener { _, value ->
+            if (value == true && ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED)
+                smsPermission.launch(Manifest.permission.SEND_SMS)
+            true
+        }
 
         findPreference<SwitchPreferenceCompat>(Prefs.WAKE_ENABLED)?.setOnPreferenceChangeListener { p, value ->
             val turnOn = { wakePermissions.launch(arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)) }

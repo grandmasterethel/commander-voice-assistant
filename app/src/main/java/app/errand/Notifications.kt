@@ -14,6 +14,7 @@ object Notifications {
     const val ID_WAKE = 1
     const val ID_RESUME = 2
     const val ID_TAP_TO_TALK = 3
+    const val ID_SMS_FAILED = 4
 
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
@@ -42,6 +43,20 @@ object Notifications {
             .setContentText("Make Commander your default assistant to open it hands-free.")
             .setTimeoutAfter(15_000)
             .setContentIntent(pi).setAutoCancel(true).build())
+    }
+
+    /** A text Commander sent didn't go out: tap to open it in the messaging app and send it by hand. */
+    fun postSmsFailed(context: Context, name: String, number: String, body: String) {
+        ensureChannels(context)
+        val compose = android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:$number")).putExtra("sms_body", body)
+        val tap = PendingIntent.getActivity(context, number.hashCode(), compose, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        notify(context, ID_SMS_FAILED, Notification.Builder(context, CHANNEL_ALERTS)
+            .setSmallIcon(R.drawable.ic_mic)
+            .setContentTitle("Your message to ${name.ifEmpty { number }} wasn't sent")
+            .setContentText("Tap to open it and send it yourself.")
+            .setContentIntent(tap)
+            .setAutoCancel(true)
+            .build())
     }
 
     fun cancelTapToTalk(context: Context) = context.getSystemService(NotificationManager::class.java).cancel(ID_TAP_TO_TALK)

@@ -1,19 +1,21 @@
 package app.errand
 
 import android.Manifest
+import android.app.PendingIntent
 import android.content.Intent
 import android.net.Uri
 import android.provider.ContactsContract.CommonDataKinds
 import android.provider.Telephony
 import android.telephony.PhoneNumberUtils
+import android.telephony.SmsManager
 import android.telephony.TelephonyManager
 import app.errand.CommandExecutor.Outcome
 import app.errand.command.Command
 import app.errand.command.Numbers
 import java.util.Locale
 
-// Calls, texts and email. Errand only ever opens a prefilled screen (or places a call when the
-// user has allowed direct calling); it never sends anything by itself.
+// Calls, texts and email. Commander opens a prefilled screen, places a call only when the user has allowed direct
+// calling, and sends a message only when "Send messages for me" is on and the user has said yes to the read-back.
 
 internal data class Person(val name: String, val number: String?, val email: String?)
 
@@ -82,12 +84,58 @@ internal fun CommandExecutor.text(c: Command.Text): Outcome {
     val name = who ?: number
     // No message yet: ask for it, then open the prefilled message as usual.
     if (body.isNullOrBlank()) return Outcome("What's the message?", kind = Kind.ANSWER,
-        ask = CommandExecutor.Ask.Dictate { text -> openMessage(app, number, name, text) })
-    return openMessage(app, number, name, body)
+        ask = CommandExecutor.Ask.Dictate { text -> compose(app, number, name, text) })
+    return compose(app, number, name, body)
+}
+
+/** With "Send messages for me" on: read the message back, and send it on yes. Otherwise open it prefilled. */
+private fun CommandExecutor.compose(app: String, number: String, name: String, body: String): Outcome {
+    if (!prefs.autoSend) return openMessage(app, number, name, body)
+    return Outcome("I got \u201c$body\u201d. Send it to $name?", kind = Kind.ANSWER, ask = CommandExecutor.Ask.YesNo(
+        onYes = { sendMessage(app, number, name, body) },
+        onNo = { Outcome("OK, I won't send it.") },
+    ))
+}
+
+/**
+ * Sends a confirmed message. SMS goes straight out (with the SMS permission). Signal and WhatsApp offer other apps no
+ * way to send, so they're sent only as a reply to a notification from that person; failing that, the message
+ * opens ready for the user to press send.
+ */
+private fun CommandExecutor.sendMessage(app: String, number: String, name: String, body: String): Outcome = when (app) {
+    "signal" -> replyByNotification(SIGNAL, name, body)
+        ?: openMessage(app, number, name, body, "Signal only lets me send a reply to a message from $name, so it's ready for you to press send.")
+    "whatsapp" -> replyByNotification(WHATSAPP, name, body)
+        ?: openMessage(app, number, name, body, "WhatsApp only lets me send a reply to a message from $name, so it's ready for you to press send.")
+    else -> sendSms(number, name, body)
+        ?: openMessage(app, number, name, body, if (has(Manifest.permission.SEND_SMS)) null
+            else "To send texts for you, I need permission to send SMS. Your message is ready for you to press send.")
+}
+
+private const val SIGNAL = "org.thoughtcrime.securesms"
+private const val WHATSAPP = "com.whatsapp"
+
+/** Sends an SMS from the default SIM. A failure later is reported by [SmsSentReceiver]. Null if it can't be sent. */
+private fun CommandExecutor.sendSms(number: String, name: String, body: String): Outcome? {
+    if (!has(Manifest.permission.SEND_SMS)) return null
+    return try {
+        val sms = context.getSystemService(SmsManager::class.java) ?: return null
+        val parts = sms.divideMessage(body)
+        val sent = PendingIntent.getBroadcast(context, number.hashCode(),
+            Intent(context, SmsSentReceiver::class.java).putExtra(SmsSentReceiver.EXTRA_NAME, name)
+                .putExtra(SmsSentReceiver.EXTRA_NUMBER, number).putExtra(SmsSentReceiver.EXTRA_BODY, body),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        sms.sendMultipartTextMessage(number, null, parts, ArrayList(parts.map { sent }), null)
+        android.util.Log.i("Errand", "sms sent (${parts.size} part(s))")
+        Outcome("Sent to $name.")
+    } catch (e: Exception) {
+        android.util.Log.w("Errand", "sms failed: $e")
+        null
+    }
 }
 
 /** Opens [app]'s compose screen for [number] with [body] filled in; the user presses send. */
-private fun CommandExecutor.openMessage(app: String, number: String, name: String, body: String): Outcome {
+private fun CommandExecutor.openMessage(app: String, number: String, name: String, body: String, note: String? = null): Outcome {
     val intent = when (app) {
         "whatsapp" -> {
             val country = (context.getSystemService(TelephonyManager::class.java)?.networkCountryIso?.ifEmpty { null } ?: Locale.getDefault().country).uppercase()
@@ -100,6 +148,7 @@ private fun CommandExecutor.openMessage(app: String, number: String, name: Strin
         }
     }
     start(intent)
+    if (note != null) return Outcome(note, closeNow = true)
     return Outcome("Your message to $name is ready. Tap send when it looks right.", speak = false, closeNow = true)
 }
 

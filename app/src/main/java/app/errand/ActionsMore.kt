@@ -163,6 +163,18 @@ private fun CommandExecutor.replyFlow(target: Item): CommandExecutor.Ask = Comma
     onNo = { Outcome("OK.") },
 )
 
+/**
+ * Sends [text] by replying to [pkg]'s notification from [name] (a one-to-one conversation, not a group), or null if
+ * there's no such notification with a reply button. Used to send Signal and WhatsApp messages.
+ */
+internal fun CommandExecutor.replyByNotification(pkg: String, name: String, text: String): Outcome? {
+    val listener = MediaListener.instance ?: return null
+    val items = runCatching { listener.activeNotifications.orEmpty().toList() }.getOrDefault(emptyList())
+        .filter { it.packageName == pkg }.flatMap { itemsOf(it) }.filter { it.reply != null && it.replyTo != null }
+    val target = items.maxByOrNull { Fuzzy.score(name, it.replyTo!!) }?.takeIf { Fuzzy.score(name, it.replyTo!!) >= 0.85 } ?: return null
+    return sendReply(target, text).takeIf { it.kind != Kind.FAILED }?.let { Outcome("Sent to $name.") }
+}
+
 /** Reply through the messaging app's own notification reply button, as Android Auto and watches do. */
 private fun CommandExecutor.sendReply(target: Item, text: String): Outcome {
     val action = target.reply ?: return Outcome("I can't reply to that message.", kind = Kind.FAILED)

@@ -46,6 +46,7 @@
             app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat app:key="fallback_search" app:title="Search the web for anything else" app:summary="When Commander doesn't recognise a request, search for it" app:defaultValue="true" app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat app:key="call_direct" app:title="Place calls directly" app:summary="Off: open the dialer with the number filled in, and you press call" app:defaultValue="false" app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat app:key="auto_send" app:title="Send messages for me" app:summary="Commander reads your message back and sends it when you say yes. Texts (SMS) are sent directly. Signal and WhatsApp can only be sent as a reply to a notification from that person; otherwise they open ready for you to press send. Off: messages always open for you to send." app:defaultValue="false" app:iconSpaceReserved="false" />
         <Preference app:key="setup_write_settings" app:title="Brightness and rotation" app:iconSpaceReserved="false" />
         <Preference app:key="setup_dnd" app:title="Silent mode and Do Not Disturb" app:iconSpaceReserved="false" />
         <Preference app:key="setup_notifications" app:title="Read notifications aloud" app:iconSpaceReserved="false" />
