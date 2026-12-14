@@ -27,7 +27,16 @@ class AppResolver(private val context: Context) {
     fun cameraApps() = handlers(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
     fun calendarApps() = handlers(Intent(Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI))
     fun emailApps() = handlers(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")))
-    fun notesApps() = handlers(Intent(Intent.ACTION_SEND).setType("text/plain"))
+    /** Every app that accepts shared text: almost all of them, so only for "Other app…". */
+    fun shareTargets() = handlers(Intent(Intent.ACTION_SEND).setType("text/plain"))
+    /**
+     * Notes apps. Android has no common notes intent that apps reliably support, so this keeps share targets that
+     * handle Android 14's "create note" action, or whose name or package looks like a notes, list or journal app.
+     */
+    fun notesApps(): List<App> {
+        val createNote = handlers(Intent(ACTION_CREATE_NOTE)).map { it.pkg }.toSet()
+        return shareTargets().filter { it.pkg in createNote || NOTES_LIKE.containsMatchIn(it.label) || NOTES_LIKE.containsMatchIn(it.pkg) }
+    }
     fun galleryApps() = handlers(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_GALLERY)) +
         listOf(GOOGLE_PHOTOS).filter { p -> isInstalled(p) && handlers(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_GALLERY)).none { it.pkg == p } }
             .mapNotNull { p -> label(p)?.let { App(p, it) } }
@@ -64,6 +73,12 @@ class AppResolver(private val context: Context) {
         val NOT_BROWSERS = setOf("com.google.android.youtube", "com.google.android.apps.maps", "com.google.android.apps.youtube.music")
         const val WAZE = "com.waze"
         const val FUTO_VOICE = "org.futo.voiceinput"
+        private const val ACTION_CREATE_NOTE = "android.intent.action.CREATE_NOTE"
+        private val NOTES_LIKE = Regex(
+            "note|keep(?!ass)|memo|journal|diary|to-?do|tasks?\\b|obsidian|joplin|markor|notion|logseq|orgzly|evernote|" +
+                "jotter|quillpad|carnet|squid|nextcloud\\.notes|simplenote|ticktick|wunderlist|any\\.do",
+            RegexOption.IGNORE_CASE,
+        )
 
         val KNOWN_MUSIC = mapOf(
             "spotify" to "com.spotify.music",

@@ -1,0 +1,2 @@
+- Settings: the first entries are no longer hidden under the title bar.
+- Notes app setting lists only notes-type apps, with "Other app…" for anything else.
