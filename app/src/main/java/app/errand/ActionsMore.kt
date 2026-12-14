@@ -150,10 +150,10 @@ internal fun CommandExecutor.announceMessage(key: String, since: Long): Outcome 
     ))
 }
 
-/** "Do you wish to reply?" → yes → bing → the message → "I got '…'. Would you like me to send it?" → yes → sent. */
+/** "Do you wish to reply?" → yes → "What's the message?" → the message → "I got '…'. Would you like me to send it?" → yes → sent. */
 private fun CommandExecutor.replyFlow(target: Item): CommandExecutor.Ask = CommandExecutor.Ask.YesNo(
     onYes = {
-        Outcome("", speak = false, ask = CommandExecutor.Ask.Dictate { text ->
+        Outcome("What's the message?", kind = Kind.ANSWER, ask = CommandExecutor.Ask.Dictate { text ->
             Outcome("I got \u201c$text\u201d. Would you like me to send it?", kind = Kind.ANSWER, ask = CommandExecutor.Ask.YesNo(
                 onYes = { sendReply(target, text) },
                 onNo = { Outcome("OK, I won't send it.") },

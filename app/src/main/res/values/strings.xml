@@ -4,6 +4,8 @@
     <string name="launcher_name">Commander</string>
     <string name="settings">Settings</string>
     <string name="talk">Talk</string>
+    <string name="full_screen">Full screen</string>
+    <string name="exit_full_screen">Exit full screen</string>
     <string name="type_hint">Or type a command</string>
     <string name="key_service_name">Commander button trigger</string>
     <string name="accessibility_description">Opens Commander when you hold a volume key (or press both). It only watches the volume keys and reads nothing on screen. Pick the gesture in Commander\'s settings.</string>

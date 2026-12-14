@@ -31,6 +31,14 @@
                 android:textSize="14sp" />
 
             <ImageButton
+                android:id="@+id/expand"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/full_screen"
+                android:src="@drawable/ic_fullscreen" />
+
+            <ImageButton
                 android:id="@+id/settings"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
@@ -39,21 +47,34 @@
                 android:src="@drawable/ic_settings" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/transcript"
+        <!-- What you said and Commander's replies. Full screen: fills the card and scrolls. -->
+        <ScrollView
+            android:id="@+id/texts"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:textColor="@color/text"
-            android:textSize="22sp" />
+            android:layout_height="wrap_content">
 
-        <TextView
-            android:id="@+id/response"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:textColor="@color/accent"
-            android:textSize="16sp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/transcript"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textColor="@color/text"
+                    android:textSize="22sp" />
+
+                <TextView
+                    android:id="@+id/response"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:textColor="@color/accent"
+                    android:textSize="16sp" />
+            </LinearLayout>
+        </ScrollView>
 
         <LinearLayout
             android:layout_width="match_parent"

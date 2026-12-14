@@ -38,6 +38,10 @@ class Prefs(context: Context) {
     val fallbackSearch get() = sp.getBoolean(FALLBACK_SEARCH, true) && !privacy.offline
     val callDirect get() = sp.getBoolean(CALL_DIRECT, false)
     val autoSend get() = sp.getBoolean(AUTO_SEND, false)
+    /** The assistant card fills the screen with large text. */
+    var cardFull
+        get() = sp.getBoolean(CARD_FULL, false)
+        set(v) = sp.edit { putBoolean(CARD_FULL, v) }
     /** Silence (ms) that ends what you're saying, or null for the recognizer's own default. */
     val endPauseMs: Int? get() = when (sp.getString(END_PAUSE, "normal")) {
         "short" -> 600
@@ -89,6 +93,7 @@ class Prefs(context: Context) {
         const val PRIVACY = "privacy"
         const val CALL_DIRECT = "call_direct"
         const val AUTO_SEND = "auto_send"
+        const val CARD_FULL = "card_full"
         const val END_PAUSE = "end_pause"
         const val BROWSER_APP = "browser_app"
         const val SEARCH_ENGINE = "search_engine"

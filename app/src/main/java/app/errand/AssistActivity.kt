@@ -98,6 +98,8 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         }
         root.setOnClickListener { finish() }
         findViewById<View>(R.id.card).setOnClickListener { }
+        applyCardSize(prefs.cardFull)
+        findViewById<View>(R.id.expand).setOnClickListener { prefs.cardFull = !prefs.cardFull; applyCardSize(prefs.cardFull) }
         findViewById<View>(R.id.settings).setOnClickListener {
             startActivity(Intent(this, MainActivity::class.java)); finish()
         }
@@ -157,6 +159,31 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         }
     }
 
+    /** Compact card at the bottom, or [full] screen with large text so dictation is easy to read. */
+    private fun scrollToEnd() { findViewById<android.widget.ScrollView>(R.id.texts).let { v -> v.post { v.fullScroll(View.FOCUS_DOWN) } } }
+
+    private fun applyCardSize(full: Boolean) {
+        val d = resources.displayMetrics.density
+        val card = findViewById<android.widget.LinearLayout>(R.id.card)
+        (card.layoutParams as android.widget.FrameLayout.LayoutParams).apply {
+            height = if (full) android.view.ViewGroup.LayoutParams.MATCH_PARENT else android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            setMargins(((if (full) 4 else 12) * d).toInt(), ((if (full) 4 else 12) * d).toInt(), ((if (full) 4 else 12) * d).toInt(), ((if (full) 4 else 12) * d).toInt())
+            card.layoutParams = this
+        }
+        (findViewById<View>(R.id.texts).layoutParams as android.widget.LinearLayout.LayoutParams).apply {
+            height = if (full) 0 else android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            weight = if (full) 1f else 0f
+            findViewById<View>(R.id.texts).layoutParams = this
+        }
+        transcript.textSize = if (full) 40f else 22f
+        response.textSize = if (full) 30f else 16f
+        status.textSize = if (full) 20f else 14f
+        findViewById<android.widget.ImageButton>(R.id.expand).apply {
+            setImageResource(if (full) R.drawable.ic_fullscreen_exit else R.drawable.ic_fullscreen)
+            contentDescription = getString(if (full) R.string.exit_full_screen else R.string.full_screen)
+        }
+    }
+
     /** [fresh] false: listening for the answer to Commander's own question, so keep the conversation. */
     private fun listen(fresh: Boolean = true) {
         Speaker.stop()
@@ -191,7 +218,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
 
     // ---- Listener.Callbacks ----
     override fun onReady() = showStatus("Listening…")
-    override fun onPartial(text: String) { transcript.text = text }
+    override fun onPartial(text: String) { transcript.text = text; scrollToEnd() }
     override fun onResults(alternatives: List<String>) {
         stopListening(null)
         handle(alternatives)
@@ -300,6 +327,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
      */
     private fun show(message: String, speak: Boolean = true, kind: Kind? = Kind.DONE) {
         response.text = (replies + message).filter { it.isNotEmpty() }.joinToString("\n")
+        scrollToEnd()
         showStatus("")
         if (message.isEmpty()) return
         when (prefs.replyStyle) {

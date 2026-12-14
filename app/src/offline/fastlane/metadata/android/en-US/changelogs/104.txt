@@ -7,3 +7,5 @@
 - Commander no longer crashes when no app can open a request.
 - Separate settings for Text messages (SMS) and Messenger: "text Bob" uses your SMS app, "message Bob" your messenger (Signal, WhatsApp, Telegram, Facebook Messenger, Instagram, Kik and more).
 - No double tone before dictating a message: Commander leaves the cue to Android's recogniser.
+- Replying to a message read aloud now asks "What's the message?" before listening.
+- Full-screen card with large text (button on the card, or in settings), so you can read what you're dictating.
