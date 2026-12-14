@@ -16,6 +16,21 @@ import java.net.URL
  */
 object YouTubeMusicLookup {
     const val PACKAGE = "com.google.android.apps.youtube.music"
+    const val NEWPIPE = "org.schabi.newpipe"
+
+    /**
+     * The same link for NewPipe, which has no account: "Liked music" (LM) can't play there, and a bare playlist
+     * opens as a playlist page rather than playing.
+     */
+    fun forNewPipe(url: String): String? {
+        val u = android.net.Uri.parse(url)
+        val v = u.getQueryParameter("v"); val list = u.getQueryParameter("list")?.takeIf { it != "LM" }
+        return when {
+            v != null -> "https://www.youtube.com/watch?v=$v" + (list?.let { "&list=$it" } ?: "")
+            list != null -> "https://www.youtube.com/playlist?list=$list"
+            else -> null
+        }
+    }
 
     // Search filters (as used by the YouTube Music web client).
     private const val SONGS = "EgWKAQIIAWoMEA4QChADEAQQCRAF"

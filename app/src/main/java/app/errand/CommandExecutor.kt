@@ -256,11 +256,12 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
         val extras = Bundle(i.extras ?: Bundle()).apply { remove(SearchManager.QUERY) }
         val direct: ((Boolean) -> Unit) -> Unit = { cb -> BrowserPlayer.play(context, pkg, c.query, extras, cb) }
 
-        if (pkg == YouTubeMusicLookup.PACKAGE && prefs.ytmLookup) {
-            // YouTube Music autoplays watch links, but not search requests from other apps.
+        if ((pkg == YouTubeMusicLookup.PACKAGE || pkg == YouTubeMusicLookup.NEWPIPE) && prefs.ytmLookup) {
+            // YouTube Music autoplays watch links, but not search requests from other apps. NewPipe (no Google account
+            // needed) opens the same links; set its "Preferred open action" to Background player to play hands-free.
             return Outcome("Finding $what…", speak = false, deferred = { done ->
                 Thread {
-                    val url = YouTubeMusicLookup.watchUrl(c)
+                    val url = YouTubeMusicLookup.watchUrl(c)?.let { if (pkg == YouTubeMusicLookup.NEWPIPE) YouTubeMusicLookup.forNewPipe(it) else it }
                     main.post {
                         if (url != null && runCatching {
                                 start(Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(pkg))

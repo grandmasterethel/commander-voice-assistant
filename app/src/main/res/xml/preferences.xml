@@ -28,6 +28,11 @@
             app:entries="@array/search_engine_names" app:entryValues="@array/search_engine_values"
             app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
         <ListPreference app:key="calendar_app" app:title="Calendar" app:defaultValue="" app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat app:key="add_events_directly" app:title="Add events by voice"
+            app:summary="Commander reads the event back and adds it when you say yes, without opening the calendar app. Good for a speaker or smart display."
+            app:defaultValue="false" app:iconSpaceReserved="false" />
+        <ListPreference app:key="event_calendar" app:title="Calendar for new events" app:dependency="add_events_directly"
+            app:defaultValue="" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
         <ListPreference app:key="notes_app" app:title="Notes and lists" app:defaultValue="" app:iconSpaceReserved="false" />
         <ListPreference app:key="email_app" app:title="Email" app:defaultValue="" app:iconSpaceReserved="false" />
         <ListPreference app:key="sms_app" app:title="Text messages (SMS)" app:defaultValue="" app:iconSpaceReserved="false" />

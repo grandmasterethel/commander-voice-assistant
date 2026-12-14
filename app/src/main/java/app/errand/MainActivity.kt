@@ -54,6 +54,22 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
     }
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { refresh() }
+    private val calendarWrite = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
+        if (r.values.all { it }) fillEventCalendars()
+        else findPreference<SwitchPreferenceCompat>(Prefs.ADD_EVENTS_DIRECTLY)?.isChecked = false
+    }
+
+    /** Calendars that accept new events, for "Calendar for new events". */
+    private fun fillEventCalendars() {
+        val p = findPreference<ListPreference>(Prefs.EVENT_CALENDAR) ?: return
+        val cals = if (Compat.granted(requireContext(), Manifest.permission.READ_CALENDAR)) writableCalendars(requireContext()) else emptyList()
+        if (cals.isEmpty()) {
+            p.entries = arrayOf("First available calendar"); p.entryValues = arrayOf("")
+        } else {
+            p.entries = cals.map { it.name }.toTypedArray(); p.entryValues = cals.map { it.id.toString() }.toTypedArray()
+            if (p.value.isNullOrEmpty() || p.value !in p.entryValues) p.value = cals.first().id.toString()
+        }
+    }
     private val smsPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (!ok) Toast.makeText(requireContext(), "Without SMS permission, texts open for you to send. Signal and WhatsApp replies still work.", Toast.LENGTH_LONG).show()
     }
@@ -106,6 +122,11 @@ class SettingsFragment : PreferenceFragmentCompat() {
         click("place_home") { choosePlace("home") }
         click("place_work") { choosePlace("work") }
         click("place_reminders") { showPlaceReminders() }
+        fillEventCalendars()
+        findPreference<SwitchPreferenceCompat>(Prefs.ADD_EVENTS_DIRECTLY)?.setOnPreferenceChangeListener { _, value ->
+            if (value == true) calendarWrite.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR))
+            true
+        }
         findPreference<EditTextPreference>(Prefs.ROUTINES)?.apply {
             setOnBindEditTextListener { it.isSingleLine = false; it.minLines = 3 }
             summaryProvider = Preference.SummaryProvider<EditTextPreference> { p ->

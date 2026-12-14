@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.SearchManager
 import android.content.Intent
 import android.location.LocationManager
+import androidx.preference.PreferenceManager
 import android.net.Uri
 import android.os.BatteryManager
 import app.errand.CommandExecutor.Outcome
@@ -125,14 +126,18 @@ private fun wmo(code: Int) = when (code) {
 
 private data class Place(val lat: Double, val lon: Double, val name: String?)
 
+/** Where the phone is, or else the saved home location (devices with no location source, such as a smart display). */
 private fun CommandExecutor.here(): Place? {
-    if (!has(Manifest.permission.ACCESS_COARSE_LOCATION)) return null
-    val lm = context.getSystemService(LocationManager::class.java)
-    val loc = try {
+    val loc = if (!has(Manifest.permission.ACCESS_COARSE_LOCATION)) null else try {
+        val lm = context.getSystemService(LocationManager::class.java)
         lm.getProviders(true).mapNotNull { lm.getLastKnownLocation(it) }.maxByOrNull { it.time }
-    } catch (_: SecurityException) { null } ?: return null
-    return Place(loc.latitude, loc.longitude, null)
+    } catch (_: SecurityException) { null }
+    if (loc != null) return Place(loc.latitude, loc.longitude, null)
+    return Places.saved(context, "home", allowLookup = prefs.onlineLookups)?.let { Place(it.lat, it.lon, null) }
 }
+
+private fun CommandExecutor.hasSavedHome() =
+    PreferenceManager.getDefaultSharedPreferences(context).let { it.getString(Prefs.HOME_ADDRESS, "")!!.isNotBlank() || it.contains("place_home") }
 
 private fun geocode(name: String): Place? {
     val body = Net.get("https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=${Uri.encode(name)}") ?: return null
@@ -145,7 +150,7 @@ internal fun CommandExecutor.weather(c: Command.Weather): Outcome {
     val fallback = { webSearch(listOfNotNull("weather", c.place, day.takeIf { c.dayOffset > 0 }).joinToString(" ")) }
     if (prefs.privacy.offline) return Outcome("Weather needs the internet, and Commander is in offline mode.", kind = Kind.FAILED)
     if (!prefs.onlineLookups) return fallback()
-    if (c.place == null && !has(Manifest.permission.ACCESS_COARSE_LOCATION))
+    if (c.place == null && !has(Manifest.permission.ACCESS_COARSE_LOCATION) && !hasSavedHome())
         return Outcome("To tell you the local weather I need your approximate location.", permissions = listOf(Manifest.permission.ACCESS_COARSE_LOCATION))
     return background {
         val place = (if (c.place != null) geocode(c.place) else here()) ?: return@background fallback()

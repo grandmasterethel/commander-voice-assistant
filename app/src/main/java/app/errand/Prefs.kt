@@ -62,6 +62,9 @@ class Prefs(context: Context) {
     val videoApp get() = sp.getString(VIDEO_APP, "")!!
     val cameraApp get() = sp.getString(CAMERA_APP, "")!!
     val calendarApp get() = sp.getString(CALENDAR_APP, "")!!
+    /** Add events by voice (read back, then saved on "yes") instead of opening the calendar app. */
+    val addEventsDirectly get() = sp.getBoolean(ADD_EVENTS_DIRECTLY, false)
+    val eventCalendar get() = sp.getString(EVENT_CALENDAR, "")!!
     val emailApp get() = sp.getString(EMAIL_APP, "")!!
     val notesApp get() = sp.getString(NOTES_APP, "")!!
     /** Package of the app for texts; empty means the phone's default SMS app. */
@@ -110,6 +113,8 @@ class Prefs(context: Context) {
         const val VIDEO_APP = "video_app"
         const val CAMERA_APP = "camera_app"
         const val CALENDAR_APP = "calendar_app"
+        const val ADD_EVENTS_DIRECTLY = "add_events_directly"
+        const val EVENT_CALENDAR = "event_calendar"
         const val EMAIL_APP = "email_app"
         const val NOTES_APP = "notes_app"
         private const val MESSAGING_APP = "messaging_app"

@@ -30,7 +30,67 @@ internal fun dayText(d: LocalDate, today: LocalDate = LocalDate.now()): String =
     else -> "on " + d.format(DateTimeFormatter.ofPattern("MMMM d", Locale.getDefault()))
 }
 
+/** A calendar Commander may add events to: id and name ("Personal (nextcloud)"). */
+internal data class WritableCalendar(val id: Long, val name: String, val local: Boolean)
+
+/** Calendars that accept new events, synced ones first. Needs READ_CALENDAR. */
+internal fun writableCalendars(context: android.content.Context): List<WritableCalendar> = runCatching {
+    val cols = arrayOf(CalendarContract.Calendars._ID, CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,
+        CalendarContract.Calendars.ACCOUNT_NAME, CalendarContract.Calendars.ACCOUNT_TYPE)
+    context.contentResolver.query(CalendarContract.Calendars.CONTENT_URI, cols,
+        "${CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL} >= ${CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR} AND ${CalendarContract.Calendars.VISIBLE} = 1",
+        null, null)?.use { cur ->
+        buildList {
+            while (cur.moveToNext()) {
+                val local = cur.getString(3) == CalendarContract.ACCOUNT_TYPE_LOCAL
+                add(WritableCalendar(cur.getLong(0), "${cur.getString(1)} (${cur.getString(2)})", local))
+            }
+        }
+    }.orEmpty().sortedBy { it.local }
+}.getOrDefault(emptyList())
+
+/** Adds the event straight to the chosen calendar after a spoken yes, for hands-free devices. */
+private fun CommandExecutor.addEventDirectly(c: Command.CreateEvent): Outcome {
+    if (!has(Manifest.permission.WRITE_CALENDAR) || !has(Manifest.permission.READ_CALENDAR))
+        return Outcome("To add events I need calendar access.",
+            permissions = listOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR))
+    val start = c.start ?: return Outcome("When is it? Try “add dentist tomorrow at 3 pm”.", kind = Kind.FAILED)
+    val title = c.title?.takeIf { it.isNotBlank() }
+        ?: return Outcome("What's the event?", kind = Kind.ANSWER,
+            ask = CommandExecutor.Ask.Dictate { t -> addEventDirectly(c.copy(title = t.replaceFirstChar { it.uppercase() })) })
+    val cals = writableCalendars(context)
+    val cal = cals.firstOrNull { it.id.toString() == prefs.eventCalendar } ?: cals.firstOrNull()
+        ?: return Outcome("There's no calendar to add it to. Set up DAVx5 or another calendar first.", kind = Kind.FAILED)
+    val day = dayText(start.toLocalDate())
+    val whenText = if (c.hasTime) "$day at ${timeText(start)}" else day
+    return Outcome("Add “$title” $whenText?", kind = Kind.ANSWER, ask = CommandExecutor.Ask.YesNo(
+        onYes = {
+            val v = android.content.ContentValues().apply {
+                put(CalendarContract.Events.CALENDAR_ID, cal.id)
+                put(CalendarContract.Events.TITLE, title)
+                if (c.hasTime) {
+                    put(CalendarContract.Events.DTSTART, start.millis())
+                    put(CalendarContract.Events.DTEND, start.plusHours(1).millis())
+                    put(CalendarContract.Events.EVENT_TIMEZONE, ZoneId.systemDefault().id)
+                } else {
+                    // All-day events are stored at UTC midnight.
+                    val utc = start.toLocalDate().atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+                    put(CalendarContract.Events.DTSTART, utc)
+                    put(CalendarContract.Events.DTEND, utc + 86_400_000L)
+                    put(CalendarContract.Events.ALL_DAY, 1)
+                    put(CalendarContract.Events.EVENT_TIMEZONE, "UTC")
+                }
+            }
+            if (runCatching { context.contentResolver.insert(CalendarContract.Events.CONTENT_URI, v) }.getOrNull() != null)
+                Outcome("Added “$title” $whenText.")
+            else Outcome("Sorry, I couldn't add it to the calendar.", kind = Kind.FAILED)
+        },
+        onNo = { Outcome("OK, I didn't add it.") },
+    ))
+}
+
 internal fun CommandExecutor.createEvent(c: Command.CreateEvent): Outcome {
+    if (prefs.addEventsDirectly) return addEventDirectly(c)
     val i = Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
     c.title?.let { i.putExtra(CalendarContract.Events.TITLE, it) }
     c.start?.let { s ->

@@ -78,7 +78,7 @@ class WakeWordService : Service(), WakeBus.Client {
         val newPhrase = prefs.wakePhrase
         val newMic = prefs.micGain to prefs.micSource
         if (newPhrase != phrase || newMic != mic) { phrase = newPhrase; mic = newMic; stopSpotting() }
-        VoskModel.load(this, { startSpotting() }, { stopSelf() })
+        loadModel()
         return START_STICKY
     }
 
@@ -92,6 +92,18 @@ class WakeWordService : Service(), WakeBus.Client {
             .addAction(Notification.Action.Builder(null, "Turn off", stop).build())
             .setOngoing(true)
             .build()
+    }
+
+    private var loadAttempts = 0
+
+    /** Shared storage can be slow to come up after boot: retry the model for a few minutes before giving up. */
+    private fun loadModel() {
+        VoskModel.load(this, { loadAttempts = 0; startSpotting() }, { msg ->
+            if (++loadAttempts <= 10) {
+                android.util.Log.w("WakeWord", "model not ready ($msg); retrying")
+                handler.postDelayed({ if (running) loadModel() }, 20_000)
+            } else stopSelf()
+        })
     }
 
     private fun shouldListen() = !WakeBus.paused && (screenOn || prefs.wakeScreenOff)

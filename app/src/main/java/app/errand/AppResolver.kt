@@ -19,7 +19,10 @@ class AppResolver(private val context: Context) {
             .distinctBy { it.pkg }
             .sortedBy { it.label.lowercase() }
 
-    fun musicApps() = handlers(Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH))
+    /** Apps that take voice music requests, plus NewPipe, which plays the YouTube Music lookup's links. */
+    fun musicApps() = (handlers(Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)) +
+        listOfNotNull(if (isInstalled(YouTubeMusicLookup.NEWPIPE)) App(YouTubeMusicLookup.NEWPIPE, "NewPipe") else null))
+        .distinctBy { it.pkg }.sortedBy { it.label.lowercase() }
     fun mapsApps() = handlers(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=coffee")))
     fun clockApps() = handlers(Intent(AlarmClock.ACTION_SET_TIMER))
     fun browserApps() = handlers(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")).addCategory(Intent.CATEGORY_BROWSABLE))
@@ -61,6 +64,9 @@ class AppResolver(private val context: Context) {
     fun musicPackageFor(spoken: String): String? {
         val s = spoken.lowercase()
         KNOWN_MUSIC[s]?.let { if (isInstalled(it)) return it }
+        // No YouTube Music app (e.g. no Google services): NewPipe plays the same songs.
+        if ((s == "newpipe" || s == "new pipe" || KNOWN_MUSIC[s] == YouTubeMusicLookup.PACKAGE) && isInstalled(YouTubeMusicLookup.NEWPIPE))
+            return YouTubeMusicLookup.NEWPIPE
         return musicApps().firstOrNull { it.label.lowercase() == s }?.pkg
             ?: musicApps().firstOrNull { it.label.lowercase().contains(s) }?.pkg
     }
@@ -83,6 +89,8 @@ class AppResolver(private val context: Context) {
 
         val KNOWN_MUSIC = mapOf(
             "spotify" to "com.spotify.music",
+            "newpipe" to "org.schabi.newpipe",
+            "new pipe" to "org.schabi.newpipe",
             "youtube music" to "com.google.android.apps.youtube.music",
             "yt music" to "com.google.android.apps.youtube.music",
             "youtube" to "com.google.android.youtube",
