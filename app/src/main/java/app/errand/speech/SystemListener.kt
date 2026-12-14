@@ -69,7 +69,7 @@ class SystemListener(
         fun factories(context: Context, privacy: app.errand.Privacy = app.errand.Privacy.STANDARD): List<() -> SpeechRecognizer> {
             val list = mutableListOf<() -> SpeechRecognizer>()
             val onDeviceAllowed = !privacy.noGoogle || !app.errand.Privacy.onDeviceRecognizerIsGoogle(context)
-            if (onDeviceAllowed && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
+            if (onDeviceAllowed && android.os.Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
                 list += { SpeechRecognizer.createOnDeviceSpeechRecognizer(context) }
             }
             val skip = setOf(context.packageName, AppResolver.FUTO_VOICE)

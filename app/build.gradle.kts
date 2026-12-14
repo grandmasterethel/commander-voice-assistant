@@ -10,18 +10,30 @@ val keystoreProps = Properties().apply {
     rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
+// Each processor type's APK gets its own version code, versionCode × 10 + this, as F-Droid requires.
+val abiCodes = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2)
+
 android {
     namespace = "app.errand"
     compileSdk = 37
 
     defaultConfig {
         applicationId = "io.github.grandmasterethel.commander"
-        minSdk = 31
+        minSdk = 30
         targetSdk = 37
-        versionCode = 104
-        versionName = "1.0.4"
-        // Modern phones are arm64; keeps the APK small.
-        ndk { abiFilters += "arm64-v8a" }
+        versionCode = 105
+        versionName = "1.0.5"
+    }
+
+    // One APK per processor type, so phones (arm64) don't carry the 32-bit libraries that older devices
+    // such as the Echo Show 5 on LineageOS need. -Pabi=armeabi-v7a builds just one (F-Droid builds each separately).
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include(*(providers.gradleProperty("abi").orNull?.let { arrayOf(it) } ?: abiCodes.keys.toTypedArray()))
+            isUniversalApk = false
+        }
     }
 
     // "full" is the normal app. "offline" has no INTERNET permission at all, so Android itself guarantees
@@ -79,4 +91,13 @@ dependencies {
     }
     implementation("net.java.dev.jna:jna:5.18.1@aar")
     testImplementation("junit:junit:4.13.2")
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { out ->
+            val abi = out.filters.find { it.filterType == com.android.build.api.variant.FilterConfiguration.FilterType.ABI }?.identifier
+            abiCodes[abi]?.let { code -> out.versionCode.set((out.versionCode.orNull ?: 0) * 10 + code) }
+        }
+    }
 }

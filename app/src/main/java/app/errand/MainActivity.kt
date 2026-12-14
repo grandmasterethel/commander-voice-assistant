@@ -93,9 +93,12 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
         click("setup_dnd") { startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
         click("setup_notifications") { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
-        click("setup_bluetooth") { btPermission.launch(Manifest.permission.BLUETOOTH_CONNECT) }
+        click("setup_bluetooth") {
+            if (Compat.granted(requireContext(), Manifest.permission.BLUETOOTH_CONNECT)) refresh()
+            else btPermission.launch(Manifest.permission.BLUETOOTH_CONNECT)
+        }
         click("announce_devices") {
-            if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+            if (!Compat.granted(requireContext(), Manifest.permission.BLUETOOTH_CONNECT)) {
                 chooseDevicesAfterPermission = true
                 btPermission.launch(Manifest.permission.BLUETOOTH_CONNECT)
             } else chooseAnnounceDevices()
@@ -125,7 +128,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
 
         findPreference<SwitchPreferenceCompat>(Prefs.WAKE_ENABLED)?.setOnPreferenceChangeListener { p, value ->
-            val turnOn = { wakePermissions.launch(arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)) }
+            val turnOn = { wakePermissions.launch(Compat.existing(arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS))) }
             when {
                 value != true -> { WakeWordService.stop(requireContext()); true }
                 requireContext().getSystemService(android.os.BatteryManager::class.java).isCharging -> { turnOn(); true }
@@ -260,7 +263,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
             if (MediaListener.enabled(ctx)) "✓ Commander can read out your messages and notifications when you ask"
             else "Tap and allow Commander, so you can say “read my messages”"
         findPreference<Preference>("setup_bluetooth")?.summary =
-            if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED)
+            if (Compat.granted(ctx, Manifest.permission.BLUETOOTH_CONNECT))
                 "✓ The car's voice button can start Commander"
             else "Tap to allow Nearby devices, so the voice button on your steering wheel can start Commander"
         findPreference<Preference>("place_reminders")?.summary = PlaceWatch.all(ctx).size.let { n ->

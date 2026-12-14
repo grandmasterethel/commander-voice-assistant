@@ -157,8 +157,7 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
         return context.packageManager.queryIntentActivities(i, 0).any { it.activityInfo.packageName !in APP_STORES }
     }
 
-    internal fun has(permission: String) =
-        androidx.core.content.ContextCompat.checkSelfPermission(context, permission) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    internal fun has(permission: String) = Compat.granted(context, permission)
 
     /** Clock intent, sent to the chosen clock app when it can handle it. */
     private fun clock(action: String): Intent {

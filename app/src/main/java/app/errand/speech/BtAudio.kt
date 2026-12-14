@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -54,9 +55,10 @@ object BtAudio {
     }
 
     private fun canConnect(context: Context) =
-        context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+        app.errand.Compat.granted(context, Manifest.permission.BLUETOOTH_CONNECT)
 
-    private fun device(am: AudioManager): AudioDeviceInfo? = am.availableCommunicationDevices.firstOrNull {
+    // Routing to a headset needs Android 12's communication-device API; on Android 11 the device's own microphone is used.
+    private fun device(am: AudioManager): AudioDeviceInfo? = if (Build.VERSION.SDK_INT < 31) null else am.availableCommunicationDevices.firstOrNull {
         it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || it.type == AudioDeviceInfo.TYPE_BLE_HEADSET
     }
 
@@ -67,9 +69,11 @@ object BtAudio {
      * Route the microphone and replies to Bluetooth, then call [ready] (true if it worked). Gives up after a few
      * seconds and carries on with the phone's own microphone.
      */
+    @android.annotation.SuppressLint("MissingPermission") // checked by canConnect(); failures are caught
     fun start(context: Context, ready: (Boolean) -> Unit) {
         val am = audio(context)
         if (active) { ready(true); return }
+        if (Build.VERSION.SDK_INT < 31) { ready(false); return }
         val target = device(am) ?: run { ready(false); return }
         init(context)
 
@@ -112,8 +116,10 @@ object BtAudio {
         check()
     }
 
+    @android.annotation.SuppressLint("MissingPermission") // only stops what start() began, and failures are caught
     fun release(context: Context) {
         waiting?.let(main::removeCallbacks); waiting = null
+        if (Build.VERSION.SDK_INT < 31) { active = false; return }
         val am = audio(context)
         listener?.let { runCatching { am.removeOnCommunicationDeviceChangedListener(it) } }; listener = null
         vrDevice?.let { d -> runCatching { headset?.stopVoiceRecognition(d) } }; vrDevice = null

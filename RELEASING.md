@@ -16,10 +16,10 @@ Without it, `./gradlew assembleFullRelease assembleOfflineRelease` produces unsi
 ## Making a release
 
 1. Bump `versionCode` and `versionName` in `app/build.gradle.kts`.
-2. Add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, and copy it to `app/src/offline/fastlane/metadata/android/en-US/changelogs/`.
+2. Add the changelog as `fastlane/metadata/android/en-US/changelogs/<versionCode>1.txt` and `…<versionCode>2.txt` (each processor type's APK has version code × 10 + 1 for armeabi-v7a, + 2 for arm64-v8a), and copy both to `app/src/offline/fastlane/metadata/android/en-US/changelogs/`. Add matching entries to the recipes in `fdroid/`.
 3. Run `./gradlew testFullDebugUnitTest assembleFullRelease assembleOfflineRelease`.
 4. Commit, tag `v<versionName>`, and push the commit and the tag.
-5. Create a GitHub release for the tag with the two APKs renamed `commander-<versionName>.apk` and `commander-offline-<versionName>.apk`. Obtainium picks them up from there.
+5. Create a GitHub release for the tag with the four APKs from `app/build/outputs/apk/{full,offline}/release/`, renamed `commander-<versionName>-<abi>.apk` and `commander-offline-<versionName>-<abi>.apk`. Obtainium picks them up from there, choosing the processor type by the name.
 
 Store listing text lives in `fastlane/metadata/android/` (Offline: `app/src/offline/fastlane/`). Draft F-Droid recipes are in `fdroid/`.
 

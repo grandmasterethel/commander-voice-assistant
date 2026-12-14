@@ -13,7 +13,9 @@ Download the APK from the [latest release](https://github.com/grandmasterethel/c
 
 1. Install Obtainium.
 2. On your phone, open [Add Commander to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/grandmasterethel/commander-voice-assistant). Or, in Obtainium, tap **Add app** and paste `https://github.com/grandmasterethel/commander-voice-assistant`.
-3. Each release has two APKs. Pick `commander-….apk` for the normal app, or `commander-offline-….apk` for **Commander Offline**, which has no internet permission. To make Obtainium always pick the Offline one, set **Filter APKs by regular expression** to `offline` in the app's settings in Obtainium.
+3. Each release has four APKs: the normal app (`commander-…`) and **Commander Offline** (`commander-offline-…`), which has no internet permission, each for two processor types. Nearly every phone wants `arm64-v8a`; `armeabi-v7a` is for older 32-bit devices, such as an Echo Show 5 running LineageOS. Obtainium picks the processor type for you. To make it always pick the Offline app, set **Filter APKs by regular expression** to `offline` in the app's settings in Obtainium.
+
+Commander needs Android 11 or newer.
 
 Then follow [Setup on the phone](#setup-on-the-phone).
 

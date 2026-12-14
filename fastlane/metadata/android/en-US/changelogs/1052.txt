@@ -1,0 +1,3 @@
+- Runs on Android 11, and on 32-bit devices such as an Echo Show 5 running LineageOS.
+- Separate APKs per processor type keep phone downloads small.
+- The "listening" sound now plays whenever Commander's own offline recogniser takes your message.

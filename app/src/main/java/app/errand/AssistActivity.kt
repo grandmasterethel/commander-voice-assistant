@@ -42,6 +42,8 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
 
     private val handler = Handler(Looper.getMainLooper())
     private var listener: Listener? = null
+    /** Whether Commander's own (Vosk) recognizer took the last request: Android's recognizers play their own tone. */
+    private var usingVosk = false
     private var engines: List<() -> Listener> = emptyList()
     private var engineIndex = 0
     private var awaitingExternal = false
@@ -205,7 +207,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         listener?.destroy()
         val factory = engines.getOrNull(engineIndex) ?: run { listener = null; showStatus("No speech recognizer is available. Type a command instead."); return }
         mic.isActivated = true
-        listener = factory().also { it.start() }
+        listener = factory().also { usingVosk = it is VoskListener; it.start() }
     }
 
     private fun stopListening(message: String?) {
@@ -292,7 +294,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         if (ask is CommandExecutor.Ask.Dictate) {
             showStatus("Say your message…")
             // Android's recognizers play their own "listening" tone; only the offline Vosk recognizer needs our cue.
-            if (prefs.replyStyle != "silent" && prefs.recognizer == "vosk") Earcons.success()
+            if (prefs.replyStyle != "silent" && usingVosk) Earcons.success()
             whenQuiet(150) { if (pendingAsk === ask) listen(fresh = false) }
         } else listen(fresh = false)
     }
@@ -324,7 +326,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         if (out.permissions.isNotEmpty()) {
             show(out.message, out.speak, kind = null)
             pending = command
-            permissionRequest.launch(out.permissions.toTypedArray())
+            permissionRequest.launch(Compat.existing(out.permissions.toTypedArray()))
             return
         }
         apply(out)
