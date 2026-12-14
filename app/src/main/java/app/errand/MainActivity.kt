@@ -23,8 +23,20 @@ import app.errand.wake.WakeWordService
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+        setSupportActionBar(findViewById(R.id.toolbar))
+        // Android 15+ draws edge to edge: keep the toolbar below the status bar and clear of cutouts.
+        // The teal root shows through behind the status bar.
+        val bars = androidx.core.view.WindowInsetsCompat.Type.systemBars() or
+            androidx.core.view.WindowInsetsCompat.Type.displayCutout()
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main_root)) { v, insets ->
+            val i = insets.getInsets(bars)
+            v.setPadding(i.left, i.top, i.right, 0)
+            insets
+        }
+        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
         if (savedInstanceState == null) {
-            supportFragmentManager.beginTransaction().replace(android.R.id.content, SettingsFragment()).commit()
+            supportFragmentManager.beginTransaction().replace(R.id.settings_container, SettingsFragment()).commit()
         }
     }
 }

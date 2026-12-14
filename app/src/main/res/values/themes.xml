@@ -6,6 +6,13 @@
         <item name="colorAccent">@color/accent</item>
     </style>
 
+    <!-- Settings: no window action bar; activity_main.xml has its own toolbar. -->
+    <style name="Theme.Errand.Settings" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/launcher_bg</item>
+        <item name="colorPrimaryDark">@color/launcher_bg</item>
+        <item name="colorAccent">@color/accent</item>
+    </style>
+
     <style name="Theme.Errand.Assist" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="colorAccent">@color/accent</item>
         <item name="android:windowIsTranslucent">true</item>
