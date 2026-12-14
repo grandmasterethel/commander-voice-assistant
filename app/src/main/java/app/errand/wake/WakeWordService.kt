@@ -28,13 +28,15 @@ import org.vosk.android.SpeechService
  * Keeps the microphone open and listens for the wake phrase with Vosk, restricted to a tiny
  * grammar (the phrase or "unknown"), then opens the assistant.
  */
-class WakeWordService : Service(), WakeBus.Client, RecognitionListener {
+class WakeWordService : Service(), WakeBus.Client {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var prefs: Prefs
     private var recognizer: Recognizer? = null
     private var speech: SpeechService? = null
     private var phrase = Prefs.DEFAULT_WAKE_PHRASE
     private var screenOn = true
+    /** Bumped on every stop, so results Vosk posts after a session has stopped are ignored. */
+    private var session = 0
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
@@ -98,7 +100,7 @@ class WakeWordService : Service(), WakeBus.Client, RecognitionListener {
             try {
                 val grammar = JSONArray().put(phrase).put("[unk]").toString()
                 val r = Recognizer(model, 16000f, grammar).also { recognizer = it }
-                speech = SpeechService(r, 16000f).also { it.startListening(this) }
+                speech = SpeechService(r, 16000f).also { it.startListening(Session(session)) }
             } catch (e: Exception) {
                 stopSpotting()
                 handler.postDelayed({ startSpotting() }, 5000)
@@ -107,7 +109,10 @@ class WakeWordService : Service(), WakeBus.Client, RecognitionListener {
     }
 
     private fun stopSpotting() {
-        speech?.shutdown(); speech = null
+        session++
+        // cancel() stops and waits for Vosk's audio thread; shutdown() alone only releases the microphone, and
+        // closing the recognizer while that thread still feeds it crashes the app inside Kaldi.
+        speech?.let { it.cancel(); it.shutdown() }; speech = null
         recognizer?.close(); recognizer = null
     }
 
@@ -124,11 +129,15 @@ class WakeWordService : Service(), WakeBus.Client, RecognitionListener {
         handler.postDelayed(safetyResume, 8000)
     }
 
-    override fun onPartialResult(hypothesis: String?) { if (!prefs.wakeRequirePause && heard(hypothesis, "partial")) trigger() }
-    override fun onResult(hypothesis: String?) { if (heard(hypothesis, "text")) trigger() }
-    override fun onFinalResult(hypothesis: String?) { if (heard(hypothesis, "text")) trigger() }
-    override fun onError(exception: Exception?) { stopSpotting(); handler.postDelayed({ startSpotting() }, 3000) }
-    override fun onTimeout() { stopSpotting(); startSpotting() }
+    /** Vosk's callbacks for one listening session; they do nothing once that session has stopped. */
+    private inner class Session(private val id: Int) : RecognitionListener {
+        private val live get() = id == session && speech != null
+        override fun onPartialResult(hypothesis: String?) { if (live && !prefs.wakeRequirePause && heard(hypothesis, "partial")) trigger() }
+        override fun onResult(hypothesis: String?) { if (live && heard(hypothesis, "text")) trigger() }
+        override fun onFinalResult(hypothesis: String?) { if (live && heard(hypothesis, "text")) trigger() }
+        override fun onError(exception: Exception?) { if (live) { stopSpotting(); handler.postDelayed({ startSpotting() }, 3000) } }
+        override fun onTimeout() { if (live) { stopSpotting(); startSpotting() } }
+    }
 
     override fun pauseListening() { handler.removeCallbacks(safetyResume); stopSpotting() }
     override fun resumeListening() { startSpotting() }

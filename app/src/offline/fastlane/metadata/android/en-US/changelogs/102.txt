@@ -1,0 +1,1 @@
+- Fixed a crash when the wake word was heard: the speech engine was shut down while still processing audio.

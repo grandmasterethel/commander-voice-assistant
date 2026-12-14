@@ -44,7 +44,9 @@ class VoskListener(private val context: Context, private val cb: Listener.Callba
 
     override fun destroy() {
         destroyed = true
-        service?.shutdown(); service = null
+        // cancel() stops and waits for Vosk's audio thread; shutdown() alone only releases the microphone, and
+        // closing the recognizer while that thread still feeds it crashes the app inside Kaldi.
+        service?.cancel(); service?.shutdown(); service = null
         recognizer?.close(); recognizer = null
     }
 }
