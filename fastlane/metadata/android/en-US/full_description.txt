@@ -1,0 +1,33 @@
+<p>Commander is a voice assistant for people who want their phone to <b>do things</b>, not chat. It doesn't try to be clever. It understands a fixed set of everyday commands and carries them out the same way every time. "Set a timer for 10 minutes" sets a timer. "Play Radiohead" plays music.</p>
+
+<p>There's no AI, no account and no Commander server. Commands are matched by plain rules on your phone, and speech can be recognised fully offline.</p>
+
+<p><b>What it does</b></p>
+<ul>
+<li><b>Timers and alarms</b>: set, cancel and check them.</li>
+<li><b>Music</b>: play songs, artists, albums and playlists in the music app you choose, and pause, skip and resume.</li>
+<li><b>Navigation</b>: "take me home", "directions to the station", journey times read aloud.</li>
+<li><b>Phone controls</b>: flashlight, volume, brightness, Wi-Fi, Bluetooth, do not disturb, screenshots, battery level and more.</li>
+<li><b>Calls and messages</b>: call contacts, and start texts and emails. Messages open ready for you to send.</li>
+<li><b>Notifications</b>: hear your messages read out, then reply by voice. Commander repeats your reply and only sends it after you confirm.</li>
+<li><b>In the car</b>: uses your car's Bluetooth microphone and speakers and answers the steering-wheel voice button. It can announce new messages while connected to devices you choose.</li>
+<li><b>Calendar, reminders and notes</b>, including reminders for when you arrive home or leave work.</li>
+<li><b>Quick answers</b>: time, date, arithmetic, unit and currency conversion, weather, definitions, coin flips and dice.</li>
+<li><b>Routines</b>: one phrase runs several commands. You can also chain commands with "and" or "then".</li>
+</ul>
+
+<p><b>How you start it</b></p>
+<p>Make Commander your default digital assistant and start it with the power button or the assistant gesture. You can also use an optional offline wake phrase ("hey commander") or a volume-key shortcut. Replies can be spoken, a short success or failure sound, or silent.</p>
+
+<p><b>Privacy</b></p>
+<p>Speech can be recognised on the phone, including fully offline with the built-in Vosk model. Some features use the internet, and each can be turned off:</p>
+<ul>
+<li>Weather comes from Open-Meteo.</li>
+<li>Places and routes come from OpenStreetMap services.</li>
+<li>Exchange rates come from frankfurter.dev.</li>
+<li>Definitions come from dictionaryapi.dev.</li>
+<li>YouTube Music song lookup uses YouTube's search.</li>
+</ul>
+<p>The separate <b>Commander Offline</b> app has no internet permission at all.</p>
+
+<p>Commander was formerly called Errand, which is why its package name is app.errand.</p>

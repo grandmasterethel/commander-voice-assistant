@@ -1,0 +1,1 @@
+A no-AI voice assistant that does tasks, with no internet access at all

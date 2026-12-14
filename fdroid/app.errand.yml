@@ -1,0 +1,31 @@
+# Draft recipe for fdroiddata (metadata/app.errand.yml). Replace OWNER/REPO with the public repo.
+Categories:
+  - System
+License: GPL-3.0-or-later
+SourceCode: https://codeberg.org/OWNER/commander
+IssueTracker: https://codeberg.org/OWNER/commander/issues
+Changelog: https://codeberg.org/OWNER/commander/src/branch/main/fastlane/metadata/android/en-US/changelogs
+
+AutoName: Commander
+
+RepoType: git
+Repo: https://codeberg.org/OWNER/commander.git
+
+AntiFeatures:
+  NonFreeNet:
+    en-US: The optional YouTube Music lookup queries YouTube's unofficial search endpoint. It is used only when YouTube Music is chosen as the music app.
+
+Builds:
+  - versionName: 1.0.0
+    versionCode: 100
+    commit: v1.0.0
+    subdir: app
+    gradle:
+      - full
+    # The bundled Vosk speech model (app/src/main/assets/model-en-us) is Apache-2.0 data
+    # (vosk-model-small-en-us-0.15). Vosk and JNA come from Maven Central.
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 1.0.0
+CurrentVersionCode: 100

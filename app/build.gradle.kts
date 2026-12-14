@@ -1,5 +1,13 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
+}
+
+// Release signing comes from keystore.properties (never committed). Without it, release builds are
+// unsigned, which is what F-Droid expects: it signs the APKs it builds with its own key.
+val keystoreProps = Properties().apply {
+    rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
 android {
@@ -10,14 +18,14 @@ android {
         applicationId = "app.errand"
         minSdk = 31
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 100
+        versionName = "1.0.0"
         // Modern phones (Pixel included) are arm64; keeps the APK small.
         ndk { abiFilters += "arm64-v8a" }
     }
 
     // "full" is the normal app. "offline" has no INTERNET permission at all, so Android itself guarantees
-    // that Errand never goes online. It installs alongside the full app as "Errand Offline".
+    // that Commander never goes online. It installs alongside the full app as "Commander Offline".
     flavorDimensions += "network"
     productFlavors {
         create("full") {
@@ -27,18 +35,31 @@ android {
         create("offline") {
             dimension = "network"
             applicationIdSuffix = ".offline"
-            versionNameSuffix = "-offline"
             buildConfigField("boolean", "OFFLINE", "true")
         }
     }
     buildFeatures { buildConfig = true }
 
+    signingConfigs {
+        if (keystoreProps.isNotEmpty()) create("release") {
+            storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+            storePassword = keystoreProps.getProperty("storePassword")
+            keyAlias = keystoreProps.getProperty("keyAlias")
+            keyPassword = keystoreProps.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Sideloaded personal build: sign release with the debug key.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
         }
+    }
+
+    // Reproducible builds: leave out the dependency metadata block that only Google Play reads.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     compileOptions {

@@ -3,6 +3,8 @@
 A small, rule-based voice assistant for Android: timers, alarms, music on your chosen app, navigation and everyday phone commands.
 No AI, no account, no server. The internet is used only for optional lookups such as weather; the Offline build has no internet permission at all.
 
+Commander is for people who want a dumb voice assistant that does tasks, rather than a genius that can't set a timer or play music. It understands a fixed set of commands and carries them out the same way every time.
+
 The project was called Errand at first. The package ID (`app.errand`), code names and this folder still use that name, so existing installs update in place.
 
 ## Build & install
@@ -18,6 +20,21 @@ Try a command without speaking:
 ```sh
 adb shell am start -n app.errand/.AssistActivity --es text "set a timer for 5 minutes"
 ```
+
+### Release builds
+
+Release APKs are signed with the key named in `keystore.properties` at the project root. That file is never committed:
+
+```properties
+storeFile=/path/to/commander-release.jks
+storePassword=…
+keyAlias=commander
+keyPassword=…
+```
+
+Without it, `./gradlew assembleFullRelease assembleOfflineRelease` produces unsigned APKs, which is what F-Droid builds and signs itself. Store listing text lives in `fastlane/metadata/android/` (Offline: `app/src/offline/fastlane/`), and draft F-Droid recipes are in `fdroid/`.
+
+To release a version, bump `versionCode` and `versionName` in `app/build.gradle.kts`, add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, commit, and tag it `v<versionName>`.
 
 ## Setup on the phone
 
@@ -74,3 +91,7 @@ There are two builds:
 
 - `./gradlew assembleFullDebug`: the normal app, `app.errand`.
 - `./gradlew assembleOfflineDebug`: **Commander Offline** (`app.errand.offline`). It has no INTERNET permission, so Android itself guarantees it never goes online. It's locked to the Offline level and installs alongside the full app.
+
+## Licence
+
+Commander is free software under the GNU General Public License, version 3 or later (see `LICENSE`). The bundled Vosk model and the Vosk library are Apache-2.0.
