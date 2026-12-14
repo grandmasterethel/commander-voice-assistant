@@ -113,11 +113,24 @@ class SettingsFragment : PreferenceFragmentCompat() {
         click("power_button") { openDefaultApps() }
         click("help") { showHelp() }
 
-        findPreference<SwitchPreferenceCompat>(Prefs.WAKE_ENABLED)?.setOnPreferenceChangeListener { _, value ->
-            if (value == true) {
-                wakePermissions.launch(arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS))
-            } else WakeWordService.stop(requireContext())
-            true
+        findPreference<SwitchPreferenceCompat>(Prefs.WAKE_ENABLED)?.setOnPreferenceChangeListener { p, value ->
+            val turnOn = { wakePermissions.launch(arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)) }
+            when {
+                value != true -> { WakeWordService.stop(requireContext()); true }
+                requireContext().getSystemService(android.os.BatteryManager::class.java).isCharging -> { turnOn(); true }
+                else -> {
+                    // Not plugged in: warn first, and only switch on if they confirm.
+                    AlertDialog.Builder(requireContext())
+                        .setTitle("Wake word uses a lot of battery")
+                        .setMessage("Listening for the wake word keeps the microphone and processor running all the time. " +
+                            "It isn't recommended unless the phone is plugged in, for example in the car or on a charger.\n\n" +
+                            "The power button or assistant gesture opens Commander without using extra battery.")
+                        .setPositiveButton("Turn on anyway") { _, _ -> (p as SwitchPreferenceCompat).isChecked = true; turnOn() }
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show()
+                    false
+                }
+            }
         }
         findPreference<EditTextPreference>(Prefs.WAKE_PHRASE)?.setOnPreferenceChangeListener { _, value ->
             val ok = (value as String).trim().matches(Regex("[A-Za-z' ]{2,40}"))
@@ -240,8 +253,8 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 "✓ The car's voice button can start Commander"
             else "Tap to allow Nearby devices, so the voice button on your steering wheel can start Commander"
         findPreference<SwitchPreferenceCompat>(Prefs.WAKE_ENABLED)?.summary =
-            if (!isAssistant) "Works best with Commander as the default assistant (so it can open over other apps)"
-            else "Mic stays on in the background; uses some battery"
+            "Uses a lot of battery: the microphone and processor stay on. Best only when the phone is plugged in." +
+                if (!isAssistant) " Works best with Commander as the default assistant, so it can open over other apps." else ""
     }
 
     /** Pick the Bluetooth devices (the car) that make Commander offer to read new messages. */

@@ -20,7 +20,7 @@ android {
         targetSdk = 37
         versionCode = 103
         versionName = "1.0.3"
-        // Modern phones (Pixel included) are arm64; keeps the APK small.
+        // Modern phones are arm64; keeps the APK small.
         ndk { abiFilters += "arm64-v8a" }
     }
 

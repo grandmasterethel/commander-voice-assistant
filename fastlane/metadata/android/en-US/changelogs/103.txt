@@ -1,2 +1,3 @@
 - Fewer false wake word starts: noise now has other words to match, and weak matches are ignored.
 - New setting: Wake word sensitivity (Low, Normal, High).
+- Turning on the wake word while not charging now warns that it uses a lot of battery.

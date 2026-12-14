@@ -17,7 +17,7 @@
 </ul>
 
 <p><b>How you start it</b></p>
-<p>Make Commander your default digital assistant and start it with the power button or the assistant gesture. You can also use an optional offline wake phrase ("hey commander") or a volume-key shortcut. Replies can be spoken, a short success or failure sound, or silent.</p>
+<p>Make Commander your default digital assistant and start it with the power button or the assistant gesture. You can also use a volume-key shortcut, or an optional offline wake phrase ("hey commander"). The wake phrase uses a lot of battery, because only the phone maker's own assistant may use the low-power listening chip, so it's best kept for when the phone is plugged in. Replies can be spoken, a short success or failure sound, or silent.</p>
 
 <p><b>Privacy</b></p>
 <p>Speech can be recognised on the phone, including fully offline with the built-in Vosk model. Some features use the internet, and each can be turned off:</p>

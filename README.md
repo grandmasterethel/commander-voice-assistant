@@ -7,8 +7,6 @@ Commander is for people who want a dumb voice assistant that does tasks, rather 
 
 This application was written with the help of Claude Code, but does not contain any LLM or AI parts.
 
-The project was called Errand at first; the Kotlin package (`app.errand`) and some class names still use that name. The installed app ID is `io.github.grandmasterethel.commander`.
-
 ## Install
 
 Download the APK from the [latest release](https://github.com/grandmasterethel/commander-voice-assistant/releases/latest), or let [Obtainium](https://github.com/ImranR98/Obtainium) install it and keep it updated:
@@ -25,56 +23,18 @@ Releases are signed with this certificate (SHA-256), which you can check with Ap
 91:20:0D:6D:B7:C4:10:75:AD:40:DE:C3:B5:EE:2F:FA:68:8D:11:B1:C8:37:70:3E:BA:74:26:BA:04:3E:8B:9B
 ```
 
-## Build & install
-
-```sh
-. ~/Android/env.sh                 # JDK, Android SDK, Gradle paths
-./gradlew testDebugUnitTest        # parser tests
-./gradlew installDebug             # build and install to the connected phone
-```
-
-Try a command without speaking:
-
-```sh
-adb shell am start -n io.github.grandmasterethel.commander/app.errand.AssistActivity --es text "set a timer for 5 minutes"
-```
-
-### Release builds
-
-Release APKs are signed with the key named in `keystore.properties` at the project root. That file is never committed:
-
-```properties
-storeFile=/path/to/commander-release.jks
-storePassword=…
-keyAlias=commander
-keyPassword=…
-```
-
-Without it, `./gradlew assembleFullRelease assembleOfflineRelease` produces unsigned APKs, which is what F-Droid builds and signs itself. Store listing text lives in `fastlane/metadata/android/` (Offline: `app/src/offline/fastlane/`), and draft F-Droid recipes are in `fdroid/`.
-
-To release a version, bump `versionCode` and `versionName` in `app/build.gradle.kts`, add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, commit, and tag it `v<versionName>`.
-
 ## Setup on the phone
 
-1. Open Commander, tap **Microphone permission**.
-2. **Default assistant**: Settings → Apps → Default apps → Digital assistant app → Commander.
-3. Pixel power button: Settings → System → Gestures → Press and hold power button → Digital assistant.
-4. Optional: wake word, volume-key shortcut (needs the "Commander button trigger" accessibility service), default apps.
+1. Open Commander and tap **Microphone permission**.
+2. Tap **Default assistant** and choose Commander as the digital assistant app.
+3. Start Commander the way your phone opens its assistant. Depending on the phone, that's pressing and holding the power button, long-pressing the home button, or swiping in from a bottom corner. Some phones need this turned on in system settings: search Settings for "digital assistant" or "power button".
+4. Optional: default apps for music, maps and the rest, the volume-key shortcut (needs the "Commander button trigger" accessibility service), and the wake word.
 
-## Layout
+**About the wake word:** saying "hey commander" uses a lot of battery. Android keeps the low-power listening chip in phones for the manufacturer's own assistant, so Commander has to keep the microphone and main processor running all the time instead. It isn't recommended unless the phone is plugged in, for example in the car or on a desk charger. The power button or gesture costs nothing.
 
-- `command/` — the parser (pure Kotlin, unit-tested) and the `Command` model.
-- `CommandExecutor` — hands commands to the clock, music and maps apps via standard Android intents.
-- `speech/` — recognizers: phone's on-device, FUTO Voice Input (Whisper), offline Vosk; text-to-speech.
-- `assistant/` — the VoiceInteractionService that makes Commander selectable as the digital assistant.
-- `wake/` — wake-word foreground service (Vosk keyword grammar).
-- `keys/` — accessibility service for volume-key triggers.
+## What you can say
 
-The bundled offline model is vosk-model-small-en-us-0.15 (Apache 2.0).
-
-## More commands
-
-Besides timers, alarms, music and navigation, Commander also handles:
+Besides timers, alarms, music and navigation, Commander also handles the following. In the app, **Things you can say** lists example phrases.
 
 - **Phone controls:** flashlight, volume, brightness, Wi-Fi, Bluetooth, NFC and other settings panels, silent/vibrate, camera, screenshot, lock screen, battery level.
 - **People:** call, text (SMS, WhatsApp or Signal) and email. Messages and emails open prefilled, and you press send. Calls open the dialer unless "Place calls directly" is on.
@@ -95,20 +55,44 @@ Each kind of action has a default-app setting.
 
 **Replies** (Settings › Speech) can be *Spoken* ("Alarm set for 10:00 am"), *Sounds* (a bing when a command worked and an uh-oh when it didn't; answers to questions such as the time or the weather are still read out), or *Silent*. The sounds are generated in code, so there are no audio files.
 
-Testing: `./install.sh` installs only into the test profile (user 10). `./say.sh "what's the weather"` sends a typed command with no spoken reply or sound (the log still records which sound would have played).
-
 ## Privacy levels
 
 Settings › Privacy level. Choosing a level sets every default to match and lists what changed.
 
 - **Standard:** uses whatever works best, Google services included.
-- **No Google:** no Google speech recognition (including the Pixel's on-device recognizer), search, maps, YouTube, Photos or text-to-speech defaults. Commander picks non-Google apps where one is installed. Web fallbacks go to DuckDuckGo and OpenStreetMap. Apps you choose yourself are still used.
+- **No Google:** no Google speech recognition (including Google's on-device recognizer), search, maps, YouTube, Photos or text-to-speech defaults. Commander picks non-Google apps where one is installed. Web fallbacks go to DuckDuckGo and OpenStreetMap. Apps you choose yourself are still used.
 - **Offline:** No Google, plus Commander makes no network requests of its own: no weather, dictionary or YouTube Music lookups, no automatic web search, and only offline speech recognition (Vosk, FUTO Voice Input, or a non-Google on-device recognizer).
 
-There are two builds:
+**Commander Offline** is a separate app with no internet permission, so Android itself guarantees it never goes online. It's locked to the Offline level and installs alongside the normal app.
 
-- `./gradlew assembleFullDebug`: the normal app, `io.github.grandmasterethel.commander`.
-- `./gradlew assembleOfflineDebug`: **Commander Offline** (`io.github.grandmasterethel.commander.offline`). It has no INTERNET permission, so Android itself guarantees it never goes online. It's locked to the Offline level and installs alongside the full app.
+## Building from source
+
+You need JDK 17 or newer and the Android SDK (Android Studio installs both). Then:
+
+```sh
+./gradlew testFullDebugUnitTest    # unit tests
+./gradlew assembleFullDebug        # normal app:  app/build/outputs/apk/full/debug/
+./gradlew assembleOfflineDebug     # Offline app: app/build/outputs/apk/offline/debug/
+```
+
+Debug builds are signed with your own debug key, so they can't update a release install, or the other way round. To try a command without speaking:
+
+```sh
+adb shell am start -n io.github.grandmasterethel.commander/app.errand.AssistActivity --es text "set a timer for 5 minutes"
+```
+
+The project was called Errand at first; the Kotlin package (`app.errand`) and some class names still use that name.
+
+### Layout
+
+- `command/` — the parser (pure Kotlin, unit-tested) and the `Command` model.
+- `CommandExecutor` — hands commands to the clock, music and maps apps via standard Android intents.
+- `speech/` — recognizers: phone's on-device, FUTO Voice Input (Whisper), offline Vosk; text-to-speech.
+- `assistant/` — the VoiceInteractionService that makes Commander selectable as the digital assistant.
+- `wake/` — wake-word foreground service (Vosk keyword grammar).
+- `keys/` — accessibility service for volume-key triggers.
+
+The bundled offline model is vosk-model-small-en-us-0.15 (Apache 2.0).
 
 ## Licence
 
