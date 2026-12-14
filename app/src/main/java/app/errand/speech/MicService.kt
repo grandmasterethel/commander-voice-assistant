@@ -22,6 +22,8 @@ class MicService(
     gain: Float = 1f,
     source: Int = MediaRecorder.AudioSource.VOICE_RECOGNITION,
     private val replayFrom: Long? = null,
+    /** Names the audio thread ("MicService-wake"), so crash reports say which recognizer it was. */
+    private val name: String = "listen",
 ) {
     private val main = Handler(Looper.getMainLooper())
     private var thread: Worker? = null
@@ -54,7 +56,7 @@ class MicService(
         thread = null
     }
 
-    private inner class Worker(private val listener: RecognitionListener, timeoutMs: Int) : Thread("MicService") {
+    private inner class Worker(private val listener: RecognitionListener, timeoutMs: Int) : Thread("MicService-$name") {
         @Volatile var final = true
         private var remaining = if (timeoutMs == -1) -1 else timeoutMs * sampleRate / 1000
         private val queue = LinkedBlockingQueue<ShortArray>()

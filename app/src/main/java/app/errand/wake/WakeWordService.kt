@@ -130,7 +130,7 @@ class WakeWordService : Service(), WakeBus.Client {
                 val grammar = JSONArray(WakeGrammar.phrases(phrase)).toString()
                 val r = synchronized(VoskModel.lock) { Recognizer(model, 16000f, grammar) }.also { recognizer = it }
                 r.setWords(true) // per-word confidence in full results
-                speech = MicService(r, 16000, prefs.micGain, prefs.micSource).also { it.startListening(Session(session)) }
+                speech = MicService(r, 16000, prefs.micGain, prefs.micSource, name = "wake").also { it.startListening(Session(session)) }
             } catch (e: Exception) {
                 stopSpotting()
                 handler.postDelayed({ startSpotting() }, 5000)

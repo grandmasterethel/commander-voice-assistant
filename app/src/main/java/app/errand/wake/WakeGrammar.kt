@@ -19,8 +19,9 @@ object WakeGrammar {
      */
     private val NEAR = mapOf(
         "commander" to listOf("come on", "come", "command", "comment", "common", "computer", "calm", "hand", "her", "mind"),
-        "ziggy" to listOf("piggy", "biggie", "jiggy", "zig", "iggy", "ziggurat", "sticky", "dizzy", "fizzy", "busy",
-            "easy", "giggle", "digging", "ziggy's", "zippy", "ziti", "zigzag", "see", "zee", "big", "dig"),
+        // Only words in the model's vocabulary: Vosk skips others, but leaving them out keeps the grammar clean.
+        "ziggy" to listOf("piggy", "biggie", "zig", "iggy", "ziggurat", "sticky", "dizzy", "fizzy", "busy",
+            "easy", "giggle", "digging", "zippy", "zigzag", "see", "zee", "big", "dig"),
     )
 
     /** Vosk grammar: the phrase, its words alone, sound-alikes, decoys and "[unk]". */
