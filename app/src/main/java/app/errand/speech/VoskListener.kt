@@ -4,7 +4,6 @@ import android.content.Context
 import org.json.JSONObject
 import org.vosk.Recognizer
 import org.vosk.android.RecognitionListener
-import org.vosk.android.SpeechService
 
 /** Fully offline recognition with the bundled Vosk model. */
 class VoskListener(
@@ -14,7 +13,7 @@ class VoskListener(
     private val endPauseMs: Int? = null,
 ) : Listener, RecognitionListener {
     private var recognizer: Recognizer? = null
-    private var service: SpeechService? = null
+    private var service: MicService? = null
     private var done = false
     private var destroyed = false
 
@@ -25,7 +24,8 @@ class VoskListener(
                 val r = Recognizer(model, 16000f).also { recognizer = it }
                 // Wait up to 5 s for speech to start, end after the chosen silence, and stop at 30 s regardless.
                 endPauseMs?.let { r.setEndpointerDelays(5f, it / 1000f, 30f) }
-                service = SpeechService(r, 16000f).also { it.startListening(this, 10_000) }
+                val prefs = app.errand.Prefs(context)
+                service = MicService(r, 16000, prefs.micGain, prefs.micSource).also { it.startListening(this, 10_000) }
                 cb.onReady()
             } catch (e: Exception) {
                 cb.onError("Offline recognizer failed: ${e.message}", true)

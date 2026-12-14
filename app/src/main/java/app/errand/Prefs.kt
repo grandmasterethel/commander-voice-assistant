@@ -43,6 +43,14 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(CARD_FULL, false)
         set(v) = sp.edit { putBoolean(CARD_FULL, v) }
     /** Silence (ms) that ends what you're saying, or null for the recognizer's own default. */
+    /** Software boost for the microphone, for devices that record speech too quietly. */
+    val micGain: Float get() = sp.getString(MIC_BOOST, "1")!!.toFloatOrNull() ?: 1f
+    /** Which recording source Commander's own recognizer (and the wake word) uses. */
+    val micSource: Int get() = when (sp.getString(MIC_SOURCE, "voice")) {
+        "mic" -> android.media.MediaRecorder.AudioSource.MIC
+        "unprocessed" -> android.media.MediaRecorder.AudioSource.UNPROCESSED
+        else -> android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION
+    }
     val endPauseMs: Int? get() = when (sp.getString(END_PAUSE, "normal")) {
         "short" -> 600
         "long" -> 1500
@@ -95,6 +103,8 @@ class Prefs(context: Context) {
         const val AUTO_SEND = "auto_send"
         const val CARD_FULL = "card_full"
         const val END_PAUSE = "end_pause"
+        const val MIC_BOOST = "mic_boost"
+        const val MIC_SOURCE = "mic_source"
         const val BROWSER_APP = "browser_app"
         const val SEARCH_ENGINE = "search_engine"
         const val VIDEO_APP = "video_app"

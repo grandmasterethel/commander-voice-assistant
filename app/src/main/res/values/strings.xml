@@ -21,6 +21,25 @@
         <item>vol_up_long</item>
         <item>vol_both</item>
     </string-array>
+    <!-- Microphone boost and source apply to the wake word and the offline (Vosk) recognizer only. -->
+    <string-array name="mic_boost_names">
+        <item>Off</item>
+        <item>2× (for quiet microphones)</item>
+        <item>4×</item>
+        <item>8× (e.g. Echo Show on LineageOS)</item>
+        <item>16×</item>
+    </string-array>
+    <string-array name="mic_boost_values">
+        <item>1</item><item>2</item><item>4</item><item>8</item><item>16</item>
+    </string-array>
+    <string-array name="mic_source_names">
+        <item>Voice recognition (default)</item>
+        <item>Microphone</item>
+        <item>Unprocessed</item>
+    </string-array>
+    <string-array name="mic_source_values">
+        <item>voice</item><item>mic</item><item>unprocessed</item>
+    </string-array>
     <string-array name="recognizer_names">
         <item>Automatic (phone\'s on-device recognizer)</item>
         <item>FUTO Voice Input (Whisper)</item>

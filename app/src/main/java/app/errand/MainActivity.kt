@@ -146,6 +146,10 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 }
             }
         }
+        for (key in listOf(Prefs.MIC_BOOST, Prefs.MIC_SOURCE)) findPreference<ListPreference>(key)?.setOnPreferenceChangeListener { _, _ ->
+            view?.post { if (WakeWordService.running) WakeWordService.start(requireContext()) }
+            true
+        }
         findPreference<EditTextPreference>(Prefs.WAKE_PHRASE)?.setOnPreferenceChangeListener { _, value ->
             val ok = (value as String).trim().matches(Regex("[A-Za-z' ]{2,40}"))
             if (!ok) Toast.makeText(requireContext(), "Use plain English words, e.g. “hey commander”.", Toast.LENGTH_LONG).show()

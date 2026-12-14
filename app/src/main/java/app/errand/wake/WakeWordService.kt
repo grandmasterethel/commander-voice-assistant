@@ -23,7 +23,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.vosk.Recognizer
 import org.vosk.android.RecognitionListener
-import org.vosk.android.SpeechService
+import app.errand.speech.MicService
 
 /**
  * Keeps the microphone open and listens for the wake phrase with Vosk, restricted to a tiny
@@ -33,8 +33,9 @@ class WakeWordService : Service(), WakeBus.Client {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var prefs: Prefs
     private var recognizer: Recognizer? = null
-    private var speech: SpeechService? = null
+    private var speech: MicService? = null
     private var phrase = Prefs.DEFAULT_WAKE_PHRASE
+    private var mic: Pair<Float, Int>? = null
     private var screenOn = true
     /** Bumped on every stop, so results Vosk posts after a session has stopped are ignored. */
     private var session = 0
@@ -75,7 +76,8 @@ class WakeWordService : Service(), WakeBus.Client {
         running = true
         Notifications.cancelResume(this)
         val newPhrase = prefs.wakePhrase
-        if (newPhrase != phrase) { phrase = newPhrase; stopSpotting() }
+        val newMic = prefs.micGain to prefs.micSource
+        if (newPhrase != phrase || newMic != mic) { phrase = newPhrase; mic = newMic; stopSpotting() }
         VoskModel.load(this, { startSpotting() }, { stopSelf() })
         return START_STICKY
     }
@@ -102,7 +104,7 @@ class WakeWordService : Service(), WakeBus.Client {
                 val grammar = JSONArray(WakeGrammar.phrases(phrase)).toString()
                 val r = Recognizer(model, 16000f, grammar).also { recognizer = it }
                 r.setWords(true) // per-word confidence in full results
-                speech = SpeechService(r, 16000f).also { it.startListening(Session(session)) }
+                speech = MicService(r, 16000, prefs.micGain, prefs.micSource).also { it.startListening(Session(session)) }
             } catch (e: Exception) {
                 stopSpotting()
                 handler.postDelayed({ startSpotting() }, 5000)
