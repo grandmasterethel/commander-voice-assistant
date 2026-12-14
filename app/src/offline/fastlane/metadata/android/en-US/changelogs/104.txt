@@ -1,14 +1,5 @@
-- "Send a message to Bob" without the message now asks "What's the message?" and listens for it.
-- "Send a Signal message", "a WhatsApp" or "an SMS" now uses that app.
-- Contacts with two-word names are no longer split when the message follows the name.
-- New setting: Send messages for me. Commander reads your message back and sends it when you say yes (SMS directly; Signal and WhatsApp as a reply to a notification from that person).
-- New setting: Pause before I stop listening (Short, Normal, Long, Longer).
-- Fixed a crash when sending a Signal message: Signal now opens the chat with your message copied, ready to paste.
-- Commander no longer crashes when no app can open a request.
-- Separate settings for Text messages (SMS) and Messenger: "text Bob" uses your SMS app, "message Bob" your messenger (Signal, WhatsApp, Telegram, Facebook Messenger, Instagram, Kik and more).
-- No double tone before dictating a message: Commander leaves the cue to Android's recogniser.
-- Replying to a message read aloud now asks "What's the message?" before listening.
-- Full-screen card with large text (button on the card, or in settings), so you can read what you're dictating.
-- When a name matches several contacts, Commander asks which one ("Which Bob: Bob Smith or Bob Jones?") for messages, calls and email.
-- Repeating place reminders: "remind me to buy eggs when I go to the supermarket", "if I go near a CVS…". They fire every time you arrive, until you tap Done.
-- Journey reminders: "remind me to start dinner when I'm an hour away from home".
+- Messages: asks "What's the message?", separate SMS and Messenger apps, optional "Send messages for me", asks which contact when names clash.
+- Repeating place reminders ("when I go to the supermarket") and journey reminders ("an hour from home").
+- Full-screen card with large text.
+- Setting for how long to wait before you stop speaking.
+- Fixed a crash opening Signal.
