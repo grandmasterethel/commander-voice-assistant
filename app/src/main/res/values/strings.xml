@@ -50,6 +50,16 @@
         <item>futo</item>
         <item>vosk</item>
     </string-array>
+    <string-array name="other_audio_names">
+        <item>Lower it (to about a tenth in the car)</item>
+        <item>Pause it</item>
+        <item>Leave it playing</item>
+    </string-array>
+    <string-array name="other_audio_values">
+        <item>duck</item>
+        <item>pause</item>
+        <item>off</item>
+    </string-array>
     <string-array name="reply_style_names">
         <item>Spoken (&#8220;Alarm set for 10:00 am&#8221;)</item>
         <item>Sounds (a bing when it worked, uh-oh when it didn’t)</item>

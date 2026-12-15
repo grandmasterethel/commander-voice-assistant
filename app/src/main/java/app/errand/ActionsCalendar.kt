@@ -158,8 +158,27 @@ internal fun CommandExecutor.nextEvent(c: Command.NextEvent): Outcome {
     else Outcome("Your next event is ${e.title}, $whenText" + (e.location?.let { ", at $it" } ?: "") + ".", kind = Kind.ANSWER)
 }
 
+/** Re-reads "remind me …" built from a follow-up answer, so it gets the same handling as one sentence. */
+private fun CommandExecutor.reminderFrom(sentence: String, onFail: () -> Outcome): Outcome =
+    when (val c = app.errand.command.CommandParser().parse(sentence)) {
+        is Command.Reminder -> if (c.text.isEmpty()) onFail() else execute(c)
+        is Command.PlaceReminder, is Command.NearReminder, is Command.ApproachReminder -> execute(c)
+        else -> onFail()
+    }
+
 internal fun CommandExecutor.reminder(c: Command.Reminder): Outcome {
-    val at = c.at ?: return Outcome("When should I remind you? For example, “remind me to ${c.text.lowercase()} at 5 pm”.", kind = Kind.FAILED)
+    // "Set a reminder": ask what for, then treat the answer as if it followed "remind me".
+    if (c.text.isEmpty()) return Outcome("What should I remind you about?", kind = Kind.ANSWER,
+        ask = CommandExecutor.Ask.Dictate { t ->
+            reminderFrom("remind me ${t.trim()}") { Outcome("Sorry, I didn't catch that.", kind = Kind.FAILED) }
+        })
+    // No time yet: ask when.
+    val at = c.at ?: return Outcome("When should I remind you?", kind = Kind.ANSWER,
+        ask = CommandExecutor.Ask.Dictate { t ->
+            reminderFrom("remind me to ${c.text.lowercase()} ${t.trim()}") {
+                Outcome("Sorry, I didn't catch when. Try “remind me to ${c.text.lowercase()} at 5 pm”.", kind = Kind.FAILED)
+            }
+        })
     if (at <= LocalDateTime.now()) return Outcome("That time has already passed.", kind = Kind.FAILED)
     if (Build.VERSION.SDK_INT >= 33 && !has(Manifest.permission.POST_NOTIFICATIONS))
         return Outcome("Allow notifications so I can remind you.", permissions = listOf(Manifest.permission.POST_NOTIFICATIONS))

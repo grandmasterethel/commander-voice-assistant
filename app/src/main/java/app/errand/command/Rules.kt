@@ -53,7 +53,7 @@ internal class Rules(private val now: () -> LocalDateTime) {
         // "if I go near a CVS, remind me to get my prescription" → body "to get my prescription if I go near a CVS".
         val body = Regex("^((?:when|whenever|if|once|as soon as|(?:the )?next time|every time|each time) i\\b.+?),? (?:remind me|set a reminder)\\b\\s*(.*)$").find(n)
             ?.let { "${it.groupValues[2]} ${it.groupValues[1]}".trim() }
-            ?: Regex("^(?:remind me|set a reminder|create a reminder|add a reminder|make a reminder|reminder)\\b\\s*(.*)$").find(n)?.groupValues?.get(1)
+            ?: Regex("^(?:remind me|set a reminder|set me a reminder|set up a reminder|create a reminder|add a reminder|make a reminder|new reminder|reminder)\\b\\s*(.*)$").find(n)?.groupValues?.get(1)
             ?: return null
         approachReminder(body)?.let { return it }
         placeReminder(body)?.let { return it }
@@ -63,7 +63,8 @@ internal class Rules(private val now: () -> LocalDateTime) {
             .replace(Regex("^(?:for|to|that|about|me to|me that)\\s+"), "")
             .replace(Regex("^(?:to|that|about)\\s+"), "")
             .replace(Regex("\\s+(?:at|on|for|by)$"), "").trim()
-        if (rest.isEmpty()) return null
+        // "set a reminder" on its own: the executor asks what for.
+        if (rest.isEmpty()) return if (body.isBlank()) Command.Reminder("", null) else null
         return Command.Reminder(cap(rest.replace(Regex("\\bmy\\b"), "your")), f?.dateTime)
     }
 

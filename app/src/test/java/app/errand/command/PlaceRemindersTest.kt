@@ -26,4 +26,11 @@ class PlaceRemindersTest {
     @Test fun minutesFromWork() = assertEquals(ApproachReminder("Text sam", "work", 1200), parse("remind me when I'm 20 minutes from the office to text Sam"))
     @Test fun withinHalfHour() = assertEquals(ApproachReminder("Preheat the oven", "home", 1800), parse("remind me to preheat the oven when I'm within half an hour of home"))
     @Test fun namedPlace() = assertEquals(ApproachReminder("Call the hotel", "the airport", 1800), parse("remind me to call the hotel when I'm 30 minutes from the airport"))
+
+    // Phrasings from use in the car
+    @Test fun whenHomeFirst() = assertEquals(PlaceReminder("Feed the cat", "home", false), parse("remind me when I get home to feed the cat"))
+    @Test fun bareSetAReminder() = assertEquals(Reminder("", null), parse("set a reminder"))
+    @Test fun bareRemindMe() = assertEquals(Reminder("", null), parse("remind me"))
+    @Test fun setAReminderForTime() = assertEquals(Reminder("Call dave", LocalDateTime.of(2026, 12, 13, 17, 0)), parse("set a reminder for 5pm to call dave"))
+    @Test fun setAReminderToThenTime() = assertEquals(Reminder("Call dave", LocalDateTime.of(2026, 12, 13, 17, 0)), parse("set a reminder to call dave at 5 pm"))
 }
