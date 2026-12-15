@@ -89,6 +89,12 @@ class Prefs(context: Context) {
     val wakePhrase get() = sp.getString(WAKE_PHRASE, DEFAULT_WAKE_PHRASE)!!.trim().lowercase().ifEmpty { DEFAULT_WAKE_PHRASE }
     val wakeRequirePause get() = sp.getBoolean(WAKE_REQUIRE_PAUSE, true)
     val wakeScreenOff get() = sp.getBoolean(WAKE_SCREEN_OFF, true)
+    /** When the wake word is listened for: "always", "charging", "bluetooth" or "either" (charging or a chosen device). */
+    val wakeWhen get() = sp.getString(WAKE_WHEN, "always")!!
+    /** Bluetooth device names for [wakeWhen] "bluetooth"/"either". */
+    var wakeDevices: Set<String>
+        get() = sp.getStringSet(WAKE_DEVICES, emptySet())!!
+        set(v) = sp.edit { putStringSet(WAKE_DEVICES, v) }
     val wakeSensitivity get() = sp.getString(WAKE_SENSITIVITY, "normal")!!
     val buttonTrigger get() = sp.getString(BUTTON_TRIGGER, "off")!!
 
@@ -137,6 +143,8 @@ class Prefs(context: Context) {
             if (name.isEmpty() || steps.isEmpty()) null else name to steps
         }.toMap()
         const val WAKE_ENABLED = "wake_enabled"
+        const val WAKE_WHEN = "wake_when"
+        const val WAKE_DEVICES = "wake_devices"
         const val WAKE_PHRASE = "wake_phrase"
         private const val WAKE_DEFAULT_MOVED = "wake_default_moved"
         const val WAKE_REQUIRE_PAUSE = "wake_require_pause"

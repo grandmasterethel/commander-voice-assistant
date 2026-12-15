@@ -65,6 +65,10 @@
 
     <PreferenceCategory app:title="Wake word" app:iconSpaceReserved="false">
         <SwitchPreferenceCompat app:key="wake_enabled" app:title="Listen for the wake word" app:defaultValue="false" app:iconSpaceReserved="false" />
+        <ListPreference app:key="wake_when" app:title="When to listen" app:defaultValue="always"
+            app:entries="@array/wake_when_names" app:entryValues="@array/wake_when_values"
+            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+        <Preference app:key="wake_devices" app:title="Bluetooth devices for the wake word" app:iconSpaceReserved="false" />
         <EditTextPreference app:key="wake_phrase" app:title="Wake phrase" app:defaultValue="hey commander" app:dialogMessage="Two or three common English words work best. &#8220;hey google&#8221; works too." app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
         <ListPreference app:key="wake_sensitivity" app:title="Wake word sensitivity" app:defaultValue="normal"
             app:entries="@array/wake_sensitivity_names" app:entryValues="@array/wake_sensitivity_values"

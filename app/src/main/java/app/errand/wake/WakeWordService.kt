@@ -8,6 +8,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.BatteryManager
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -47,6 +51,48 @@ class WakeWordService : Service(), WakeBus.Client {
             if (shouldListen()) startSpotting() else stopSpotting()
         }
     }
+    private var charging = false
+    private var waitingShown: Boolean? = null
+
+    private val powerReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            charging = i.action == Intent.ACTION_POWER_CONNECTED
+            conditionsChanged()
+        }
+    }
+    private val deviceCallback = object : AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>?) = conditionsChanged()
+        override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>?) = conditionsChanged()
+    }
+
+    private fun isCharging(): Boolean {
+        val b = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return false
+        return b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+    }
+
+    /** The "When to listen" setting allows listening right now. */
+    private fun conditionsMet(): Boolean {
+        val bt by lazy { prefs.wakeDevices.let { want -> want.isNotEmpty() && app.errand.Announcer.connectedNames(this).any { it in want } } }
+        return when (prefs.wakeWhen) {
+            "charging" -> charging
+            "bluetooth" -> bt
+            "either" -> charging || bt
+            else -> true
+        }
+    }
+
+    private fun conditionsChanged() {
+        handler.post {
+            if (!running) return@post
+            val met = conditionsMet()
+            if (waitingShown != !met) {
+                waitingShown = !met
+                getSystemService(android.app.NotificationManager::class.java).notify(Notifications.ID_WAKE, notification())
+            }
+            if (shouldListen()) startSpotting() else stopSpotting()
+        }
+    }
+
     private val safetyResume = Runnable { if (!WakeBus.paused) startSpotting() }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -57,6 +103,9 @@ class WakeWordService : Service(), WakeBus.Client {
         Notifications.ensureChannels(this)
         screenOn = getSystemService(PowerManager::class.java).isInteractive
         registerReceiver(screenReceiver, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF) })
+        charging = isCharging()
+        registerReceiver(powerReceiver, IntentFilter().apply { addAction(Intent.ACTION_POWER_CONNECTED); addAction(Intent.ACTION_POWER_DISCONNECTED) })
+        getSystemService(AudioManager::class.java).registerAudioDeviceCallback(deviceCallback, handler)
         WakeBus.client = this
     }
 
@@ -79,6 +128,8 @@ class WakeWordService : Service(), WakeBus.Client {
         val newPhrase = prefs.wakePhrase
         val newMic = prefs.micGain to prefs.micSource
         if (newPhrase != phrase || newMic != mic) { phrase = newPhrase; mic = newMic; stopSpotting() }
+        waitingShown = null
+        conditionsChanged() // settings may have changed
         loadModel()
         return START_STICKY
     }
@@ -88,11 +139,17 @@ class WakeWordService : Service(), WakeBus.Client {
         val stop = PendingIntent.getService(this, 1, Intent(this, WakeWordService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, Notifications.CHANNEL_WAKE)
             .setSmallIcon(R.drawable.ic_mic)
-            .setContentTitle("Listening for “${prefs.wakePhrase}”")
+            .setContentTitle(if (conditionsMet()) "Listening for “${prefs.wakePhrase}”" else waitingText())
             .setContentIntent(open)
             .addAction(Notification.Action.Builder(null, "Turn off", stop).build())
             .setOngoing(true)
             .build()
+    }
+
+    private fun waitingText() = when (prefs.wakeWhen) {
+        "charging" -> "Wake word: waiting until the phone is charging"
+        "bluetooth" -> "Wake word: waiting for ${prefs.wakeDevices.joinToString(" or ").ifEmpty { "a chosen Bluetooth device" }}"
+        else -> "Wake word: waiting for charging or ${prefs.wakeDevices.joinToString(" or ").ifEmpty { "a chosen device" }}"
     }
 
     private var loadAttempts = 0
@@ -120,7 +177,7 @@ class WakeWordService : Service(), WakeBus.Client {
         })
     }
 
-    private fun shouldListen() = !WakeBus.paused && (screenOn || prefs.wakeScreenOff)
+    private fun shouldListen() = !WakeBus.paused && (screenOn || prefs.wakeScreenOff) && conditionsMet()
 
     private fun startSpotting() {
         if (speech != null || !shouldListen()) return
@@ -197,6 +254,8 @@ class WakeWordService : Service(), WakeBus.Client {
         stopSpotting()
         if (WakeBus.client === this) WakeBus.client = null
         unregisterReceiver(screenReceiver)
+        unregisterReceiver(powerReceiver)
+        getSystemService(AudioManager::class.java).unregisterAudioDeviceCallback(deviceCallback)
         super.onDestroy()
     }
 

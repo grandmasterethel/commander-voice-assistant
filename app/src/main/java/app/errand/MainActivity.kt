@@ -76,6 +76,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
     private var chooseDevicesAfterPermission = false
     private val btPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (chooseDevicesAfterPermission) { chooseDevicesAfterPermission = false; chooseAnnounceDevices(); refresh(); return@registerForActivityResult }
+        if (chooseWakeDevicesAfterPermission) { chooseWakeDevicesAfterPermission = false; chooseWakeDevices(); refresh(); return@registerForActivityResult }
         if (ok) app.errand.speech.BtAudio.init(requireContext())
         else Toast.makeText(requireContext(), "Without it, the car's voice button may not reach Commander. Listening through the car still works.", Toast.LENGTH_LONG).show()
         refresh()
@@ -118,6 +119,15 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 chooseDevicesAfterPermission = true
                 btPermission.launch(Manifest.permission.BLUETOOTH_CONNECT)
             } else chooseAnnounceDevices()
+        }
+        click("wake_devices") {
+            if (!Compat.granted(requireContext(), Manifest.permission.BLUETOOTH_CONNECT)) {
+                chooseWakeDevicesAfterPermission = true
+                btPermission.launch(Manifest.permission.BLUETOOTH_CONNECT)
+            } else chooseWakeDevices()
+        }
+        findPreference<Preference>(Prefs.WAKE_WHEN)?.setOnPreferenceChangeListener { _, _ ->
+            view?.post { refresh(); if (WakeWordService.running) WakeWordService.start(requireContext()) }; true
         }
         click("place_home") { choosePlace("home") }
         click("place_work") { choosePlace("work") }
@@ -294,9 +304,43 @@ class SettingsFragment : PreferenceFragmentCompat() {
         findPreference<Preference>("place_reminders")?.summary = PlaceWatch.all(ctx).size.let { n ->
             if (n == 0) "Repeating reminders for places, shops and journeys" else "$n active. Tap to see or stop them"
         }
+        Prefs(ctx).let { pr ->
+            findPreference<Preference>("wake_devices")?.apply {
+                isVisible = pr.wakeWhen == "bluetooth" || pr.wakeWhen == "either"
+                summary = pr.wakeDevices.ifEmpty { null }?.joinToString(", ") ?: "None chosen. Tap to choose your car"
+            }
+        }
         findPreference<SwitchPreferenceCompat>(Prefs.WAKE_ENABLED)?.summary =
             "Uses a lot of battery: the microphone and processor stay on. Best only when the phone is plugged in." +
                 if (!isAssistant) " Works best with Commander as the default assistant, so it can open over other apps." else ""
+    }
+
+    private var chooseWakeDevicesAfterPermission = false
+
+    /** Pick the Bluetooth devices (the car) the wake word listens with, when "When to listen" uses them. */
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun chooseWakeDevices() {
+        val ctx = requireContext()
+        val prefs = Prefs(ctx)
+        val bonded = runCatching {
+            ctx.getSystemService(android.bluetooth.BluetoothManager::class.java).adapter?.bondedDevices.orEmpty().mapNotNull { it.name }
+        }.getOrDefault(emptyList())
+        val names = (bonded + Announcer.connectedNames(ctx) + prefs.wakeDevices).distinct().sorted()
+        if (names.isEmpty()) {
+            Toast.makeText(ctx, "No Bluetooth devices found. Pair your car first, or allow Nearby devices.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val checked = names.map { it in prefs.wakeDevices }.toBooleanArray()
+        AlertDialog.Builder(ctx)
+            .setTitle("Listen for the wake word while connected to")
+            .setMultiChoiceItems(names.toTypedArray(), checked) { _, i, on -> checked[i] = on }
+            .setPositiveButton("OK") { _, _ ->
+                prefs.wakeDevices = names.filterIndexed { i, _ -> checked[i] }.toSet()
+                if (WakeWordService.running) WakeWordService.start(ctx)
+                refresh()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     /** Pick the Bluetooth devices (the car) that make Commander offer to read new messages. */

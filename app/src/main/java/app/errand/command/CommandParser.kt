@@ -35,6 +35,7 @@ class CommandParser(
             ?: rules.volume(num)
             ?: timer(num)
             ?: alarm(clean, num)
+            ?: rules.reminderFollowUp(num)
             ?: rules.reminder(num)
             ?: rules.calendar(clean, lower, num)
             ?: transport(lower)

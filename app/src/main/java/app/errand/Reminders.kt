@@ -110,26 +110,84 @@ object Reminders {
         save(context, list)
     }
 
+    const val ACTION_DONE = "app.errand.REMINDER_DONE"
+    const val ACTION_SNOOZE = "app.errand.REMINDER_SNOOZE"
+    const val DEFAULT_SNOOZE_S = 600
+    private const val LAST = "last_reminder"
+    /** How long after going off "done" or "remind me later" still apply to a reminder. */
+    private const val LAST_VALID_MS = 6 * 3600_000L
+
+    class Fired(val id: Int, val text: String)
+
+    private fun notificationId(id: Int) = 1000 + id % 100000
+
+    private fun action(context: Context, id: Int, text: String, label: String, act: String, seconds: Int = 0, code: Int) =
+        Notification.Action.Builder(null, label, PendingIntent.getBroadcast(context, id * 4 + code,
+            Intent(context, ReminderReceiver::class.java).setAction(act).putExtra("id", id).putExtra("text", text).putExtra("seconds", seconds),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build()
+
     fun fire(context: Context, id: Int, text: String) {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Reminders", NotificationManager.IMPORTANCE_HIGH))
         runCatching {
-            nm.notify(1000 + id % 100000, Notification.Builder(context, CHANNEL)
+            nm.notify(notificationId(id), Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_mic)
                 .setContentTitle("Reminder")
                 .setContentText(text)
                 .setStyle(Notification.BigTextStyle().bigText(text))
                 .setCategory(Notification.CATEGORY_REMINDER)
                 .setAutoCancel(true)
+                .addAction(action(context, id, text, "Done", ACTION_DONE, code = 1))
+                .addAction(action(context, id, text, "10 min", ACTION_SNOOZE, 600, code = 2))
+                .addAction(action(context, id, text, "1 hour", ACTION_SNOOZE, 3600, code = 3))
                 .build())
         }
+        PreferenceManager.getDefaultSharedPreferences(context).edit {
+            putString(LAST, JSONObject().put("id", id).put("text", text).put("at", System.currentTimeMillis()).toString())
+        }
         save(context, load(context).filter { it.getInt("id") != id })
+    }
+
+    /** The reminder that went off most recently, if it's recent and not yet done or snoozed. */
+    fun last(context: Context): Fired? {
+        val o = PreferenceManager.getDefaultSharedPreferences(context).getString(LAST, null)
+            ?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return null
+        if (System.currentTimeMillis() - o.optLong("at") > LAST_VALID_MS) return null
+        return Fired(o.getInt("id"), o.getString("text"))
+    }
+
+    private fun clearLast(context: Context, id: Int) {
+        if (last(context)?.id == id) PreferenceManager.getDefaultSharedPreferences(context).edit { remove(LAST) }
+        context.getSystemService(NotificationManager::class.java).cancel(notificationId(id))
+    }
+
+    fun markDone(context: Context, id: Int) = clearLast(context, id)
+
+    fun snooze(context: Context, id: Int, text: String, seconds: Int) {
+        clearLast(context, id)
+        schedule(context, text, System.currentTimeMillis() + seconds * 1000L)
+    }
+
+    fun spokenDuration(seconds: Int): String {
+        val m = seconds / 60
+        return when {
+            m < 60 -> if (m == 1) "a minute" else "$m minutes"
+            m % 60 == 0 -> (m / 60).let { h -> if (h == 1) "an hour" else "$h hours" }
+            else -> "${m / 60} hours and ${m % 60} minutes"
+        }
     }
 }
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getIntExtra("id", 0)
+        when (intent.action) {
+            Reminders.ACTION_DONE -> { Reminders.markDone(context, id); return }
+            Reminders.ACTION_SNOOZE -> {
+                Reminders.snooze(context, id, intent.getStringExtra("text") ?: "Reminder", intent.getIntExtra("seconds", Reminders.DEFAULT_SNOOZE_S))
+                return
+            }
+        }
         if (intent.action == "app.errand.PLACE_REMINDER") {
             if (intent.hasExtra(LocationManager.KEY_PROXIMITY_ENTERING))
                 Reminders.onPlace(context, id, intent.getBooleanExtra(LocationManager.KEY_PROXIMITY_ENTERING, false))

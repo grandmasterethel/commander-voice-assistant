@@ -49,6 +49,19 @@ internal class Rules(private val now: () -> LocalDateTime) {
 
     // ---------- Reminders & notes ----------
 
+    /** Answers to a reminder that just went off: "done", "remind me later", "snooze it for an hour". */
+    fun reminderFollowUp(n: String): Command? {
+        val it = "(?:it|that|this|the reminder|that reminder|this reminder|my reminder)"
+        if (Regex("^(?:(?:i'm|i am|it's|that's|all) )?(?:done|did it|finished|complete|completed)" +
+                "|(?:mark|set) $it(?: as)? (?:done|complete|completed|finished)" +
+                "|(?:dismiss|clear) (?:the|that|this|my) reminder|reminder done|done with $it$").matches(n)) return Command.ReminderDone
+        val m = Regex("^(?:snooze(?: $it)?(?: for (.+))?|later|remind me(?: about $it)?(?: again)? later" +
+                "|remind me(?: about)? $it(?: again)?(?: in (.+))?|remind me again(?: in (.+))?)$").find(n) ?: return null
+        val span = m.groupValues.drop(1).firstOrNull { g -> g.isNotEmpty() } ?: return Command.SnoozeReminder(null)
+        val secs = Durations.find(span)?.seconds?.takeIf { s -> s >= 60 } ?: return null
+        return Command.SnoozeReminder(secs)
+    }
+
     fun reminder(n: String): Command? {
         // "if I go near a CVS, remind me to get my prescription" → body "to get my prescription if I go near a CVS".
         val body = Regex("^((?:when|whenever|if|once|as soon as|(?:the )?next time|every time|each time) i\\b.+?),? (?:remind me|set a reminder)\\b\\s*(.*)$").find(n)

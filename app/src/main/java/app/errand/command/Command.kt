@@ -91,6 +91,11 @@ sealed interface Command {
     /** When you're within [seconds] of travel from [place] ("home", "work" or a named place), each trip, until dismissed. */
     data class ApproachReminder(val text: String, val place: String, val seconds: Int) : Command
 
+    /** "Done": dismiss the reminder that last went off. */
+    data object ReminderDone : Command
+    /** "Remind me later" / "snooze it for an hour": the last reminder again after [seconds] (null: 10 minutes). */
+    data class SnoozeReminder(val seconds: Int?) : Command
+
     data object Dismiss : Command
     data class Unknown(val text: String) : Command
 }

@@ -128,6 +128,14 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
             is Command.ReadNotifications -> readNotifications(c)
             is Command.TravelTime -> travelTime(c)
             is Command.PlaceReminder -> placeReminder(c)
+            Command.ReminderDone -> Reminders.last(context)?.let { r ->
+                Reminders.markDone(context, r.id); Outcome("Done: ${r.text}.")
+            } ?: Outcome("There's no reminder to mark done.", kind = Kind.FAILED)
+            is Command.SnoozeReminder -> Reminders.last(context)?.let { r ->
+                val secs = c.seconds ?: Reminders.DEFAULT_SNOOZE_S
+                Reminders.snooze(context, r.id, r.text, secs)
+                Outcome("OK, I'll remind you again in ${Reminders.spokenDuration(secs)}.")
+            } ?: Outcome("There's no reminder to snooze.", kind = Kind.FAILED)
             is Command.NearReminder -> nearReminder(c)
             is Command.ApproachReminder -> approachReminder(c)
             Command.Dismiss -> closed

@@ -50,6 +50,18 @@
         <item>futo</item>
         <item>vosk</item>
     </string-array>
+    <string-array name="wake_when_names">
+        <item>Always</item>
+        <item>Only while charging</item>
+        <item>Only when connected to chosen Bluetooth devices</item>
+        <item>While charging or connected to chosen devices</item>
+    </string-array>
+    <string-array name="wake_when_values">
+        <item>always</item>
+        <item>charging</item>
+        <item>bluetooth</item>
+        <item>either</item>
+    </string-array>
     <string-array name="other_audio_names">
         <item>Lower it (to about a tenth in the car)</item>
         <item>Pause it</item>
