@@ -126,7 +126,43 @@ object Reminders {
             Intent(context, ReminderReceiver::class.java).setAction(act).putExtra("id", id).putExtra("text", text).putExtra("seconds", seconds),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build()
 
-    fun fire(context: Context, id: Int, text: String) {
+    /**
+     * Reads a reminder aloud if the setting asks for it, turning the volume up first if needed and back down after.
+     * [finish] is called when done (the receiver keeps the app alive until then).
+     */
+    fun speak(context: Context, text: String, finish: () -> Unit) {
+        val prefs = Prefs(context)
+        val am = context.getSystemService(android.media.AudioManager::class.java)
+        val wanted = when (prefs.speakReminders) {
+            "always" -> true
+            "bluetooth" -> Announcer.connectedNames(context).let { on ->
+                prefs.announceDevices.let { chosen -> if (chosen.isEmpty()) on.isNotEmpty() else on.any { it in chosen } }
+            }
+            else -> false
+        }
+        // Not during a call, and not over a Commander conversation.
+        if (!wanted || am.mode != android.media.AudioManager.MODE_NORMAL || AssistActivity.showing) { finish(); return }
+        val stream = android.media.AudioManager.STREAM_MUSIC
+        val max = am.getStreamMaxVolume(stream)
+        val before = am.getStreamVolume(stream)
+        val floor = when (prefs.reminderVolume) { "most" -> (max * 3 + 3) / 4; "half" -> (max + 1) / 2; else -> 0 }
+        val raised = floor > before && runCatching { am.setStreamVolume(stream, floor, 0) }.isSuccess
+        app.errand.speech.Speaker.init(context, Privacy.ttsEngine(context, prefs.privacy))
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        var ended = false
+        val end = {
+            if (!ended) {
+                ended = true
+                // Put the volume back, unless someone changed it meanwhile.
+                if (raised && am.getStreamVolume(stream) == floor) runCatching { am.setStreamVolume(stream, before, 0) }
+                finish()
+            }
+        }
+        main.postDelayed(end, 9_000) // a broadcast may only run for ~10 s
+        app.errand.speech.Speaker.say("Reminder: $text") { main.postDelayed(end, 300) }
+    }
+
+    fun fire(context: Context, id: Int, text: String, finish: () -> Unit = {}) {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Reminders", NotificationManager.IMPORTANCE_HIGH))
         runCatching {
@@ -146,6 +182,7 @@ object Reminders {
             putString(LAST, JSONObject().put("id", id).put("text", text).put("at", System.currentTimeMillis()).toString())
         }
         save(context, load(context).filter { it.getInt("id") != id })
+        speak(context, text, finish)
     }
 
     /** The reminder that went off most recently, if it's recent and not yet done or snoozed. */
@@ -189,10 +226,15 @@ class ReminderReceiver : BroadcastReceiver() {
             }
         }
         if (intent.action == "app.errand.PLACE_REMINDER") {
-            if (intent.hasExtra(LocationManager.KEY_PROXIMITY_ENTERING))
+            if (intent.hasExtra(LocationManager.KEY_PROXIMITY_ENTERING)) {
+                // Keep the app alive long enough to read the reminder aloud, if it goes off.
+                val pending = goAsync()
+                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ runCatching { pending.finish() } }, 9_500)
                 Reminders.onPlace(context, id, intent.getBooleanExtra(LocationManager.KEY_PROXIMITY_ENTERING, false))
+            }
             return
         }
-        Reminders.fire(context, id, intent.getStringExtra("text") ?: "Reminder")
+        val pending = goAsync()
+        Reminders.fire(context, id, intent.getStringExtra("text") ?: "Reminder") { runCatching { pending.finish() } }
     }
 }

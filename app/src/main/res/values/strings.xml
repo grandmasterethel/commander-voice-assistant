@@ -44,11 +44,15 @@
         <item>Automatic (phone\'s on-device recognizer)</item>
         <item>FUTO Voice Input (Whisper)</item>
         <item>Offline (Vosk)</item>
+        <item>VoxNexus 24M (download)</item>
+        <item>Parakeet 110M (download, whole sentence)</item>
     </string-array>
     <string-array name="recognizer_values">
         <item>auto</item>
         <item>futo</item>
         <item>vosk</item>
+        <item>voxnexus</item>
+        <item>parakeet</item>
     </string-array>
     <string-array name="wake_when_names">
         <item>Always</item>
@@ -61,6 +65,26 @@
         <item>charging</item>
         <item>bluetooth</item>
         <item>either</item>
+    </string-array>
+    <string-array name="speak_reminders_names">
+        <item>No, just a notification</item>
+        <item>When Bluetooth audio is connected (car, headphones)</item>
+        <item>Always</item>
+    </string-array>
+    <string-array name="speak_reminders_values">
+        <item>off</item>
+        <item>bluetooth</item>
+        <item>always</item>
+    </string-array>
+    <string-array name="reminder_volume_names">
+        <item>Leave the volume as it is</item>
+        <item>Turn it up to at least half</item>
+        <item>Turn it up to at least three quarters</item>
+    </string-array>
+    <string-array name="reminder_volume_values">
+        <item>leave</item>
+        <item>half</item>
+        <item>most</item>
     </string-array>
     <string-array name="other_audio_names">
         <item>Lower it (to about a tenth in the car)</item>

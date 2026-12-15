@@ -89,6 +89,7 @@
         <ListPreference app:key="recognizer" app:title="Speech recognition" app:defaultValue="auto"
             app:entries="@array/recognizer_names" app:entryValues="@array/recognizer_values"
             app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+        <Preference app:key="extra_models" app:title="Extra speech models" app:iconSpaceReserved="false" />
         <ListPreference app:key="mic_boost" app:title="Microphone boost" app:defaultValue="1"
             app:entries="@array/mic_boost_names" app:entryValues="@array/mic_boost_values"
             app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
@@ -98,6 +99,12 @@
         <SwitchPreferenceCompat app:key="bt_audio" app:title="Use Bluetooth in the car" app:summary="When a car kit or headset is connected, listen through its microphone and reply through its speakers" app:defaultValue="true" app:iconSpaceReserved="false" />
         <ListPreference app:key="other_audio" app:title="Music while I'm speaking" app:defaultValue="duck"
             app:entries="@array/other_audio_names" app:entryValues="@array/other_audio_values"
+            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+        <ListPreference app:key="speak_reminders" app:title="Read reminders aloud" app:defaultValue="off"
+            app:entries="@array/speak_reminders_names" app:entryValues="@array/speak_reminders_values"
+            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+        <ListPreference app:key="reminder_volume" app:title="Volume for spoken reminders" app:defaultValue="half"
+            app:entries="@array/reminder_volume_names" app:entryValues="@array/reminder_volume_values"
             app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
         <Preference app:key="setup_bluetooth" app:title="Car voice button" app:iconSpaceReserved="false" />
         <Preference app:key="announce_devices" app:title="Announce new messages" app:iconSpaceReserved="false" />

@@ -44,7 +44,19 @@ object Speaker : TextToSpeech.OnInitListener {
         queued = null
     }
 
-    private fun finished() { speaking = false; OtherAudio.releaseSoon() }
+    private var onDone: (() -> Unit)? = null
+
+    private fun finished() {
+        speaking = false; OtherAudio.releaseSoon()
+        onDone?.let { cb -> onDone = null; android.os.Handler(android.os.Looper.getMainLooper()).post(cb) }
+    }
+
+    /** Speaks [text], then calls [done] (on the main thread) when it has finished or was cut off. */
+    fun say(text: String, done: () -> Unit) {
+        onDone?.invoke()
+        onDone = done
+        say(text)
+    }
 
     fun say(text: String) {
         speaking = true

@@ -77,6 +77,10 @@ class Prefs(context: Context) {
     val btAudio get() = sp.getBoolean(BT_AUDIO, true)
     /** What happens to music and other audio while Commander speaks: "duck", "pause" or "off". */
     val otherAudio get() = sp.getString(OTHER_AUDIO, "duck")!!
+    /** Read reminders aloud when they go off: "off", "bluetooth" (in the car / with headphones) or "always". */
+    val speakReminders get() = sp.getString(SPEAK_REMINDERS, "off")!!
+    /** Make sure a spoken reminder is audible: "leave", "half" or "most" (of full volume) at least. */
+    val reminderVolume get() = sp.getString(REMINDER_VOLUME, "half")!!
     /** Bluetooth device names; while one is connected, new messages are announced. */
     var announceDevices: Set<String>
         get() = sp.getStringSet(ANNOUNCE_DEVICES, emptySet())!!
@@ -133,6 +137,8 @@ class Prefs(context: Context) {
         const val TEMP_UNIT = "temp_unit"
         const val BT_AUDIO = "bt_audio"
         const val OTHER_AUDIO = "other_audio"
+        const val SPEAK_REMINDERS = "speak_reminders"
+        const val REMINDER_VOLUME = "reminder_volume"
         const val ANNOUNCE_DEVICES = "announce_devices"
         const val ROUTINES = "routines"
         const val DEFAULT_ROUTINES = "good morning: what's the weather; what's on today"

@@ -157,10 +157,14 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         val vosk: () -> Listener = { VoskListener(this, this, prefs.endPauseMs) }
         val futoInstalled = FutoListener.intent().resolveActivity(packageManager) != null
         val futo: () -> Listener = { FutoListener(futoResult, this).also { awaitingExternal = true } }
-        return when (prefs.recognizer) {
+        val extra = app.errand.speech.ExtraModels.byId(prefs.recognizer)
+        return when {
+            extra != null -> listOf<() -> Listener>({ app.errand.speech.SherpaListener(this, this, extra, prefs.endPauseMs) }, vosk)
+            else -> when (prefs.recognizer) {
             "vosk" -> listOf(vosk)
             "futo" -> (if (futoInstalled) listOf(futo) else emptyList()) + system + vosk
             else -> system + vosk
+            }
         }
     }
 
@@ -210,7 +214,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         listener?.destroy()
         val factory = engines.getOrNull(engineIndex) ?: run { listener = null; showStatus("No speech recognizer is available. Type a command instead."); return }
         mic.isActivated = true
-        listener = factory().also { usingVosk = it is VoskListener; it.start() }
+        listener = factory().also { usingVosk = it is VoskListener || it is app.errand.speech.SherpaListener; it.start() }
     }
 
     private fun stopListening(message: String?) {

@@ -194,7 +194,14 @@ class SettingsFragment : PreferenceFragmentCompat() {
             }
             true
         }
+        click("extra_models") { ModelSettings.show(this) { refresh() } }
         findPreference<ListPreference>(Prefs.RECOGNIZER)?.setOnPreferenceChangeListener { _, value ->
+            app.errand.speech.ExtraModels.byId(value as String)?.let { m ->
+                if (!app.errand.speech.ExtraModels.installed(requireContext(), m)) {
+                    ModelSettings.manage(this, m) { refresh() }
+                    return@setOnPreferenceChangeListener false // set once the download finishes
+                }
+            }
             if (value == "futo" && app.errand.speech.FutoListener.intent().resolveActivity(requireContext().packageManager) == null) {
                 Toast.makeText(requireContext(), "FUTO Voice Input isn't installed; Commander will use the phone's recognizer until it is.", Toast.LENGTH_LONG).show()
             }
@@ -310,6 +317,8 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 summary = pr.wakeDevices.ifEmpty { null }?.joinToString(", ") ?: "None chosen. Tap to choose your car"
             }
         }
+        findPreference<Preference>("extra_models")?.apply { isVisible = !BuildConfig.OFFLINE; summary = ModelSettings.summary(this@SettingsFragment) }
+        findPreference<ListPreference>(Prefs.RECOGNIZER)?.let { lp -> Prefs(ctx).recognizer.let { if (lp.value != it) lp.value = it } }
         findPreference<SwitchPreferenceCompat>(Prefs.WAKE_ENABLED)?.summary =
             "Uses a lot of battery: the microphone and processor stay on. Best only when the phone is plugged in." +
                 if (!isAssistant) " Works best with Commander as the default assistant, so it can open over other apps." else ""
