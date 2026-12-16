@@ -1,0 +1,6 @@
+- Runs on Android 11 and 32-bit devices (e.g. Echo Show 5 on LineageOS); smaller per-processor APKs.
+- Optional downloadable speech models: VoxNexus 24M and Parakeet 110M.
+- Music is lowered or paused while Commander speaks.
+- Reminders: read aloud (optional), Done/Later buttons, "set a reminder", a screen to edit or delete them.
+- Wake word can listen only while charging or connected to your car.
+- Home/work addresses are found on the map straight away.

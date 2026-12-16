@@ -92,7 +92,7 @@ The project was called Errand at first; the Kotlin package (`app.errand`) and so
 
 - `command/` — the parser (pure Kotlin, unit-tested) and the `Command` model.
 - `CommandExecutor` — hands commands to the clock, music and maps apps via standard Android intents.
-- `speech/` — recognizers: phone's on-device, FUTO Voice Input (Whisper), offline Vosk; text-to-speech.
+- `speech/` — recognizers: phone's on-device, FUTO Voice Input (Whisper), offline Vosk, and optional downloadable models (VoxNexus 24M, Parakeet 110M) run with sherpa-onnx; text-to-speech.
 - `assistant/` — the VoiceInteractionService that makes Commander selectable as the digital assistant.
 - `wake/` — wake-word foreground service (Vosk keyword grammar).
 - `keys/` — accessibility service for volume-key triggers.
@@ -101,4 +101,4 @@ The bundled offline model is vosk-model-small-en-us-0.15 (Apache 2.0).
 
 ## Licence
 
-Commander is free software under the GNU General Public License, version 3 or later (see `LICENSE`). The bundled Vosk model and the Vosk library are Apache-2.0.
+Commander is free software under the GNU General Public License, version 3 or later (see `LICENSE`). The bundled Vosk model and the Vosk library are Apache-2.0. sherpa-onnx (k2-fsa, included as its release AAR in `app/libs`) is Apache-2.0. The optional downloadable models are not part of Commander and keep their own licences: Parakeet 110M (NVIDIA) is CC BY 4.0; VoxNexus 24M is under the VoxNexus ASR Community License (free for personal use; Powered by VoxNexus).

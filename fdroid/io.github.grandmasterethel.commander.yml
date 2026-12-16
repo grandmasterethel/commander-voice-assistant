@@ -16,9 +16,9 @@ AntiFeatures:
     en-US: The optional YouTube Music lookup queries YouTube's unofficial search endpoint. It is used only when YouTube Music is chosen as the music app.
 
 Builds:
-  - versionName: 1.0.5
-    versionCode: 1051
-    commit: v1.0.5
+  - versionName: 1.0.6
+    versionCode: 1061
+    commit: v1.0.6
     subdir: app
     gradle:
       - full
@@ -26,10 +26,12 @@ Builds:
       - abi=armeabi-v7a
     # The bundled Vosk speech model (app/src/main/assets/model-en-us) is Apache-2.0 data
     # (vosk-model-small-en-us-0.15). Vosk and JNA come from Maven Central.
+    # TODO before submitting: app/libs/sherpa-onnx-static-link-onnxruntime-2.0.4.aar is the prebuilt
+    # upstream release (Apache-2.0); F-Droid needs it built from source (srclibs) or left out of its build.
 
-  - versionName: 1.0.5
-    versionCode: 1052
-    commit: v1.0.5
+  - versionName: 1.0.6
+    versionCode: 1062
+    commit: v1.0.6
     subdir: app
     gradle:
       - full
@@ -41,5 +43,5 @@ VercodeOperation:
   - 10*%c+1
   - 10*%c+2
 UpdateCheckMode: Tags
-CurrentVersion: 1.0.5
-CurrentVersionCode: 1052
+CurrentVersion: 1.0.6
+CurrentVersionCode: 1062
