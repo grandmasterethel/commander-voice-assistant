@@ -296,7 +296,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
             else "Tap and allow Commander so it can switch silent mode and Do Not Disturb"
         for (place in listOf("home", "work")) findPreference<Preference>("place_$place")?.summary =
             if (Places.isSaved(ctx, place)) "✓ Saved from your location. Used for place reminders and journey times"
-            else "Not set: uses the $place address. Tap to use where you are now (needed for “remind me when I get $place” offline)"
+            else "Not set: uses the $place address. Tap to use where you are now (needed for “remind me when I get ${if (place == "home") "home" else "to work"}” offline)"
         findPreference<Preference>("announce_devices")?.summary = Prefs(ctx).announceDevices.let { d ->
             if (d.isEmpty()) "Off. Tap to choose your car (or headphones): when a message arrives while it's connected, Commander asks \u201cShall I read it?\u201d"
             else "While connected to ${d.joinToString(", ")}: \u201cNew message from Sam. Shall I read it?\u201d"
