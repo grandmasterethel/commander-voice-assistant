@@ -202,6 +202,15 @@ class SettingsFragment : PreferenceFragmentCompat() {
             true
         }
         click("extra_models") { ModelSettings.show(this) { refresh() } }
+        findPreference<ListPreference>(Prefs.VOICE)?.setOnPreferenceChangeListener { _, value ->
+            app.errand.speech.ExtraModels.voiceById(value as String)?.let { m ->
+                if (!app.errand.speech.ExtraModels.installed(requireContext(), m)) {
+                    ModelSettings.manage(this, m) { refresh() }
+                    return@setOnPreferenceChangeListener false // set once the download finishes
+                }
+            }
+            true
+        }
         findPreference<ListPreference>(Prefs.RECOGNIZER)?.setOnPreferenceChangeListener { _, value ->
             app.errand.speech.ExtraModels.byId(value as String)?.let { m ->
                 if (!app.errand.speech.ExtraModels.installed(requireContext(), m)) {
@@ -325,6 +334,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
         findPreference<Preference>("extra_models")?.apply { isVisible = !BuildConfig.OFFLINE; summary = ModelSettings.summary(this@SettingsFragment) }
         findPreference<ListPreference>(Prefs.RECOGNIZER)?.let { lp -> Prefs(ctx).recognizer.let { if (lp.value != it) lp.value = it } }
+        findPreference<ListPreference>(Prefs.VOICE)?.let { lp -> Prefs(ctx).voice.let { if (lp.value != it) lp.value = it } }
         findPreference<SwitchPreferenceCompat>(Prefs.WAKE_ENABLED)?.summary =
             "Uses a lot of battery: the microphone and processor stay on. Best only when the phone is plugged in." +
                 if (!isAssistant) " Works best with Commander as the default assistant, so it can open over other apps." else ""

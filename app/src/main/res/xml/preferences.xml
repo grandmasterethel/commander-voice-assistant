@@ -115,5 +115,8 @@
         <ListPreference app:key="reply_style" app:title="Replies" app:defaultValue="spoken"
             app:entries="@array/reply_style_names" app:entryValues="@array/reply_style_values"
             app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+        <ListPreference app:key="voice" app:title="Voice" app:defaultValue="system"
+            app:entries="@array/voice_names" app:entryValues="@array/voice_values"
+            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
     </PreferenceCategory>
 </PreferenceScreen>

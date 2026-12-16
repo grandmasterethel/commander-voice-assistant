@@ -45,7 +45,8 @@ object ModelSettings {
                 .setNeutralButton("Delete") { _, _ ->
                     ExtraModels.delete(ctx, m)
                     val sp = PreferenceManager.getDefaultSharedPreferences(ctx)
-                    if (sp.getString(Prefs.RECOGNIZER, "auto") == m.id) sp.edit().putString(Prefs.RECOGNIZER, "vosk").apply()
+                    if (sp.getString(prefKey(m), "") == m.id)
+                        sp.edit().putString(prefKey(m), if (prefKey(m) == Prefs.VOICE) "system" else "vosk").apply()
                     onChanged()
                 }
                 .setNegativeButton("Close", null)
@@ -65,7 +66,15 @@ object ModelSettings {
             .show()
     }
 
+    /** The setting a model is chosen in: a voice, or a recognizer. */
+    private fun prefKey(m: ExtraModels.Model) = if (m.kind == ExtraModels.Kind.VOICE_VITS) Prefs.VOICE else Prefs.RECOGNIZER
+
     private fun about(m: ExtraModels.Model) = when (m.id) {
+        ExtraModels.GLADOS.id ->
+            "Commander answers in the voice of GLaDOS from Portal.\n\n" +
+                "A fan-made voice (Piper, trained on the character's lines), packaged by the sherpa-onnx project. " +
+                "It runs on the phone, with no internet needed once downloaded. For personal use.\n\n" +
+                "If it ever fails, Commander uses the phone's voice instead."
         ExtraModels.PARAKEET.id ->
             "NVIDIA's Parakeet: very accurate English recognition, running on the phone.\n\n" +
                 "⚠ It works on the whole sentence: no words appear while you speak; they come all at once after you stop.\n\n" +
@@ -88,7 +97,10 @@ object ModelSettings {
             isSingleLine = true
         }
         val pad = (20 * ctx.resources.displayMetrics.density).toInt()
-        val box = LinearLayout(ctx).apply { setPadding(pad, pad / 2, pad, 0); addView(input) }
+        val box = LinearLayout(ctx).apply {
+            setPadding(pad, pad / 2, pad, 0)
+            addView(input, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
         AlertDialog.Builder(ctx)
             .setTitle("Hugging Face access token")
             .setMessage("Paste a “Read” token from huggingface.co/settings/tokens, from the account that accepted the licence. " +
@@ -131,16 +143,16 @@ object ModelSettings {
                     else Toast.makeText(ctx, error, Toast.LENGTH_LONG).show()
                     return@post
                 }
-                PreferenceManager.getDefaultSharedPreferences(ctx).edit().putString(Prefs.RECOGNIZER, m.id).apply()
-                Toast.makeText(ctx, "${m.name} is ready and now used for speech recognition.", Toast.LENGTH_LONG).show()
+                PreferenceManager.getDefaultSharedPreferences(ctx).edit().putString(prefKey(m), m.id).apply()
+                Toast.makeText(ctx, if (prefKey(m) == Prefs.VOICE) "Commander now speaks as ${m.name}." else "${m.name} is ready and now used for speech recognition.", Toast.LENGTH_LONG).show()
                 if (f.isAdded) onChanged()
             }
         }.start()
     }
 
     private fun use(f: Fragment, m: ExtraModels.Model) {
-        PreferenceManager.getDefaultSharedPreferences(f.requireContext()).edit().putString(Prefs.RECOGNIZER, m.id).apply()
-        toast(f, "Using ${m.name} for speech recognition.")
+        PreferenceManager.getDefaultSharedPreferences(f.requireContext()).edit().putString(prefKey(m), m.id).apply()
+        toast(f, if (prefKey(m) == Prefs.VOICE) "Commander now speaks as ${m.name}." else "Using ${m.name} for speech recognition.")
     }
 
     private fun open(f: Fragment, url: String) { runCatching { f.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }

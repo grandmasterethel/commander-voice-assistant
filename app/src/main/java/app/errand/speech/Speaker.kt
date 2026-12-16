@@ -14,6 +14,10 @@ object Speaker : TextToSpeech.OnInitListener {
 
     private var engine: String? = null
     private var prefs: app.errand.Prefs? = null
+    private var appContext: Context? = null
+    /** Bumped for each utterance, so a downloaded voice finishing an old one doesn't end the new one. */
+    private var utterance = 0
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
 
     /** True from asking to speak until the speech has finished. */
     @Volatile var speaking = false
@@ -23,6 +27,7 @@ object Speaker : TextToSpeech.OnInitListener {
     fun init(context: Context, enginePkg: String? = null) {
         OtherAudio.init(context)
         prefs = app.errand.Prefs(context.applicationContext)
+        appContext = context.applicationContext
         if (tts != null && engine == enginePkg) return
         tts?.shutdown(); ready = false
         engine = enginePkg
@@ -40,7 +45,7 @@ object Speaker : TextToSpeech.OnInitListener {
             @Deprecated("Deprecated in Java") override fun onError(id: String?) { finished() }
             override fun onError(id: String?, errorCode: Int) { finished() }
         })
-        queued?.let { say(it) }
+        queued?.let { systemSay(it) }
         queued = null
     }
 
@@ -58,16 +63,40 @@ object Speaker : TextToSpeech.OnInitListener {
         say(text)
     }
 
+    /** The downloaded voice chosen in settings, if it's there. */
+    private fun voice(): ExtraModels.Model? {
+        val ctx = appContext ?: return null
+        return ExtraModels.voiceById(prefs?.voice ?: return null)?.takeIf { ExtraModels.installed(ctx, it) }
+    }
+
     fun say(text: String) {
         speaking = true
+        val id = ++utterance
+        // Over a Bluetooth car kit, replies go out on the call audio path so the car plays them.
+        val usage = if (BtAudio.active) AudioAttributes.USAGE_VOICE_COMMUNICATION else AudioAttributes.USAGE_ASSISTANT
+        val v = voice()
+        if (v != null) {
+            tts?.stop()
+            OtherAudio.hold(prefs?.otherAudio ?: "duck", BtAudio.active)
+            SherpaVoice.speak(appContext!!, v, text, usage) { ok ->
+                main.post {
+                    if (id != utterance) return@post // a newer utterance has taken over
+                    if (ok) finished() else systemSay(text) // the voice failed: use the phone's
+                }
+            }
+            return
+        }
+        systemSay(text)
+    }
+
+    private fun systemSay(text: String) {
         if (!ready) { queued = text; return }
         OtherAudio.hold(prefs?.otherAudio ?: "duck", BtAudio.active)
-        // Over a Bluetooth car kit, replies go out on the call audio path so the car plays them.
         tts?.setAudioAttributes(AudioAttributes.Builder()
             .setUsage(if (BtAudio.active) AudioAttributes.USAGE_VOICE_COMMUNICATION else AudioAttributes.USAGE_ASSISTANT)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
         if (tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "errand") != TextToSpeech.SUCCESS) finished()
     }
 
-    fun stop() { queued = null; tts?.stop(); finished() }
+    fun stop() { queued = null; utterance++; SherpaVoice.stop(); tts?.stop(); finished() }
 }

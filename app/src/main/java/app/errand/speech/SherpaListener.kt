@@ -63,6 +63,7 @@ class SherpaListener(
             when (model.kind) {
                 ExtraModels.Kind.STREAMING_TRANSDUCER -> streaming(queue)
                 ExtraModels.Kind.OFFLINE_NEMO_CTC -> wholeSentence(queue)
+                ExtraModels.Kind.VOICE_VITS -> fail("That's a voice, not a recognizer.", true)
             }
         } catch (_: InterruptedException) {
         } catch (e: Throwable) {

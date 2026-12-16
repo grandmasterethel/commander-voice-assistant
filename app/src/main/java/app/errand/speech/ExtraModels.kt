@@ -19,7 +19,7 @@ import java.security.MessageDigest
 object ExtraModels {
     private const val TAG = "Errand"
 
-    enum class Kind { STREAMING_TRANSDUCER, OFFLINE_NEMO_CTC }
+    enum class Kind { STREAMING_TRANSDUCER, OFFLINE_NEMO_CTC, VOICE_VITS }
 
     class Model(
         /** Also the "Speech recognition" setting's value. */
@@ -37,15 +37,25 @@ object ExtraModels {
         "https://huggingface.co/nvidia/parakeet-tdt_ctc-110m", needsToken = false)
     val VOXNEXUS = Model("voxnexus", "VoxNexus 24M", Kind.STREAMING_TRANSDUCER, 27,
         "https://huggingface.co/voxnexusai/VoxNexus-ASR-en-24M-v1", needsToken = true)
+    /** A voice for Commander's replies (Piper VITS, via sherpa-onnx). */
+    val GLADOS = Model("glados", "GLaDOS", Kind.VOICE_VITS, 35,
+        "https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models", needsToken = false)
+    /** Speech recognizers (the "Speech recognition" setting). */
     val all = listOf(VOXNEXUS, PARAKEET)
+    val voices = listOf(GLADOS)
 
     fun byId(id: String) = all.firstOrNull { it.id == id }
+    fun voiceById(id: String) = voices.firstOrNull { it.id == id }
 
     // Parakeet: sherpa-onnx's packaging of NVIDIA's model, one archive with a published SHA-256.
     private const val PARAKEET_URL =
         "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet_tdt_ctc_110m-en-36000-int8.tar.bz2"
     private const val PARAKEET_SHA256 = "17f945007b52ccd8b7200ffc7c5652e9e8e961dfdf479cefcabd06cf5703630b"
     private val PARAKEET_FILES = setOf("model.int8.onnx", "tokens.txt")
+
+    private const val GLADOS_URL =
+        "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-glados-high-int8.tar.bz2"
+    private const val GLADOS_SHA256 = "821ddc862c06993c5e5c9c3594ed59fc4690a887b43ca2d1bebcf069326316c7"
 
     // VoxNexus: pinned to one revision, so the files can't change underneath; checked against its SHA256SUMS.
     private const val VOX_BASE =
@@ -56,7 +66,7 @@ object ExtraModels {
     fun installed(context: Context, m: Model) = File(dir(context, m), "ready").exists()
 
     fun delete(context: Context, m: Model) {
-        SherpaListener.forget(m.id)
+        SherpaListener.forget(m.id); SherpaVoice.forget(m.id)
         dir(context, m).deleteRecursively()
     }
 
@@ -76,11 +86,14 @@ object ExtraModels {
         val tmp = File(context.filesDir, "models/${m.id}.part").apply { deleteRecursively(); mkdirs() }
         try {
             when (m.id) {
-                PARAKEET.id -> downloadParakeet(tmp, progress, cancelled)
+                PARAKEET.id -> downloadArchive(PARAKEET_URL, PARAKEET_SHA256, tmp, progress, cancelled) { it in PARAKEET_FILES }
+                    .let { if (it.map { f -> f.substringAfterLast('/') }.toSet() != PARAKEET_FILES) throw IOException("The download didn't contain the model files") }
+                GLADOS.id -> downloadArchive(GLADOS_URL, GLADOS_SHA256, tmp, progress, cancelled) { true }
+                    .let { if ("en_US-glados-high.onnx" !in it || "tokens.txt" !in it) throw IOException("The download didn't contain the voice files") }
                 VOXNEXUS.id -> downloadVoxNexus(tmp, token, progress, cancelled)
             }
             File(tmp, "ready").writeText("ok")
-            SherpaListener.forget(m.id)
+            SherpaListener.forget(m.id); SherpaVoice.forget(m.id)
             target.deleteRecursively()
             if (!tmp.renameTo(target)) throw IOException("Couldn't save the model")
         } finally {
@@ -120,25 +133,34 @@ object ExtraModels {
 
     private fun hex(d: MessageDigest) = d.digest().joinToString("") { "%02x".format(it) }
 
-    private fun downloadParakeet(tmp: File, progress: (Long, Long) -> Unit, cancelled: () -> Boolean) {
-        val c = open(PARAKEET_URL, null)
+    /**
+     * Downloads a .tar.bz2 from [url], checks the whole download against [sha256], and unpacks the entries [keep] wants
+     * into [tmp], dropping the archive's top folder. Returns the paths unpacked (relative to [tmp]).
+     */
+    private fun downloadArchive(url: String, sha256: String, tmp: File, progress: (Long, Long) -> Unit, cancelled: () -> Boolean,
+                                keep: (String) -> Boolean): Set<String> {
+        val c = open(url, null)
         try {
             val total = c.contentLengthLong
             val sha = MessageDigest.getInstance("SHA-256")
             val raw = DigestInputStream(Counting(c.inputStream.buffered(1 shl 16), total, 0, total, progress, cancelled), sha)
             val tar = TarArchiveInputStream(BZip2CompressorInputStream(raw))
             val found = mutableSetOf<String>()
+            val root = tmp.canonicalFile
             while (true) {
                 val e = tar.nextEntry ?: break
-                val name = e.name.substringAfterLast('/')
-                if (e.isDirectory || name !in PARAKEET_FILES || e.name.contains("..")) continue
-                File(tmp, name).outputStream().use { tar.copyTo(it) }
-                found += name
+                val rel = e.name.substringAfter('/', "").trimEnd('/')
+                if (rel.isEmpty() || e.isDirectory || !e.isFile || !keep(rel)) continue
+                val out = File(root, rel).canonicalFile
+                if (!out.path.startsWith(root.path + File.separator)) continue // never write outside the folder
+                out.parentFile?.mkdirs()
+                out.outputStream().use { tar.copyTo(it) }
+                found += rel
             }
             // Read whatever follows the archive, so the checksum covers the whole download.
             val buf = ByteArray(1 shl 16); while (raw.read(buf) >= 0) { }
-            if (hex(sha) != PARAKEET_SHA256) throw IOException("The download was damaged (checksum mismatch). Try again.")
-            if (found != PARAKEET_FILES) throw IOException("The download didn't contain the model files")
+            if (hex(sha) != sha256) throw IOException("The download was damaged (checksum mismatch). Try again.")
+            return found
         } finally { c.disconnect() }
     }
 
