@@ -99,6 +99,58 @@ object Reminders {
         fire(context, id, r.getString("text"))
     }
 
+    // ---------- Listing, editing and cancelling ----------
+
+    /** One reminder of any kind, for the Reminders screen and "what are my reminders". */
+    class Entry(val id: Int, val text: String, val at: Long?, val place: String?, val leaving: Boolean, val repeating: Boolean) {
+        val timed get() = at != null
+    }
+
+    /** Every reminder still to come: timed ones by time, then place ones, then repeating place reminders. */
+    fun entries(context: Context): List<Entry> {
+        val mine = load(context).filter(::live).map { o ->
+            if (isPlace(o)) Entry(o.getInt("id"), o.getString("text"), null, o.optString("place"), o.optBoolean("leaving"), false)
+            else Entry(o.getInt("id"), o.getString("text"), o.getLong("at"), null, false, false)
+        }
+        val repeating = PlaceWatch.all(context).map { o -> Entry(o.getInt("id"), o.getString("text"), null, PlaceWatch.describe(o).substringBeforeLast(": "), false, true) }
+        return mine.filter { it.timed }.sortedBy { it.at } + mine.filter { !it.timed } + repeating
+    }
+
+    /** "Today at 5:00 pm", "When you get home", "Each time you're at a supermarket". */
+    fun whenText(context: Context, e: Entry): String = when {
+        e.repeating -> "Each time you're " + e.place
+        e.at != null -> {
+            val t = java.time.Instant.ofEpochMilli(e.at).atZone(java.time.ZoneId.systemDefault()).toLocalDateTime()
+            dayText(t.toLocalDate()).replaceFirstChar { it.uppercase() } + " at " +
+                android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(e.at))
+        }
+        e.leaving -> "When you leave ${e.place}"
+        else -> when (e.place) { "home" -> "When you get home"; "here" -> "When you get back here"; else -> "When you get to ${e.place}" }
+    }
+
+    fun cancel(context: Context, e: Entry) {
+        if (e.repeating) { PlaceWatch.remove(context, e.id); return }
+        val list = load(context)
+        val r = list.firstOrNull { it.getInt("id") == e.id } ?: return
+        if (isPlace(r)) runCatching { context.getSystemService(LocationManager::class.java).removeProximityAlert(placeIntent(context, e.id)) }
+        else PendingIntent.getBroadcast(context, e.id, Intent(context, ReminderReceiver::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE)?.let {
+            context.getSystemService(AlarmManager::class.java).cancel(it); it.cancel()
+        }
+        save(context, list.filter { it.getInt("id") != e.id })
+    }
+
+    /** New wording, and for a timed reminder optionally a new time. */
+    fun edit(context: Context, e: Entry, text: String, at: Long? = null) {
+        if (e.repeating) { PlaceWatch.rename(context, e.id, text); return }
+        val list = load(context)
+        val r = list.firstOrNull { it.getInt("id") == e.id } ?: return
+        r.put("text", text)
+        if (at != null && !isPlace(r)) r.put("at", at)
+        save(context, list)
+        if (!isPlace(r)) arm(context, e.id, text, r.getLong("at"))
+    }
+
     /** After a reboot or an app update, alarms and proximity alerts are gone; set them again. */
     fun rearm(context: Context) {
         val now = System.currentTimeMillis()

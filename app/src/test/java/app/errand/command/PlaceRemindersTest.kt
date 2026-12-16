@@ -43,4 +43,6 @@ class PlaceRemindersTest {
     @Test fun remindMeAgainIn20() = assertEquals(SnoozeReminder(1200), parse("remind me again in 20 minutes"))
     @Test fun remindMeAboutItIn5() = assertEquals(SnoozeReminder(300), parse("remind me about it in 5 minutes"))
     @Test fun ordinaryReminderStillWorks() = assertEquals(Reminder("Call dave", LocalDateTime.of(2026, 12, 13, 15, 0)), parse("remind me at 3 pm to call dave"))
+    @Test fun whatAreMyReminders() = assertEquals(ListReminders, parse("what are my reminders"))
+    @Test fun showMyReminders() = assertEquals(ListReminders, parse("show me my reminders"))
 }

@@ -51,6 +51,8 @@ internal class Rules(private val now: () -> LocalDateTime) {
 
     /** Answers to a reminder that just went off: "done", "remind me later", "snooze it for an hour". */
     fun reminderFollowUp(n: String): Command? {
+        if (Regex("^(?:(?:what are|what're|show|list|read|tell me|check)(?: me)?(?: all)? my reminders|(?:do i have )?any reminders|my reminders|reminders)$").matches(n))
+            return Command.ListReminders
         val it = "(?:it|that|this|the reminder|that reminder|this reminder|my reminder)"
         if (Regex("^(?:(?:i'm|i am|it's|that's|all) )?(?:done|did it|finished|complete|completed)" +
                 "|(?:mark|set) $it(?: as)? (?:done|complete|completed|finished)" +

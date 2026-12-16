@@ -128,6 +128,12 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
             is Command.ReadNotifications -> readNotifications(c)
             is Command.TravelTime -> travelTime(c)
             is Command.PlaceReminder -> placeReminder(c)
+            Command.ListReminders -> Reminders.entries(context).let { all ->
+                if (all.isEmpty()) Outcome("You don't have any reminders.", kind = Kind.ANSWER)
+                else Outcome((if (all.size == 1) "You have one reminder: " else "You have ${all.size} reminders: ") +
+                    all.take(5).joinToString("; ") { "${Reminders.whenText(context, it).replaceFirstChar { c -> c.lowercase() }}, ${it.text.lowercase()}" } +
+                    (if (all.size > 5) "; and ${all.size - 5} more. They're all in Commander's settings, under Reminders." else "."), kind = Kind.ANSWER)
+            }
             Command.ReminderDone -> Reminders.last(context)?.let { r ->
                 Reminders.markDone(context, r.id); Outcome("Done: ${r.text}.")
             } ?: Outcome("There's no reminder to mark done.", kind = Kind.FAILED)

@@ -123,6 +123,8 @@ object PlaceWatch {
         return o
     }
 
+    fun rename(c: Context, id: Int, text: String) = update(c, id) { it.put("text", text) }
+
     fun remove(c: Context, id: Int) {
         all(c).firstOrNull { it.getInt("id") == id }?.let { disarm(c, it) }
         saveAll(c, all(c).filter { it.getInt("id") != id })

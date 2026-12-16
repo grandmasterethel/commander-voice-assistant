@@ -131,7 +131,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
         click("place_home") { choosePlace("home") }
         click("place_work") { choosePlace("work") }
-        click("place_reminders") { showPlaceReminders() }
+        click("place_reminders") { RemindersScreen.show(this) { refresh() } }
         fillEventCalendars()
         findPreference<SwitchPreferenceCompat>(Prefs.ADD_EVENTS_DIRECTLY)?.setOnPreferenceChangeListener { _, value ->
             if (value == true) calendarWrite.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR))
@@ -308,9 +308,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
             if (Compat.granted(ctx, Manifest.permission.BLUETOOTH_CONNECT))
                 "✓ The car's voice button can start Commander"
             else "Tap to allow Nearby devices, so the voice button on your steering wheel can start Commander"
-        findPreference<Preference>("place_reminders")?.summary = PlaceWatch.all(ctx).size.let { n ->
-            if (n == 0) "Repeating reminders for places, shops and journeys" else "$n active. Tap to see or stop them"
-        }
+        findPreference<Preference>("place_reminders")?.summary = RemindersScreen.summary(this)
         Prefs(ctx).let { pr ->
             findPreference<Preference>("wake_devices")?.apply {
                 isVisible = pr.wakeWhen == "bluetooth" || pr.wakeWhen == "either"
@@ -468,23 +466,6 @@ class SettingsFragment : PreferenceFragmentCompat() {
     }
 
     /** Repeating place reminders: tap one to stop it. */
-    private fun showPlaceReminders() {
-        val list = PlaceWatch.all(requireContext())
-        if (list.isEmpty()) {
-            AlertDialog.Builder(requireContext()).setTitle("Place reminders")
-                .setMessage("None yet. Try “remind me to buy eggs when I go to the supermarket” or “remind me to start dinner when I'm an hour from home”.")
-                .setPositiveButton(android.R.string.ok, null).show()
-            return
-        }
-        AlertDialog.Builder(requireContext()).setTitle("Tap a reminder to stop it")
-            .setItems(list.map { PlaceWatch.describe(it) }.toTypedArray()) { _, i ->
-                AlertDialog.Builder(requireContext()).setMessage("Stop this reminder?\n\n${PlaceWatch.describe(list[i])}")
-                    .setPositiveButton("Stop") { _, _ -> PlaceWatch.remove(requireContext(), list[i].getInt("id")); refresh() }
-                    .setNegativeButton(android.R.string.cancel, null).show()
-            }
-            .setNegativeButton(android.R.string.cancel, null).show()
-    }
-
     private fun showHelp() {
         AlertDialog.Builder(requireContext())
             .setTitle("Things you can say")
