@@ -115,26 +115,36 @@ internal fun CommandExecutor.readNotifications(c: Command.ReadNotifications): Ou
 }
 
 /** Read [shown] (newest first) aloud after [head], then offer to reply to the newest message that can take one. */
-private fun CommandExecutor.readOut(head: String, shown: List<Item>): Outcome {
-    // Grouped by app, so the app's name is said once: "Signal: Sam says … Alex says …".
-    val body = shown.groupBy { it.app }.entries.joinToString(" ") { (app, group) ->
-        "$app: " + group.joinToString(" ") { i ->
-            val text = i.text.replace(Regex("\\s+"), " ").trim().let { if (it.length > 180) it.take(177).trimEnd() + "…" else it }
-            val end = if (text.endsWith('.') || text.endsWith('!') || text.endsWith('?') || text.endsWith('…')) "" else "."
-            if (i.who != null) "${i.who} says, $text$end" else "$text$end"
-        }
+/**
+ * Reads [shown] out. [quick] (announced messages): "Sam says: … Wanna reply?" without the app's name, and a reply
+ * keeps the conversation going ([key] is its notification, see [Announcer.engaged]).
+ */
+private fun CommandExecutor.readOut(head: String, shown: List<Item>, quick: Boolean = false, key: String? = null): Outcome {
+    fun line(i: Item): String {
+        val text = i.text.replace(Regex("\\s+"), " ").trim().let { if (it.length > 180) it.take(177).trimEnd() + "…" else it }
+        val end = if (text.endsWith('.') || text.endsWith('!') || text.endsWith('?') || text.endsWith('…')) "" else "."
+        val who = if (quick) i.who ?: i.replyTo else i.who
+        return if (who == null) "$text$end" else if (quick) "$who says: $text$end" else "$who says, $text$end"
     }
+    // Grouped by app, so the app's name is said once: "Signal: Sam says … Alex says …". Oldest first in quick mode.
+    val body = if (quick) shown.sortedBy { it.time }.joinToString(" ") { line(it) }
+        else shown.groupBy { it.app }.entries.joinToString(" ") { (app, group) -> "$app: " + group.joinToString(" ") { line(it) } }
     // Offer to reply to the newest message whose notification has a reply button.
     val target = shown.firstOrNull { it.reply != null && it.replyTo != null }
         ?: return Outcome("$head $body".trim(), kind = Kind.ANSWER)
     val conversations = shown.mapNotNull { it.replyTo }.distinct().size
-    val question = if (conversations > 1) "Do you wish to reply to ${target.replyTo}?" else "Do you wish to reply?"
-    return Outcome("$head $body $question".trim(), kind = Kind.ANSWER, ask = replyFlow(target))
+    val question = when {
+        conversations > 1 -> "Do you wish to reply to ${target.replyTo}?"
+        quick -> "Wanna reply?"
+        else -> "Do you wish to reply?"
+    }
+    return Outcome("$head $body $question".trim(), kind = Kind.ANSWER, ask = replyFlow(target, key))
 }
 
 /**
  * A message just arrived while connected to a chosen Bluetooth device (see [Announcer]):
- * "New message from Sam. Shall I read it?" → yes → read it → "Do you wish to reply?" …
+ * "Signal message from Sam. Read it?" → yes → "Sam says: … Wanna reply?" … Once you've listened, Sam's next messages
+ * (for [Announcer.CHAT_MS]) skip the question. Two "no"s in a row offer to mute Sam for [Announcer.SNOOZE_MS].
  * [since]: only messages newer than this are read.
  */
 internal fun CommandExecutor.announceMessage(key: String, since: Long): Outcome {
@@ -142,20 +152,31 @@ internal fun CommandExecutor.announceMessage(key: String, since: Long): Outcome 
     val s = runCatching { MediaListener.instance?.activeNotifications?.firstOrNull { it.key == key } }.getOrNull() ?: return gone
     val items = itemsOf(s).filter { it.time > since }.ifEmpty { itemsOf(s).takeLast(1) }.sortedByDescending { it.time }
     val newest = items.firstOrNull() ?: return gone
+    if (Announcer.chatting(key)) { Announcer.engaged(key); return readOut("", items, quick = true, key = key) }
     val from = newest.replyTo ?: newest.who ?: newest.app
-    val what = if (items.size == 1) "New message" else "${items.size} new messages"
-    return Outcome("$what from $from. Shall I read ${if (items.size == 1) "it" else "them"}?", kind = Kind.ANSWER, ask = CommandExecutor.Ask.YesNo(
-        onYes = { readOut("", items) },
-        onNo = { Outcome("OK.") },
+    val what = if (items.size == 1) "${newest.app} message" else "${items.size} ${newest.app} messages"
+    return Outcome("$what from $from. Read ${if (items.size == 1) "it" else "them"}?", kind = Kind.ANSWER, ask = CommandExecutor.Ask.YesNo(
+        onYes = { Announcer.engaged(key); readOut("", items, quick = true, key = key) },
+        onNo = {
+            if (Announcer.declined(key) < 2) Outcome("OK.")
+            else Outcome("OK. Shall I mute $from for ${Announcer.SNOOZE_MS / 60_000} minutes?", kind = Kind.ANSWER, ask = CommandExecutor.Ask.YesNo(
+                onYes = {
+                    val until = System.currentTimeMillis() + Announcer.SNOOZE_MS
+                    Announcer.snooze(key, until)
+                    Outcome("OK, I won't announce messages from $from until ${android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(until))}.")
+                },
+                onNo = { Announcer.forgetDeclines(key); Outcome("OK.") },
+            ))
+        },
     ))
 }
 
 /** "Do you wish to reply?" → yes → "What's the message?" → the message → "I got '…'. Would you like me to send it?" → yes → sent. */
-private fun CommandExecutor.replyFlow(target: Item): CommandExecutor.Ask = CommandExecutor.Ask.YesNo(
+private fun CommandExecutor.replyFlow(target: Item, key: String? = null): CommandExecutor.Ask = CommandExecutor.Ask.YesNo(
     onYes = {
         Outcome("What's the message?", kind = Kind.ANSWER, ask = CommandExecutor.Ask.Dictate { text ->
             Outcome("I got \u201c$text\u201d. Would you like me to send it?", kind = Kind.ANSWER, ask = CommandExecutor.Ask.YesNo(
-                onYes = { sendReply(target, text) },
+                onYes = { sendReply(target, text).also { if (key != null && it.kind != Kind.FAILED) Announcer.engaged(key) } },
                 onNo = { Outcome("OK, I won't send it.") },
             ))
         })

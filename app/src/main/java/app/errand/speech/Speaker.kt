@@ -52,7 +52,7 @@ object Speaker : TextToSpeech.OnInitListener {
     private var onDone: (() -> Unit)? = null
 
     private fun finished() {
-        speaking = false; OtherAudio.releaseSoon()
+        speaking = false; OtherAudio.speaking(false); OtherAudio.release("speech")
         onDone?.let { cb -> onDone = null; android.os.Handler(android.os.Looper.getMainLooper()).post(cb) }
     }
 
@@ -77,7 +77,7 @@ object Speaker : TextToSpeech.OnInitListener {
         val v = voice()
         if (v != null) {
             tts?.stop()
-            OtherAudio.hold(prefs?.otherAudio ?: "duck", BtAudio.active)
+            appContext?.let { OtherAudio.acquire(it, "speech") }; OtherAudio.speaking(true)
             SherpaVoice.speak(appContext!!, v, text, usage) { ok ->
                 main.post {
                     if (id != utterance) return@post // a newer utterance has taken over
@@ -91,7 +91,7 @@ object Speaker : TextToSpeech.OnInitListener {
 
     private fun systemSay(text: String) {
         if (!ready) { queued = text; return }
-        OtherAudio.hold(prefs?.otherAudio ?: "duck", BtAudio.active)
+        appContext?.let { OtherAudio.acquire(it, "speech") }; OtherAudio.speaking(true)
         tts?.setAudioAttributes(AudioAttributes.Builder()
             .setUsage(if (BtAudio.active) AudioAttributes.USAGE_VOICE_COMMUNICATION else AudioAttributes.USAGE_ASSISTANT)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())

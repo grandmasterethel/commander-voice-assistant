@@ -129,6 +129,8 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
     /** `adb shell am start -n app.errand/.AssistActivity --es text "set a timer for 5 minutes"` runs a command without speaking. */
     private fun handleLaunch(intent: Intent?) {
         silent = intent?.getBooleanExtra(EXTRA_SILENT, false) == true
+        // Keep music quiet for the whole conversation (listening included), not just while Commander speaks.
+        if (!silent && !holdingAudio) { holdingAudio = true; app.errand.speech.OtherAudio.acquire(this, "card") }
         intent?.getStringExtra(Announcer.EXTRA_KEY)?.let { key -> announce(key, intent.getLongExtra(Announcer.EXTRA_SINCE, 0L)); return }
         val typed = intent?.getStringExtra(EXTRA_TEXT)
         if (!typed.isNullOrBlank()) { stopListening(null); handle(listOf(typed)) } else begin()
@@ -139,7 +141,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         stopListening(null)
         queue.clear(); replies.clear(); pendingAsk = null; askTries = 0
         transcript.text = ""
-        val go = { if (!isFinishing && !isDestroyed) apply(executor.announceMessage(key, since)) }
+        val go = { if (!isFinishing && !isDestroyed) { app.errand.speech.OtherAudio.update(); apply(executor.announceMessage(key, since)) } }
         if (prefs.btAudio && !silent && !BtAudio.active && BtAudio.available(this)) {
             showStatus("Connecting to Bluetooth…")
             BtAudio.start(this) { go() }
@@ -214,6 +216,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         listener?.destroy()
         val factory = engines.getOrNull(engineIndex) ?: run { listener = null; showStatus("No speech recognizer is available. Type a command instead."); return }
         mic.isActivated = true
+        app.errand.speech.OtherAudio.update()
         listener = factory().also { usingVosk = it is VoskListener || it is app.errand.speech.SherpaListener; it.start() }
     }
 
@@ -381,6 +384,8 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         }
     }
 
+    private var holdingAudio = false
+
     override fun onStart() { super.onStart(); showing = true }
 
     override fun onStop() {
@@ -396,6 +401,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         listener?.destroy(); listener = null
         if (wakePaused) { wakePaused = false; WakeBus.resume() }
         if (BtAudio.active) BtAudio.releaseWhenQuiet(this)
+        if (holdingAudio) { holdingAudio = false; app.errand.speech.OtherAudio.release("card") }
         afterClose?.let { a -> afterClose = null; Handler(Looper.getMainLooper()).postDelayed(a, 600) }
     }
 
