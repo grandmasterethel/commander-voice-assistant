@@ -65,11 +65,14 @@ object SherpaVoice {
                 if (mine != generation) { ok = true; return@Thread }
                 tr.play()
                 var written = 0
-                engine.generateWithCallback(text, 0, 1.0f) { samples ->
-                    if (mine != generation) return@generateWithCallback 0
-                    tr.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
-                    written += samples.size
-                    1
+                // One sentence at a time, so speech starts as soon as the first is ready. (Not generateWithCallback:
+                // its native side looks up a typed invoke method that Kotlin lambdas don't have, and aborts the app.)
+                for (sentence in sentences(text)) {
+                    if (mine != generation) break
+                    val audio = engine.generate(sentence, 0, 1.0f)
+                    if (mine != generation) break
+                    val samples = audio.samples
+                    if (samples.isNotEmpty()) { tr.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING); written += samples.size }
                 }
                 if (mine == generation) {
                     // Let the end of the audio play out before saying we're done.
@@ -88,6 +91,10 @@ object SherpaVoice {
             }
         }, "Voice-${m.id}").start()
     }
+
+    /** Splits a reply into sentences (keeping each one's punctuation), dropping empty bits. */
+    internal fun sentences(text: String): List<String> =
+        text.split(Regex("(?<=[.!?…])\\s+|\\n+")).map { it.trim() }.filter { it.any(Char::isLetterOrDigit) }
 
     fun stop() {
         generation++
