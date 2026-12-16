@@ -30,7 +30,7 @@ object SherpaVoice {
         val cfg = OfflineTtsConfig(
             model = OfflineTtsModelConfig(
                 vits = OfflineTtsVitsModelConfig(
-                    model = File(d, "en_US-glados-high.onnx").path, tokens = File(d, "tokens.txt").path,
+                    model = File(d, m.mainFile ?: "model.onnx").path, tokens = File(d, "tokens.txt").path,
                     dataDir = File(d, "espeak-ng-data").path),
                 numThreads = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)),
             maxNumSentences = 1,
@@ -75,7 +75,9 @@ object SherpaVoice {
                     // Let the end of the audio play out before saying we're done.
                     while (mine == generation && tr.playbackHeadPosition < written) Thread.sleep(50)
                 }
-                ok = true
+                // No audio at all means the voice couldn't read the text: let the phone's voice say it instead.
+                ok = written > 0 || mine != generation
+                if (!ok) Log.w(TAG, "voice ${m.name} produced no audio")
             } catch (e: Throwable) {
                 Log.e(TAG, "voice ${m.name} failed", e)
                 ok = mine != generation // cut off, not broken

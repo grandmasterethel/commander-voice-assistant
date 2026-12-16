@@ -31,6 +31,8 @@ object ExtraModels {
         val pageUrl: String,
         /** Needs a Hugging Face access token (the model is gated behind accepting its licence). */
         val needsToken: Boolean,
+        /** A file that must be there for this version of the model (so an older download is offered again). */
+        val mainFile: String? = null,
     )
 
     val PARAKEET = Model("parakeet", "Parakeet 110M (NVIDIA)", Kind.OFFLINE_NEMO_CTC, 104,
@@ -38,8 +40,8 @@ object ExtraModels {
     val VOXNEXUS = Model("voxnexus", "VoxNexus 24M", Kind.STREAMING_TRANSDUCER, 27,
         "https://huggingface.co/voxnexusai/VoxNexus-ASR-en-24M-v1", needsToken = true)
     /** A voice for Commander's replies (Piper VITS, via sherpa-onnx). */
-    val GLADOS = Model("glados", "GLaDOS", Kind.VOICE_VITS, 35,
-        "https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models", needsToken = false)
+    val GLADOS = Model("glados", "GLaDOS", Kind.VOICE_VITS, 67,
+        "https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models", needsToken = false, mainFile = "en_US-glados.onnx")
     /** Speech recognizers (the "Speech recognition" setting). */
     val all = listOf(VOXNEXUS, PARAKEET)
     val voices = listOf(GLADOS)
@@ -53,9 +55,10 @@ object ExtraModels {
     private const val PARAKEET_SHA256 = "17f945007b52ccd8b7200ffc7c5652e9e8e961dfdf479cefcabd06cf5703630b"
     private val PARAKEET_FILES = setOf("model.int8.onnx", "tokens.txt")
 
+    // The standard (float) GLaDOS Piper voice. The smaller int8 one is ~17× slower: minutes per sentence on a phone.
     private const val GLADOS_URL =
-        "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-glados-high-int8.tar.bz2"
-    private const val GLADOS_SHA256 = "821ddc862c06993c5e5c9c3594ed59fc4690a887b43ca2d1bebcf069326316c7"
+        "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-glados.tar.bz2"
+    private const val GLADOS_SHA256 = "fa2b82a4984468081db8cebbaa7c0b1e008492ac2b4276d7f628d6141b6a2d1c"
 
     // VoxNexus: pinned to one revision, so the files can't change underneath; checked against its SHA256SUMS.
     private const val VOX_BASE =
@@ -63,7 +66,8 @@ object ExtraModels {
     private val VOX_FILES = listOf("encoder.onnx", "decoder.onnx", "joiner.onnx", "tokens.txt")
 
     fun dir(context: Context, m: Model) = File(context.filesDir, "models/${m.id}")
-    fun installed(context: Context, m: Model) = File(dir(context, m), "ready").exists()
+    fun installed(context: Context, m: Model) = File(dir(context, m), "ready").exists() &&
+        (m.mainFile == null || File(dir(context, m), m.mainFile).exists())
 
     fun delete(context: Context, m: Model) {
         SherpaListener.forget(m.id); SherpaVoice.forget(m.id)
@@ -89,7 +93,7 @@ object ExtraModels {
                 PARAKEET.id -> downloadArchive(PARAKEET_URL, PARAKEET_SHA256, tmp, progress, cancelled) { it in PARAKEET_FILES }
                     .let { if (it.map { f -> f.substringAfterLast('/') }.toSet() != PARAKEET_FILES) throw IOException("The download didn't contain the model files") }
                 GLADOS.id -> downloadArchive(GLADOS_URL, GLADOS_SHA256, tmp, progress, cancelled) { true }
-                    .let { if ("en_US-glados-high.onnx" !in it || "tokens.txt" !in it) throw IOException("The download didn't contain the voice files") }
+                    .let { if (GLADOS.mainFile !in it || "tokens.txt" !in it) throw IOException("The download didn't contain the voice files") }
                 VOXNEXUS.id -> downloadVoxNexus(tmp, token, progress, cancelled)
             }
             File(tmp, "ready").writeText("ok")

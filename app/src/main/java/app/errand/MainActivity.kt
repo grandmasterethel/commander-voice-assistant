@@ -334,6 +334,10 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
         findPreference<Preference>("extra_models")?.apply { isVisible = !BuildConfig.OFFLINE; summary = ModelSettings.summary(this@SettingsFragment) }
         findPreference<ListPreference>(Prefs.RECOGNIZER)?.let { lp -> Prefs(ctx).recognizer.let { if (lp.value != it) lp.value = it } }
+        // A chosen voice that isn't downloaded (or is an older version): show the phone's voice, so choosing it again offers the download.
+        app.errand.speech.ExtraModels.voiceById(Prefs(ctx).voice)?.takeIf { !app.errand.speech.ExtraModels.installed(ctx, it) }?.let {
+            androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx).edit().putString(Prefs.VOICE, "system").apply()
+        }
         findPreference<ListPreference>(Prefs.VOICE)?.let { lp -> Prefs(ctx).voice.let { if (lp.value != it) lp.value = it } }
         findPreference<SwitchPreferenceCompat>(Prefs.WAKE_ENABLED)?.summary =
             "Uses a lot of battery: the microphone and processor stay on. Best only when the phone is plugged in." +
