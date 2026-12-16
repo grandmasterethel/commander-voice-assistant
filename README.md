@@ -104,4 +104,4 @@ The bundled offline model is vosk-model-small-en-us-0.15 (Apache 2.0).
 
 ## Licence
 
-Commander is free software under the GNU General Public License, version 3 or later (see `LICENSE`). The bundled Vosk model and the Vosk library are Apache-2.0. sherpa-onnx (k2-fsa, included as its release AAR in `app/libs`) is Apache-2.0. The optional downloadable models are not part of Commander and keep their own licences: Parakeet 110M (NVIDIA) is CC BY 4.0; VoxNexus 24M is under the VoxNexus ASR Community License (free for personal use; Powered by VoxNexus).
+Commander is free software under the GNU General Public License, version 3 or later (see `LICENSE`). The bundled Vosk model and the Vosk library are Apache-2.0. sherpa-onnx (k2-fsa, included as its release AAR in `app/libs`) is Apache-2.0. The optional downloadable models are not part of Commander and keep their own licences: Parakeet 110M (NVIDIA) is CC BY 4.0; VoxNexus 24M is under the VoxNexus ASR Community License (free for personal use; Powered by VoxNexus). Downloadable voices are chosen by you, not included with Commander, and keep their own licences.

@@ -1,0 +1,3 @@
+- Music stays lowered or paused for the whole conversation, listening included.
+- Quicker message announcements: "Signal message from Ted. Read it?", then his next messages read straight out.
+- Say no twice to an announcement to mute that conversation for 10 minutes.
