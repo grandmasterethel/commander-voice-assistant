@@ -19,7 +19,7 @@ import java.security.MessageDigest
 object ExtraModels {
     private const val TAG = "Errand"
 
-    enum class Kind { STREAMING_TRANSDUCER, OFFLINE_NEMO_CTC, VOICE_VITS }
+    enum class Kind { STREAMING_TRANSDUCER, OFFLINE_NEMO_CTC }
 
     class Model(
         /** Also the "Speech recognition" setting's value. */
@@ -39,26 +39,16 @@ object ExtraModels {
         "https://huggingface.co/nvidia/parakeet-tdt_ctc-110m", needsToken = false)
     val VOXNEXUS = Model("voxnexus", "VoxNexus 24M", Kind.STREAMING_TRANSDUCER, 27,
         "https://huggingface.co/voxnexusai/VoxNexus-ASR-en-24M-v1", needsToken = true)
-    /** A voice for Commander's replies (Piper VITS, via sherpa-onnx). */
-    val GLADOS = Model("glados", "GLaDOS", Kind.VOICE_VITS, 67,
-        "https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models", needsToken = false, mainFile = "en_US-glados.onnx")
     /** Speech recognizers (the "Speech recognition" setting). */
     val all = listOf(VOXNEXUS, PARAKEET)
-    val voices = listOf(GLADOS)
 
     fun byId(id: String) = all.firstOrNull { it.id == id }
-    fun voiceById(id: String) = voices.firstOrNull { it.id == id }
 
     // Parakeet: sherpa-onnx's packaging of NVIDIA's model, one archive with a published SHA-256.
     private const val PARAKEET_URL =
         "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet_tdt_ctc_110m-en-36000-int8.tar.bz2"
     private const val PARAKEET_SHA256 = "17f945007b52ccd8b7200ffc7c5652e9e8e961dfdf479cefcabd06cf5703630b"
     private val PARAKEET_FILES = setOf("model.int8.onnx", "tokens.txt")
-
-    // The standard (float) GLaDOS Piper voice. The smaller int8 one is ~17× slower: minutes per sentence on a phone.
-    private const val GLADOS_URL =
-        "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-glados.tar.bz2"
-    private const val GLADOS_SHA256 = "fa2b82a4984468081db8cebbaa7c0b1e008492ac2b4276d7f628d6141b6a2d1c"
 
     // VoxNexus: pinned to one revision, so the files can't change underneath; checked against its SHA256SUMS.
     private const val VOX_BASE =
@@ -70,7 +60,7 @@ object ExtraModels {
         (m.mainFile == null || File(dir(context, m), m.mainFile).exists())
 
     fun delete(context: Context, m: Model) {
-        SherpaListener.forget(m.id); SherpaVoice.forget(m.id)
+        SherpaListener.forget(m.id)
         dir(context, m).deleteRecursively()
     }
 
@@ -92,12 +82,10 @@ object ExtraModels {
             when (m.id) {
                 PARAKEET.id -> downloadArchive(PARAKEET_URL, PARAKEET_SHA256, tmp, progress, cancelled) { it in PARAKEET_FILES }
                     .let { if (it.map { f -> f.substringAfterLast('/') }.toSet() != PARAKEET_FILES) throw IOException("The download didn't contain the model files") }
-                GLADOS.id -> downloadArchive(GLADOS_URL, GLADOS_SHA256, tmp, progress, cancelled) { true }
-                    .let { if (GLADOS.mainFile !in it || "tokens.txt" !in it) throw IOException("The download didn't contain the voice files") }
                 VOXNEXUS.id -> downloadVoxNexus(tmp, token, progress, cancelled)
             }
             File(tmp, "ready").writeText("ok")
-            SherpaListener.forget(m.id); SherpaVoice.forget(m.id)
+            SherpaListener.forget(m.id)
             target.deleteRecursively()
             if (!tmp.renameTo(target)) throw IOException("Couldn't save the model")
         } finally {
@@ -105,7 +93,13 @@ object ExtraModels {
         }
     }
 
-    private fun open(url: String, token: String?): HttpURLConnection {
+    /** A GET whose status the caller checks. */
+    internal fun openPlain(url: String): HttpURLConnection = (URL(url).openConnection() as HttpURLConnection).apply {
+        connectTimeout = 20_000; readTimeout = 30_000; instanceFollowRedirects = true
+        setRequestProperty("User-Agent", "Commander-voice-assistant")
+    }
+
+    internal fun open(url: String, token: String?): HttpURLConnection {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 20_000; c.readTimeout = 30_000
         c.instanceFollowRedirects = true
@@ -121,7 +115,7 @@ object ExtraModels {
         }
     }
 
-    private class Counting(inner: InputStream, private val total: Long, private val base: Long, private val grand: Long,
+    internal class Counting(inner: InputStream, private val total: Long, private val base: Long, private val grand: Long,
                            private val progress: (Long, Long) -> Unit, private val cancelled: () -> Boolean) : java.io.FilterInputStream(inner) {
         var count = 0L
         private var lastReport = 0L
@@ -135,13 +129,13 @@ object ExtraModels {
         override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { add(it) }
     }
 
-    private fun hex(d: MessageDigest) = d.digest().joinToString("") { "%02x".format(it) }
+    internal fun hex(d: MessageDigest) = d.digest().joinToString("") { "%02x".format(it) }
 
     /**
      * Downloads a .tar.bz2 from [url], checks the whole download against [sha256], and unpacks the entries [keep] wants
      * into [tmp], dropping the archive's top folder. Returns the paths unpacked (relative to [tmp]).
      */
-    private fun downloadArchive(url: String, sha256: String, tmp: File, progress: (Long, Long) -> Unit, cancelled: () -> Boolean,
+    internal fun downloadArchive(url: String, sha256: String, tmp: File, progress: (Long, Long) -> Unit, cancelled: () -> Boolean,
                                 keep: (String) -> Boolean): Set<String> {
         val c = open(url, null)
         try {

@@ -86,14 +86,6 @@
         <item>half</item>
         <item>most</item>
     </string-array>
-    <string-array name="voice_names">
-        <item>The phone\'s voice</item>
-        <item>GLaDOS (download, 67 MB)</item>
-    </string-array>
-    <string-array name="voice_values">
-        <item>system</item>
-        <item>glados</item>
-    </string-array>
     <string-array name="other_audio_names">
         <item>Lower it (to about a tenth in the car)</item>
         <item>Pause it</item>

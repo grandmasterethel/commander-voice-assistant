@@ -53,10 +53,13 @@ Besides timers, alarms, music and navigation, Commander also handles the followi
 - **About place reminders:** they need precise location set to "Allow all the time". Android checks location in the background only a few times an hour, so a reminder can arrive a few minutes late, and a very short stop can be missed.
 - **Several commands at once:** "turn on the flashlight and set a timer for 5 minutes", "take me home and then play music". A sentence is split at "and"/"then" only when every part is understood, and never inside free text such as a reminder or a message. Commands that open another app run last.
 - **Routines:** in settings, add lines like `good night: set an alarm for 7 am; turn on do not disturb`, then say the name.
-- **Message announcements:** in Settings › Speech › Announce new messages, tick your car (or any Bluetooth device). While it's connected, a new message makes Commander ask "New message from Sam. Shall I read it?". Yes reads it, then offers the reply flow. It stays quiet during calls, while you're already talking to Commander, and for old messages re-posted by the app; a burst of messages is announced once. It needs notification access and the Nearby devices permission (to list paired devices). It works best with Commander as the default assistant, which lets it open over the lock screen.
+- **Message announcements:** in Settings › Speech › Announce new messages, tick your car (or any Bluetooth device). While it's connected, a new message makes Commander ask "Signal message from Sam. Read it?". Yes reads it ("Sam says: … Wanna reply?"), then offers the reply flow. For the next 10 minutes after you listen or reply, Sam's new messages are read straight out. Saying no twice in a row offers to mute that conversation for 10 minutes. It stays quiet during calls, while you're already talking to Commander, and for old messages re-posted by the app; a burst of messages is announced once. It needs notification access and the Nearby devices permission (to list paired devices). It works best with Commander as the default assistant, which lets it open over the lock screen.
 - **In the car:** with a Bluetooth car kit or headset connected, Commander listens through its microphone and replies through its speakers, using the hands-free (call) audio link. With the Nearby devices permission, it also answers the steering-wheel voice button.
+- **Music while you talk:** Settings › Speech › Music while I'm speaking lowers or pauses other audio for the whole conversation, listening included, and brings it back a moment after the card closes.
 
 Each kind of action has a default-app setting.
+
+**Voice** (Settings › Speech › Voice): the phone's own voice, or a Piper voice you download yourself. *Browse voices* lists the 500-odd voices packaged by the sherpa-onnx project, in your phone's language first. *Add a voice from Hugging Face* takes a link to any Piper voice (a `.onnx` file with its `.onnx.json`), checks it before downloading anything big, and sets it up on the phone. It explains what's wrong with links it can't use, such as voice-conversion (RVC) models or models that need a graphics card. Voices run on the phone, and Commander suggests none of its own: check each voice's licence.
 
 **Replies** (Settings › Speech) can be *Spoken* ("Alarm set for 10:00 am"), *Sounds* (a bing when a command worked and an uh-oh when it didn't; answers to questions such as the time or the weather are still read out), or *Silent*. The sounds are generated in code, so there are no audio files.
 
@@ -92,7 +95,7 @@ The project was called Errand at first; the Kotlin package (`app.errand`) and so
 
 - `command/` — the parser (pure Kotlin, unit-tested) and the `Command` model.
 - `CommandExecutor` — hands commands to the clock, music and maps apps via standard Android intents.
-- `speech/` — recognizers: phone's on-device, FUTO Voice Input (Whisper), offline Vosk, and optional downloadable models (VoxNexus 24M, Parakeet 110M) run with sherpa-onnx; text-to-speech.
+- `speech/` — recognizers: phone's on-device, FUTO Voice Input (Whisper), offline Vosk, and optional downloadable models (VoxNexus 24M, Parakeet 110M) run with sherpa-onnx; text-to-speech, including downloadable Piper voices (Voices.kt, OnnxMeta.kt).
 - `assistant/` — the VoiceInteractionService that makes Commander selectable as the digital assistant.
 - `wake/` — wake-word foreground service (Vosk keyword grammar).
 - `keys/` — accessibility service for volume-key triggers.

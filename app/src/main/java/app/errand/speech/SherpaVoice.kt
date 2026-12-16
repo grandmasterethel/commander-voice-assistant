@@ -12,7 +12,7 @@ import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
 import java.io.File
 
 /**
- * Speaks with a downloaded voice ([ExtraModels.voices]) instead of the phone's text-to-speech. Audio is played as it's
+ * Speaks with a downloaded voice ([Voices]) instead of the phone's text-to-speech. Audio is played as it's
  * made, sentence by sentence, so long replies start quickly. One utterance at a time; a new one cuts off the last.
  */
 object SherpaVoice {
@@ -23,19 +23,18 @@ object SherpaVoice {
     @Volatile private var generation = 0
     private var track: AudioTrack? = null
 
-    private fun engine(context: Context, m: ExtraModels.Model): OfflineTts = synchronized(lock) {
-        tts?.takeIf { loadedId == m.id }?.let { return it }
+    private fun engine(v: Voices.Voice): OfflineTts = synchronized(lock) {
+        tts?.takeIf { loadedId == v.id }?.let { return it }
         tts?.release(); tts = null
-        val d = ExtraModels.dir(context, m)
         val cfg = OfflineTtsConfig(
             model = OfflineTtsModelConfig(
                 vits = OfflineTtsVitsModelConfig(
-                    model = File(d, m.mainFile ?: "model.onnx").path, tokens = File(d, "tokens.txt").path,
-                    dataDir = File(d, "espeak-ng-data").path),
+                    model = File(v.dir, v.model).path, tokens = File(v.dir, "tokens.txt").path,
+                    dataDir = v.dataDir.path),
                 numThreads = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)),
             maxNumSentences = 1,
         )
-        OfflineTts(null, cfg).also { tts = it; loadedId = m.id }
+        OfflineTts(null, cfg).also { tts = it; loadedId = v.id }
     }
 
     /** Drops the loaded voice (before it's deleted). */
@@ -45,14 +44,14 @@ object SherpaVoice {
      * Speaks [text] on a background thread. [usage] is the AudioAttributes usage (assistant, or the call path over a
      * car kit). [done] runs when it has finished, was stopped, or failed ([ok] false: fall back to the phone's voice).
      */
-    fun speak(context: Context, m: ExtraModels.Model, text: String, usage: Int, done: (ok: Boolean) -> Unit) {
+    fun speak(v: Voices.Voice, text: String, usage: Int, done: (ok: Boolean) -> Unit) {
         stop()
         val mine = ++generation
         Thread({
             var ok = false
             var t: AudioTrack? = null
             try {
-                val engine = engine(context.applicationContext, m)
+                val engine = engine(v)
                 val rate = engine.sampleRate()
                 val attrs = AudioAttributes.Builder().setUsage(usage).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
                 val format = AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setSampleRate(rate)
@@ -80,16 +79,16 @@ object SherpaVoice {
                 }
                 // No audio at all means the voice couldn't read the text: let the phone's voice say it instead.
                 ok = written > 0 || mine != generation
-                if (!ok) Log.w(TAG, "voice ${m.name} produced no audio")
+                if (!ok) Log.w(TAG, "voice ${v.name} produced no audio")
             } catch (e: Throwable) {
-                Log.e(TAG, "voice ${m.name} failed", e)
+                Log.e(TAG, "voice ${v.name} failed", e)
                 ok = mine != generation // cut off, not broken
             } finally {
                 synchronized(lock) { if (track === t) track = null }
                 t?.let { runCatching { it.stop() }; it.release() }
                 done(ok)
             }
-        }, "Voice-${m.id}").start()
+        }, "Voice-${v.id.take(20)}").start()
     }
 
     /** Splits a reply into sentences (keeping each one's punctuation), dropping empty bits. */

@@ -95,11 +95,12 @@ dependencies {
     implementation("net.java.dev.jna:jna:5.18.1@aar")
     // sherpa-onnx 1.13.8 (k2-fsa, Apache-2.0), the official release AAR with onnxruntime linked in, for the optional
     // downloadable models and voices. SHA-256 b22c3fc1b6a45666d28892bb2f7694beeb77a8362d7ebd77c1a5431ec9435471.
-    // Stay on 1.x: 2.0 dropped the built-in espeak-ng that Piper voices (GLaDOS) need to pronounce text.
+    // Stay on 1.x: 2.0 dropped the built-in espeak-ng that Piper voices need to pronounce text.
     implementation(files("libs/sherpa-onnx-static-link-onnxruntime-1.13.8.aar"))
     // Unpacks the Parakeet download (.tar.bz2).
     implementation("org.apache.commons:commons-compress:1.27.1")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303") // the real JSON parser, for code that reads voice settings files
 }
 
 androidComponents {

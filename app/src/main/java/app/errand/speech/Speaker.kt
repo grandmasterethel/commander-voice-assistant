@@ -64,9 +64,9 @@ object Speaker : TextToSpeech.OnInitListener {
     }
 
     /** The downloaded voice chosen in settings, if it's there. */
-    private fun voice(): ExtraModels.Model? {
+    private fun voice(): Voices.Voice? {
         val ctx = appContext ?: return null
-        return ExtraModels.voiceById(prefs?.voice ?: return null)?.takeIf { ExtraModels.installed(ctx, it) }
+        return Voices.byId(ctx, prefs?.voice)
     }
 
     fun say(text: String) {
@@ -78,7 +78,7 @@ object Speaker : TextToSpeech.OnInitListener {
         if (v != null) {
             tts?.stop()
             appContext?.let { OtherAudio.acquire(it, "speech") }; OtherAudio.speaking(true)
-            SherpaVoice.speak(appContext!!, v, text, usage) { ok ->
+            SherpaVoice.speak(v, text, usage) { ok ->
                 main.post {
                     if (id != utterance) return@post // a newer utterance has taken over
                     if (ok) finished() else systemSay(text) // the voice failed: use the phone's

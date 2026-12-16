@@ -77,7 +77,7 @@ class Prefs(context: Context) {
     val btAudio get() = sp.getBoolean(BT_AUDIO, true)
     /** What happens to music and other audio while Commander speaks: "duck", "pause" or "off". */
     val otherAudio get() = sp.getString(OTHER_AUDIO, "duck")!!
-    /** Commander's voice: "system" (the phone's text-to-speech) or a downloaded voice's id ("glados"). */
+    /** Commander's voice: "system" (the phone's text-to-speech) or a downloaded voice's id (see speech.Voices). */
     val voice get() = sp.getString(VOICE, "system")!!
     /** Read reminders aloud when they go off: "off", "bluetooth" (in the car / with headphones) or "always". */
     val speakReminders get() = sp.getString(SPEAK_REMINDERS, "off")!!
