@@ -129,6 +129,13 @@ class SettingsFragment : PreferenceFragmentCompat() {
         findPreference<Preference>(Prefs.WAKE_WHEN)?.setOnPreferenceChangeListener { _, _ ->
             view?.post { refresh(); if (WakeWordService.running) WakeWordService.start(requireContext()) }; true
         }
+        for (place in listOf("home", "work")) {
+            findPreference<Preference>(if (place == "home") Prefs.HOME_ADDRESS else Prefs.WORK_ADDRESS)?.setOnPreferenceChangeListener { _, _ ->
+                // A new address: find it on the map, unless the spot was saved by standing there.
+                view?.post { if (Places.savedFrom(requireContext(), place) != "here") lookUpAddress(place, quietIfEmpty = true) }
+                true
+            }
+        }
         click("place_home") { choosePlace("home") }
         click("place_work") { choosePlace("work") }
         click("place_reminders") { RemindersScreen.show(this) { refresh() } }
@@ -295,8 +302,9 @@ class SettingsFragment : PreferenceFragmentCompat() {
             if (ctx.getSystemService(android.app.NotificationManager::class.java).isNotificationPolicyAccessGranted) "✓ Commander can switch silent mode and Do Not Disturb"
             else "Tap and allow Commander so it can switch silent mode and Do Not Disturb"
         for (place in listOf("home", "work")) findPreference<Preference>("place_$place")?.summary =
-            if (Places.isSaved(ctx, place)) "✓ Saved from your location. Used for place reminders and journey times"
-            else "Not set: uses the $place address. Tap to use where you are now (needed for “remind me when I get ${if (place == "home") "home" else "to work"}” offline)"
+            if (Places.savedFrom(ctx, place) == "address") "✓ Found from your $place address: " + Places.savedLabel(ctx, place).split(", ").take(3).joinToString(", ")
+            else if (Places.isSaved(ctx, place)) "✓ Saved from your location. Used for place reminders and journey times"
+            else "Not set. Type the $place address above, or tap to use where you are now (needed for “remind me when I get ${if (place == "home") "home" else "to work"}”)"
         findPreference<Preference>("announce_devices")?.summary = Prefs(ctx).announceDevices.let { d ->
             if (d.isEmpty()) "Off. Tap to choose your car (or headphones): when a message arrives while it's connected, Commander asks \u201cShall I read it?\u201d"
             else "While connected to ${d.joinToString(", ")}: \u201cNew message from Sam. Shall I read it?\u201d"
@@ -383,16 +391,45 @@ class SettingsFragment : PreferenceFragmentCompat() {
     /** Home or work as a point on the map, for "remind me when I get home" and journey times. */
     private fun choosePlace(place: String) {
         val ctx = requireContext()
-        val options = arrayOf("Use where I am now", "Use the $place address")
+        val options = arrayOf("Use where I am now", "Look up the $place address")
         AlertDialog.Builder(ctx)
             .setTitle("${place.replaceFirstChar { it.uppercase() }} location")
             .setItems(options) { _, which ->
                 if (which == 0) {
                     placeToSave = place
                     locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-                } else { Places.clear(ctx, place); refresh() }
+                } else lookUpAddress(place, quietIfEmpty = false)
             }
             .show()
+    }
+
+    /** Finds the typed address on the map and saves it, saying what was found (or that nothing was). */
+    private fun lookUpAddress(place: String, quietIfEmpty: Boolean) {
+        val ctx = requireContext().applicationContext
+        val prefs = Prefs(ctx)
+        val address = if (place == "home") prefs.homeAddress else prefs.workAddress
+        if (address.isEmpty()) {
+            if (!quietIfEmpty) Toast.makeText(ctx, "Type the $place address first (just above).", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (prefs.privacy.offline) {
+            Toast.makeText(ctx, "Looking up an address needs the internet, and your privacy level is Offline. Use “where I am now” instead.", Toast.LENGTH_LONG).show()
+            return
+        }
+        Toast.makeText(ctx, "Looking up your $place address…", Toast.LENGTH_SHORT).show()
+        Thread {
+            val found = runCatching { Places.lookUpAddress(ctx, place) }.getOrNull()
+            view?.post {
+                if (!isAdded) return@post
+                AlertDialog.Builder(requireContext())
+                    .setTitle(if (found != null) "Found your $place" else "Couldn't find that address")
+                    .setMessage(found?.let { "$it\n\nIf that's wrong, add the town and postcode to the address, or stand there and choose “Use where I am now”." }
+                        ?: "OpenStreetMap didn't recognise “$address”. Try adding the town and postcode, or check the spelling. " +
+                            "Or, when you're there, choose “Use where I am now”.")
+                    .setPositiveButton(android.R.string.ok, null).show()
+                refresh()
+            }
+        }.start()
     }
 
     private fun saveCurrentPlace(place: String) {

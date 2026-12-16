@@ -71,11 +71,42 @@ object Places {
         return found.copy(name = place)
     }
 
-    fun save(context: Context, place: String, spot: Spot) = sp(context).edit { putString(key(place), "${spot.lat},${spot.lon}") }
-    fun clear(context: Context, place: String) = sp(context).edit { remove(key(place)) }
+    fun save(context: Context, place: String, spot: Spot, from: String = "here", label: String = "") = sp(context).edit {
+        putString(key(place), "${spot.lat},${spot.lon}"); putString(key(place) + "_from", from); putString(key(place) + "_label", label)
+    }
+    fun clear(context: Context, place: String) = sp(context).edit { remove(key(place)); remove(key(place) + "_from"); remove(key(place) + "_label") }
+    /** "here" (saved from the phone's location) or "address" (looked up from the typed address); null if not saved. */
+    fun savedFrom(context: Context, place: String) = if (isSaved(context, place)) sp(context).getString(key(place) + "_from", "here") else null
+    fun savedLabel(context: Context, place: String) = sp(context).getString(key(place) + "_label", "")!!
+
+    /**
+     * Looks up the typed home/work address now and saves where it is, so place reminders and journeys work (offline too).
+     * Returns the map's name for what it found, or null if the address wasn't found. Blocks: call off the main thread.
+     */
+    fun lookUpAddress(context: Context, place: String): String? {
+        val address = sp(context).getString(if (place == "home") Prefs.HOME_ADDRESS else Prefs.WORK_ADDRESS, "")!!.trim()
+        if (address.isEmpty()) return null
+        // OpenStreetMap's search is picky: try the address as typed, then without unit/suite numbers, then without a leading name.
+        val noUnit = address.replace(Regex("(?i)\\b(?:suite|ste|unit|apt|apartment|floor|fl|room|rm|#)\\.?\\s*[\\w-]+,?"), "")
+            .replace(Regex("\\s+,"), ",").replace(Regex("\\s+"), " ").trim().trim(',')
+        val noName = noUnit.substringAfter(',', noUnit).trim()
+        for (q in listOf(address, noUnit, noName).distinct().filter { it.isNotBlank() }) {
+            val found = geocodeNamed(q) ?: continue
+            save(context, place, found.first, "address", found.second)
+            return found.second
+        }
+        return null
+    }
     fun isSaved(context: Context, place: String) = sp(context).contains(key(place))
 
     // ---------- OpenStreetMap ----------
+
+    /** Nominatim search returning the place and its full name ("Acme Ltd, 12 High Street, Springfield, …"). */
+    private fun geocodeNamed(query: String): Pair<Spot, String>? {
+        val body = Net.get("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${Uri.encode(query)}") ?: return null
+        val r = runCatching { JSONArray(body).optJSONObject(0) }.getOrNull() ?: return null
+        return Spot(r.getString("lat").toDouble(), r.getString("lon").toDouble(), r.optString("name").ifEmpty { null }) to r.optString("display_name")
+    }
 
     /** Nominatim search, preferring results near [near]. */
     fun geocode(query: String, near: Spot?): Spot? {
