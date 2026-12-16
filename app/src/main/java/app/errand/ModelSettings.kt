@@ -94,7 +94,7 @@ object ModelSettings {
             .setMessage("Paste a “Read” token from huggingface.co/settings/tokens, from the account that accepted the licence. " +
                 "It's used only for this download and isn't saved.")
             .setView(box)
-            .setPositiveButton("Download") { _, _ -> download(f, m, input.text.toString().trim(), onChanged) }
+            .setPositiveButton("Download") { _, _ -> download(f, m, ExtraModels.cleanToken(input.text.toString()), onChanged) }
             .setNeutralButton("Get a token") { _, _ -> open(f, "https://huggingface.co/settings/tokens") }
             .setNegativeButton("Cancel", null)
             .show()
@@ -120,12 +120,17 @@ object ModelSettings {
                 }, { cancelled.get() })
                 null
             } catch (_: ExtraModels.Cancelled) { "Download cancelled."
-            } catch (_: ExtraModels.NotAllowed) {
-                "Hugging Face refused the download. Check the token, and that the same account accepted the licence on the model page."
+            } catch (e: ExtraModels.NotAllowed) {
+                e.message
             } catch (e: Exception) { "Download failed: ${e.message ?: "no connection?"}" }
             main.post {
                 runCatching { dialog.dismiss() }
-                if (error != null) { Toast.makeText(ctx, error, Toast.LENGTH_LONG).show(); return@post }
+                if (error != null) {
+                    if (f.isAdded) AlertDialog.Builder(activity).setTitle("${m.name} didn't download").setMessage(error)
+                        .setPositiveButton("OK", null).apply { if (m.needsToken) setNeutralButton("Model page") { _, _ -> open(f, m.pageUrl) } }.show()
+                    else Toast.makeText(ctx, error, Toast.LENGTH_LONG).show()
+                    return@post
+                }
                 PreferenceManager.getDefaultSharedPreferences(ctx).edit().putString(Prefs.RECOGNIZER, m.id).apply()
                 Toast.makeText(ctx, "${m.name} is ready and now used for speech recognition.", Toast.LENGTH_LONG).show()
                 if (f.isAdded) onChanged()

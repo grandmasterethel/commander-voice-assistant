@@ -62,7 +62,10 @@ object ExtraModels {
 
     class Cancelled : IOException("Cancelled")
     /** The server refused: for VoxNexus, the token is wrong or the licence hasn't been accepted. */
-    class NotAllowed : IOException("Not allowed")
+    class NotAllowed(message: String = "Hugging Face refused the download.") : IOException(message)
+
+    /** Tidies a pasted token: "Bearer hf_…", quotes, spaces and line breaks are common. */
+    fun cleanToken(s: String?) = s.orEmpty().trim().removePrefix("Bearer ").trim().trim('"', '\'', '“', '”').replace(Regex("\\s"), "")
 
     /**
      * Downloads [m] (blocking: call off the main thread). [progress] gets bytes so far and the total (or -1).
@@ -89,10 +92,14 @@ object ExtraModels {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 20_000; c.readTimeout = 30_000
         c.instanceFollowRedirects = true
-        token?.takeIf { it.isNotBlank() }?.let { c.setRequestProperty("Authorization", "Bearer ${it.trim()}") }
+        token?.takeIf { it.isNotBlank() }?.let { c.setRequestProperty("Authorization", "Bearer $it") }
         when (c.responseCode) {
             in 200..299 -> return c
-            401, 403 -> { c.disconnect(); throw NotAllowed() }
+            401, 403 -> {
+                val why = c.getHeaderField("X-Error-Message")
+                Log.w(TAG, "download refused: HTTP ${c.responseCode} ${c.getHeaderField("X-Error-Code")}: $why")
+                c.disconnect(); throw NotAllowed(explainRefusal(token))
+            }
             else -> { val code = c.responseCode; c.disconnect(); throw IOException("Download failed (HTTP $code)") }
         }
     }
@@ -135,8 +142,36 @@ object ExtraModels {
         } finally { c.disconnect() }
     }
 
+    /**
+     * Hugging Face answers a missing token, a wrong one, and one without access the same way, so ask who the token
+     * belongs to and what it may do, and say which it is.
+     */
+    private fun explainRefusal(token: String?): String {
+        if (token.isNullOrBlank()) return "No token was entered."
+        val c = runCatching {
+            (URL("https://huggingface.co/api/whoami-v2").openConnection() as HttpURLConnection).apply {
+                connectTimeout = 15_000; readTimeout = 15_000; setRequestProperty("Authorization", "Bearer $token")
+            }
+        }.getOrNull() ?: return "Hugging Face refused the download."
+        return try {
+            if (c.responseCode == 401) return "Hugging Face doesn't recognise that token. Copy it again from huggingface.co/settings/tokens (it starts with hf_)."
+            val o = org.json.JSONObject(c.inputStream.bufferedReader().readText())
+            val user = o.optString("name", "your account")
+            val auth = o.optJSONObject("auth")?.optJSONObject("accessToken")
+            val role = auth?.optString("role").orEmpty()
+            Log.i(TAG, "token belongs to $user, role $role")
+            if (role == "fineGrained") return "The token works (account: $user), but it's a fine-grained token, which can't read " +
+                "licence-gated models unless allowed. Either make a new token of type “Read” on huggingface.co/settings/tokens, " +
+                "or edit this one and tick “Read access to contents of all public gated repos you can access”. " +
+                "Also check you pressed “Agree and access” on the model page as $user."
+            "The token works (account: $user), but that account doesn't have access to VoxNexus yet. Open the model page while signed in as $user, fill in the form and press “Agree and access”, then try again."
+        } catch (e: Exception) {
+            "Hugging Face refused the download."
+        } finally { c.disconnect() }
+    }
+
     private fun downloadVoxNexus(tmp: File, token: String?, progress: (Long, Long) -> Unit, cancelled: () -> Boolean) {
-        if (token.isNullOrBlank()) throw NotAllowed()
+        if (token.isNullOrBlank()) throw NotAllowed("No token was entered.")
         val sums = open(VOX_BASE + "SHA256SUMS", token).let { c ->
             try { c.inputStream.bufferedReader().readText() } finally { c.disconnect() }
         }.lines().mapNotNull { line ->
