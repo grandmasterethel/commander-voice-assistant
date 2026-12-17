@@ -50,6 +50,16 @@ class ExtendedCommandsTest {
     @Test fun time() = assertEquals(TellTime(), parse("what time is it"))
     @Test fun date() = assertEquals(TellDate(), parse("what's the date today"))
     @Test fun math() = assertEquals(Calculate("15 * 37", "what's 15 times 37"), parse("what's 15 times 37"))
+    @Test fun spokenMath() {
+        fun expr(s: String) = (parse(s) as Calculate).expression
+        assertEquals("17.5 %of 2340", expr("what's seventeen and a half percent of two thousand three hundred and forty"))
+        assertEquals("17.5 %of 2340", expr("what's seventeen point five percent of two thousand three hundred and forty"))
+        assertEquals("2005 * 2", expr("what is two thousand and five times two"))
+        assertEquals("5000 + 3000", expr("what's five thousand and three thousand"))
+        assertEquals("2003340 / 10", expr("what's two million three thousand three hundred and forty divided by ten"))
+        assertEquals("0.5 * 8", expr("what's point five times eight"))
+        assertEquals("12 + 13", expr("what's twelve and thirteen"))
+    }
     @Test fun percentOf() { val c = parse("what is 2.65 percent of 2,045") as Calculate; assertEquals(54.1925, Calc.eval(c.expression), 1e-9) }
     @Test fun sqrt() { val c = parse("square root of 144") as Calculate; assertEquals(12.0, Calc.eval(c.expression), 0.0) }
     @Test fun squared() { val c = parse("what's 12 squared") as Calculate; assertEquals(144.0, Calc.eval(c.expression), 0.0) }

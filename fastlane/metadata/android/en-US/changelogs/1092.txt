@@ -1,0 +1,4 @@
+- Commander now speaks French, Italian and Spanish: screens, replies and voice commands. It follows the phone's language, or pick one in Settings › Language.
+- Optional offline speech models for each language (Vosk, 40–50 MB).
+- Conversion answers use the language's unit names and decimal comma.
+- Spoken sums with halves, decimals and thousands now work: "what's seventeen and a half percent of two thousand three hundred and forty".

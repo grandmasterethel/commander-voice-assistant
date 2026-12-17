@@ -19,18 +19,18 @@ private val builtInPages = mapOf(
 
 internal fun CommandExecutor.openApp(name: String): Outcome {
     val key = Fuzzy.normalize(name)
-    builtInPages[key]?.let { start(Intent(it)); return Outcome("Opening ${name.lowercase()}.", speak = false, closeNow = true) }
+    builtInPages[key]?.let { start(Intent(it)); return Outcome(tr(R.string.apps_opening, name.lowercase()), speak = false, closeNow = true) }
     val pm = context.packageManager
     val launchable = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), PackageManager.MATCH_ALL)
         .filter { it.activityInfo.packageName != context.packageName }
         .map { it to it.loadLabel(pm).toString() }
     val (hit, label) = Fuzzy.best(name, launchable, 0.78) { it.second }
         ?: Fuzzy.best(name, launchable, 0.7) { it.first.activityInfo.packageName.substringAfterLast('.') }
-        ?: return Outcome("I couldn't find an app called $name.", kind = Kind.FAILED)
+        ?: return Outcome(tr(R.string.apps_i_couldn_t_find_an_app, name), kind = Kind.FAILED)
     start(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         .setClassName(hit.activityInfo.packageName, hit.activityInfo.name)
         .addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
-    return Outcome("Opening $label.", speak = false, closeNow = true)
+    return Outcome(tr(R.string.apps_opening, label), speak = false, closeNow = true)
 }
 
 internal fun CommandExecutor.playVideo(query: String): Outcome {
@@ -38,7 +38,7 @@ internal fun CommandExecutor.playVideo(query: String): Outcome {
         // Prefer a YouTube front end that doesn't use Google's app; otherwise a non-Google video search.
         val alt = apps.videoApps().firstOrNull { !Privacy.isGoogle(it.pkg) }
         if (alt == null) return openUrl("https://duckduckgo.com/?ia=videos&iax=videos&q=" + Uri.encode(query))
-            .copy(message = "Here are videos of $query.")
+            .copy(message = tr(R.string.apps_here_are_videos_of, query))
         return searchIn(alt.pkg, query) ?: openUrl("https://duckduckgo.com/?ia=videos&iax=videos&q=" + Uri.encode(query))
     }
     val url = "https://www.youtube.com/results?search_query=" + Uri.encode(query)
@@ -48,10 +48,10 @@ internal fun CommandExecutor.playVideo(query: String): Outcome {
     else if (pkg != AppResolver.YOUTUBE) {
         // Other video apps: hand them a search and let them pick.
         val search = Intent(Intent.ACTION_SEARCH).setPackage(pkg).putExtra(android.app.SearchManager.QUERY, query)
-        if (search.resolveActivity(context.packageManager) != null) { start(search); return Outcome("Searching for $query.", speak = false, closeNow = true) }
+        if (search.resolveActivity(context.packageManager) != null) { start(search); return Outcome(tr(R.string.apps_searching_for, query), speak = false, closeNow = true) }
     }
     start(i)
-    return Outcome("Here are videos of $query.", speak = false, closeNow = true)
+    return Outcome(tr(R.string.apps_here_are_videos_of, query), speak = false, closeNow = true)
 }
 
 /** Hand a search to [pkg], or to a YouTube link it claims; null if it takes neither. */
@@ -60,7 +60,7 @@ private fun CommandExecutor.searchIn(pkg: String, query: String): Outcome? {
     val link = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(query))).setPackage(pkg)
     val i = listOf(search, link).firstOrNull { it.resolveActivity(context.packageManager) != null } ?: return null
     start(i)
-    return Outcome("Searching for $query.", speak = false, closeNow = true)
+    return Outcome(tr(R.string.apps_searching_for, query), speak = false, closeNow = true)
 }
 
 internal fun CommandExecutor.showPhotos(c: Command.ShowPhotos): Outcome {
@@ -69,12 +69,12 @@ internal fun CommandExecutor.showPhotos(c: Command.ShowPhotos): Outcome {
     if (c.query != null && pkg == AppResolver.GOOGLE_PHOTOS) {
         // Google Photos understands places, people, things and dates in its search.
         start(Intent(Intent.ACTION_VIEW, Uri.parse("https://photos.google.com/search/" + Uri.encode(c.query))).setPackage(pkg))
-        return Outcome("Here are your photos of ${c.query}.", speak = false, closeNow = true)
+        return Outcome(tr(R.string.apps_here_are_your_photos_of, c.query), speak = false, closeNow = true)
     }
     val launch = pkg.takeIf { it.isNotEmpty() }?.let { context.packageManager.getLaunchIntentForPackage(it) }
         ?: Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_GALLERY)
     start(launch)
-    return Outcome(if (c.query != null) "Here's your gallery. Search it for ${c.query}." else "Here are your photos.", speak = false, closeNow = true)
+    return Outcome(if (c.query != null) tr(R.string.apps_here_s_your_gallery_search_it, c.query) else tr(R.string.apps_here_are_your_photos), speak = false, closeNow = true)
 }
 
 internal fun CommandExecutor.storeSearch(query: String): Outcome {
@@ -85,7 +85,7 @@ internal fun CommandExecutor.storeSearch(query: String): Outcome {
             .firstOrNull { !Privacy.isGoogle(it) }?.let { i.setPackage(it) }
     }
     start(i)
-    return Outcome("Searching the app store for $query.", speak = false, closeNow = true)
+    return Outcome(tr(R.string.apps_searching_the_app_store_for, query), speak = false, closeNow = true)
 }
 
 /** Destination with home/work substituted, as navigate() does. */
@@ -104,9 +104,9 @@ internal fun CommandExecutor.routeOverview(dest: String): Outcome {
     if (maps.isEmpty()) return showMap(d)
     if (maps == AppResolver.GOOGLE_MAPS && apps.isInstalled(maps)) i.setPackage(maps)
     else if (maps != AppResolver.GOOGLE_MAPS) return showMap(d)
-    if (i.`package` == null) { openUrl(url); return Outcome("Here's the route to $dest.", speak = false, closeNow = true) }
+    if (i.`package` == null) { openUrl(url); return Outcome(tr(R.string.apps_here_s_the_route_to, dest), speak = false, closeNow = true) }
     start(i)
-    return Outcome("Here's the route to $dest.", speak = false, closeNow = true)
+    return Outcome(tr(R.string.apps_here_s_the_route_to, dest), speak = false, closeNow = true)
 }
 
 internal fun CommandExecutor.showMap(query: String): Outcome {
@@ -115,7 +115,7 @@ internal fun CommandExecutor.showMap(query: String): Outcome {
     preferring(prefs.mapsApp, i)
     if (handled(i)) start(i)
     else openUrl(webMapUrl(q)) // no maps app: use the web
-    return Outcome("Here's $query on the map.", speak = false, closeNow = true)
+    return Outcome(tr(R.string.apps_here_s_on_the_map, query), speak = false, closeNow = true)
 }
 
 /** Map search on the web: OpenStreetMap in No Google mode, otherwise Google Maps. */

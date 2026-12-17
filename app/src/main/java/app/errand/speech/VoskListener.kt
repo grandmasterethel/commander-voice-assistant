@@ -1,5 +1,8 @@
 package app.errand.speech
 
+import app.errand.R
+import app.errand.tr
+
 import android.content.Context
 import org.json.JSONObject
 import org.vosk.Recognizer
@@ -18,7 +21,7 @@ class VoskListener(
     private var destroyed = false
 
     override fun start() {
-        VoskModel.load(context, { model ->
+        VoskModel.load(context, app.errand.Lang.code.takeIf { VoskModel.available(context, it) } ?: "en", { model ->
             if (destroyed) return@load
             try {
                 val r = synchronized(VoskModel.lock) { Recognizer(model, 16000f) }.also { recognizer = it }
@@ -29,7 +32,7 @@ class VoskListener(
                 service = MicService(r, 16000, prefs.micGain, prefs.micSource, MicHub.takeWakeReplay(), name = "command").also { it.startListening(this, 10_000) }
                 cb.onReady()
             } catch (e: Exception) {
-                cb.onError("Offline recognizer failed: ${e.message}", true)
+                cb.onError(tr(R.string.vosk_liste_offline_recognizer_failed, e.message), true)
             }
         }, { msg -> cb.onError(msg, true) })
     }
@@ -47,8 +50,8 @@ class VoskListener(
         cb.onResults(listOf(t))
     }
 
-    override fun onError(exception: Exception?) { if (!done) { done = true; cb.onError("Offline recognizer error: ${exception?.message}", true) } }
-    override fun onTimeout() { if (!done) { done = true; cb.onError("I didn't catch that.", false) } }
+    override fun onError(exception: Exception?) { if (!done) { done = true; cb.onError(tr(R.string.vosk_liste_offline_recognizer_error, exception?.message), true) } }
+    override fun onTimeout() { if (!done) { done = true; cb.onError(tr(R.string.futo_liste_i_didn_t_catch_that), false) } }
 
     override fun destroy() {
         destroyed = true

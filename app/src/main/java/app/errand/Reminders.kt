@@ -118,14 +118,13 @@ object Reminders {
 
     /** "Today at 5:00 pm", "When you get home", "Each time you're at a supermarket". */
     fun whenText(context: Context, e: Entry): String = when {
-        e.repeating -> "Each time you're " + e.place
+        e.repeating -> tr(R.string.reminders_each_time_you_re) + e.place
         e.at != null -> {
             val t = java.time.Instant.ofEpochMilli(e.at).atZone(java.time.ZoneId.systemDefault()).toLocalDateTime()
-            dayText(t.toLocalDate()).replaceFirstChar { it.uppercase() } + " at " +
-                android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(e.at))
+            tr(R.string.at_time, dayText(t.toLocalDate()).replaceFirstChar { it.uppercase() }, Spoken.clock(t.hour, t.minute))
         }
-        e.leaving -> "When you leave ${e.place}"
-        else -> when (e.place) { "home" -> "When you get home"; "here" -> "When you get back here"; else -> "When you get to ${e.place}" }
+        e.leaving -> tr(R.string.reminders_when_you_leave, e.place)
+        else -> when (e.place) { "home" -> tr(R.string.reminders_when_you_get_home); "here" -> tr(R.string.reminders_when_you_get_back_here); else -> tr(R.string.reminders_when_you_get_to, e.place) }
     }
 
     fun cancel(context: Context, e: Entry) {
@@ -262,7 +261,7 @@ object Reminders {
         return when {
             m < 60 -> if (m == 1) "a minute" else "$m minutes"
             m % 60 == 0 -> (m / 60).let { h -> if (h == 1) "an hour" else "$h hours" }
-            else -> "${m / 60} hours and ${m % 60} minutes"
+            else -> tr(R.string.reminders_hours_and_minutes, m / 60, m % 60)
         }
     }
 }

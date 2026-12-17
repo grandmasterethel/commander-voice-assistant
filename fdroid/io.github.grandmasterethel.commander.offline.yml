@@ -12,9 +12,9 @@ RepoType: git
 Repo: https://github.com/grandmasterethel/commander-voice-assistant.git
 
 Builds:
-  - versionName: 1.0.8
-    versionCode: 1081
-    commit: v1.0.8
+  - versionName: 1.0.9
+    versionCode: 1091
+    commit: v1.0.9
     subdir: app
     gradle:
       - offline
@@ -25,9 +25,9 @@ Builds:
     # TODO before submitting: app/libs/sherpa-onnx-static-link-onnxruntime-1.13.8.aar is the prebuilt
     # upstream release (Apache-2.0); F-Droid needs it built from source (srclibs) or left out of its build.
 
-  - versionName: 1.0.8
-    versionCode: 1082
-    commit: v1.0.8
+  - versionName: 1.0.9
+    versionCode: 1092
+    commit: v1.0.9
     subdir: app
     gradle:
       - offline
@@ -39,5 +39,5 @@ VercodeOperation:
   - 10*%c+1
   - 10*%c+2
 UpdateCheckMode: Tags
-CurrentVersion: 1.0.8
-CurrentVersionCode: 1082
+CurrentVersion: 1.0.9
+CurrentVersionCode: 1092

@@ -1,5 +1,7 @@
 package app.errand.wake
 
+import app.errand.tr
+
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.Service
@@ -144,17 +146,17 @@ class WakeWordService : Service(), WakeBus.Client {
         val stop = PendingIntent.getService(this, 1, Intent(this, WakeWordService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, Notifications.CHANNEL_WAKE)
             .setSmallIcon(R.drawable.ic_mic)
-            .setContentTitle(if (conditionsMet()) "Listening for “${prefs.wakePhrase}”" else waitingText())
+            .setContentTitle(if (conditionsMet()) tr(R.string.wake_word__listening_for, prefs.wakePhrase) else waitingText())
             .setContentIntent(open)
-            .addAction(Notification.Action.Builder(null, "Turn off", stop).build())
+            .addAction(Notification.Action.Builder(null, tr(R.string.wake_word__turn_off), stop).build())
             .setOngoing(true)
             .build()
     }
 
     private fun waitingText() = when (prefs.wakeWhen) {
-        "charging" -> "Wake word: waiting until the phone is charging"
-        "bluetooth" -> "Wake word: waiting for ${prefs.wakeDevices.joinToString(" or ").ifEmpty { "a chosen Bluetooth device" }}"
-        else -> "Wake word: waiting for charging or ${prefs.wakeDevices.joinToString(" or ").ifEmpty { "a chosen device" }}"
+        "charging" -> tr(R.string.wake_word__wake_word_waiting_until_the_phone)
+        "bluetooth" -> tr(R.string.wake_word__wake_word_waiting_for, prefs.wakeDevices.joinToString(tr(R.string.word_or)).ifEmpty { tr(R.string.a_chosen_bt_device) })
+        else -> tr(R.string.wake_word__wake_word_waiting_for_charging_or, prefs.wakeDevices.joinToString(tr(R.string.word_or)).ifEmpty { tr(R.string.a_chosen_device) })
     }
 
     private var loadAttempts = 0

@@ -13,6 +13,8 @@ class CommandParser(
     private val clock: () -> LocalDateTime = { LocalDateTime.now() },
     /** Routine name -> the commands it runs, e.g. "good morning" -> ["what's the weather", "what's on today"]. */
     routines: Map<String, List<String>> = emptyMap(),
+    /** The language commands are said in; null for English. */
+    val language: app.errand.command.lang.Language? = null,
 ) {
     private val routines = routines.mapKeys { routineKey(it.key) }.filterKeys { it.isNotEmpty() }
     private val now: () -> LocalTime = { clock().toLocalTime() }
@@ -26,7 +28,14 @@ class CommandParser(
         "i(?: want| would like|'d like| need)(?: you)? to", "go ahead and", "let's",
     ).map { Regex("^(?:$it)\\b[\\s,]*", RegexOption.IGNORE_CASE) }
 
+    /** One command, said in [language]. */
     fun parse(input: String): Command {
+        val lang = language ?: return parseEnglish(input)
+        val en = lang.toEnglish(input) ?: return Command.Unknown(input)
+        return lang.fix(parseEnglish(en), input)
+    }
+
+    private fun parseEnglish(input: String): Command {
         val clean = clean(input)
         if (clean.isEmpty()) return Command.Unknown(input)
         val lower = clean.lowercase()
@@ -73,9 +82,15 @@ class CommandParser(
      */
     fun parseAll(input: String): List<Command> {
         routines[routineKey(clean(input))]?.let { steps ->
-            return steps.flatMap { split(clean(it)) }.ifEmpty { listOf(Command.Unknown(input)) }
+            return steps.flatMap { all(it) }.ifEmpty { listOf(Command.Unknown(input)) }
         }
-        return split(clean(input))
+        return all(input)
+    }
+
+    private fun all(text: String): List<Command> {
+        val lang = language ?: return split(clean(text))
+        val en = lang.toEnglish(text) ?: return listOf(Command.Unknown(text))
+        return split(clean(en)).map { lang.fix(it, text) }
     }
 
     private val connector = Regex("\\s+(?:and then|and also|and after that|then|after that|and)\\s+", RegexOption.IGNORE_CASE)
@@ -84,7 +99,7 @@ class CommandParser(
         if (text.isEmpty()) return listOf(Command.Unknown(text))
         // Right to left, so "play salt and pepper and set a timer" keeps "salt and pepper" together.
         for (m in connector.findAll(text).toList().asReversed()) {
-            val right = parse(text.substring(m.range.last + 1))
+            val right = parseEnglish(text.substring(m.range.last + 1))
             if (right is Command.Unknown || right is Command.Dismiss) continue
             val left = split(text.substring(0, m.range.first))
             if (left.any { it is Command.Unknown || it is Command.Dismiss } || isFreeText(left.last())) continue
@@ -92,7 +107,7 @@ class CommandParser(
             val r = if (right is Command.Toggle && right.on == null && left.last() is Command.Toggle) right.copy(on = (left.last() as Command.Toggle).on) else right
             return left + r
         }
-        return listOf(parse(text))
+        return listOf(parseEnglish(text))
     }
 
     /** Commands whose last part is free text, which may itself contain "and". */

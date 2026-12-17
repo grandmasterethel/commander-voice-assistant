@@ -1,5 +1,8 @@
 package app.errand.speech
 
+import app.errand.R
+import app.errand.tr
+
 import android.content.Context
 import android.util.Log
 import org.json.JSONObject
@@ -200,7 +203,7 @@ object Voices {
     fun whyNotALink(input: String): String = when {
         Regex("huggingface\\.co/spaces/").containsMatchIn(input) -> "That's a Hugging Face Space (an app that runs on their servers), not a model you can download. Look for the model it uses."
         Regex("huggingface\\.co/datasets/").containsMatchIn(input) -> "That's a dataset (recordings for training a voice), not a voice."
-        else -> "That doesn't look like a Hugging Face model link. It should look like huggingface.co/owner/name."
+        else -> tr(R.string.voices_that_doesn_t_look_like_a)
     }
 
     /** A voice found in a Hugging Face repo. [config]: its Piper settings file; or [tokens] for one already converted. */
@@ -255,12 +258,12 @@ object Voices {
         return HfResult.NotUsable(when {
             // RVC models are a .pth with a matching .index; GPT-SoVITS and the like also ship .pth files, among others.
             names.any { it.endsWith(".index") } && names.none { it.endsWith(".ckpt") || it.endsWith(".safetensors") } ->
-                "That's a voice-conversion model (RVC: it changes one voice into another), not a voice that reads text aloud. Commander can't use it."
+                tr(R.string.voices_that_s_a_voice_conversion_model)
             names.any { it.endsWith(".safetensors") || it.endsWith(".ckpt") || it.endsWith(".pt") || it.endsWith(".pth") || it.endsWith(".bin") || it.endsWith(".gguf") } ->
-                "That's a model for a computer with a graphics card, not a Piper voice. Commander can't run it on a phone."
+                tr(R.string.voices_that_s_a_model_for_a)
             names.any { it.endsWith(".onnx") } ->
-                "There's an ONNX model there, but no Piper settings file (.onnx.json) beside it, so it isn't a Piper voice Commander can set up."
-            else -> "There's no Piper voice there (a .onnx file with its .onnx.json)."
+                tr(R.string.voices_there_s_an_onnx_model_there)
+            else -> tr(R.string.voices_there_s_no_piper_voice_there)
         })
     }
 
@@ -272,16 +275,16 @@ object Voices {
         val body = try {
             when (c.responseCode) {
                 in 200..299 -> c.inputStream.bufferedReader().readText()
-                401, 403, 404 -> return HfResult.NotUsable("Hugging Face can't find that model. It may be private, or the link may be wrong.")
+                401, 403, 404 -> return HfResult.NotUsable(tr(R.string.voices_hugging_face_can_t_find_that))
                 else -> throw IOException("Hugging Face answered ${c.responseCode}")
             }
         } finally { c.disconnect() }
         val o = JSONObject(body)
         val gated = o.opt("gated")
         if (gated != null && gated != false && gated.toString() != "false")
-            return HfResult.NotUsable("That model asks you to accept its licence on Hugging Face before downloading. Commander can only add voices that are freely downloadable.")
+            return HfResult.NotUsable(tr(R.string.voices_that_model_asks_you_to_accept))
         val sha = o.optString("sha").takeIf { it.length == 40 } ?: ref.rev
-        val sib = o.optJSONArray("siblings") ?: return HfResult.NotUsable("That model has no files.")
+        val sib = o.optJSONArray("siblings") ?: return HfResult.NotUsable(tr(R.string.voices_that_model_has_no_files))
         val files = (0 until sib.length()).map { i ->
             val f = sib.getJSONObject(i)
             HfFile(f.getString("rfilename"), f.optLong("size", f.optJSONObject("lfs")?.optLong("size") ?: 0L),

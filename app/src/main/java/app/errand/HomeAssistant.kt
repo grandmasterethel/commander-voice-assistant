@@ -39,7 +39,7 @@ object HomeAssistant {
         val r = JSONObject(json).getJSONObject("response")
         val speech = r.optJSONObject("speech")?.optJSONObject("plain")?.optString("speech").orEmpty().trim()
         when (r.optString("response_type")) {
-            "action_done" -> Reply.Said(speech.ifEmpty { "Done." }, answer = false)
+            "action_done" -> Reply.Said(speech.ifEmpty { tr(R.string.home_assis_done) }, answer = false)
             "query_answer" -> if (speech.isEmpty()) Reply.NotUnderstood else Reply.Said(speech, answer = true)
             "error" -> when (r.optJSONObject("data")?.optString("code")) {
                 "no_intent_match" -> Reply.NotUnderstood
@@ -47,7 +47,7 @@ object HomeAssistant {
             }
             else -> Reply.NotUnderstood
         }
-    }.getOrElse { Reply.Failed("Home Assistant sent an answer I couldn't read.") }
+    }.getOrElse { Reply.Failed(tr(R.string.home_assis_home_assistant_sent_an_answer_i)) }
 
     /** Looks like something meant for the house, so "couldn't reach Home Assistant" is a better answer than a web search. */
     fun soundsLikeHome(text: String) = Regex(
@@ -83,7 +83,7 @@ object HomeAssistant {
      */
     private fun request(addresses: List<String>, token: String, method: String, path: String, body: String? = null): Result<Pair<Int, String>> {
         val order = addresses.sortedByDescending { it == lastGood }
-        var last: Throwable = IllegalStateException("No Home Assistant address is set.")
+        var last: Throwable = IllegalStateException(tr(R.string.ha_no_address))
         for ((i, a) in order.withIndex()) {
             try {
                 // Shorter wait on all but the last address, so a home-only address doesn't hold things up when away.
@@ -94,24 +94,24 @@ object HomeAssistant {
     }
 
     private fun failure(code: Int) = when (code) {
-        401, 403 -> "Home Assistant didn't accept the access token."
-        404 -> "That address doesn't look like Home Assistant."
-        else -> "Home Assistant answered with an error ($code)."
+        401, 403 -> tr(R.string.home_assis_home_assistant_didn_t_accept_the)
+        404 -> tr(R.string.home_assis_that_address_doesn_t_look_like)
+        else -> tr(R.string.home_assis_home_assistant_answered_with_an_error, code)
     }
 
     /** Checks an address and token; null if they work, otherwise what's wrong. */
     fun check(addresses: List<String>, token: String): String? {
         val r = request(addresses, token, "GET", "/api/").getOrElse {
-            return "I couldn't reach Home Assistant at ${addresses.joinToString(" or ")}. Check the address, and away from home make sure your remote access (such as Tailscale) is on."
+            return tr(R.string.home_assis_i_couldn_t_reach_home_assistant, addresses.joinToString(" or "))
         }
         return if (r.first == 200 && r.second.contains("API running")) null else failure(r.first)
     }
 
     /** Hands [text] to Home Assistant's Assist. Call off the main thread. */
     fun ask(prefs: Prefs, text: String): Reply {
-        val body = JSONObject().put("text", text).toString()
+        val body = JSONObject().put("text", text).put("language", Lang.code).toString()
         val r = request(prefs.haAddresses, prefs.haToken, "POST", "/api/conversation/process", body)
-            .getOrElse { return Reply.Failed("I couldn't reach Home Assistant.") }
+            .getOrElse { return Reply.Failed(tr(R.string.command_ex_i_couldn_t_reach_home_assistant)) }
         return if (r.first == 200) parseReply(r.second) else Reply.Failed(failure(r.first))
     }
 }

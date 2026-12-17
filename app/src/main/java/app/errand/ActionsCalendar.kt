@@ -1,6 +1,7 @@
 package app.errand
 
 import android.Manifest
+import app.errand.command.lang.Language
 import android.content.ContentUris
 import android.content.Intent
 import android.net.Uri
@@ -19,16 +20,10 @@ import java.util.Locale
 
 private fun LocalDateTime.millis() = atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
-internal fun CommandExecutor.timeText(t: LocalDateTime): String =
-    DateFormat.getTimeFormat(context).format(Date(t.millis()))
+internal fun CommandExecutor.timeText(t: LocalDateTime): String = Spoken.clock(t.hour, t.minute)
 
 /** "today", "tomorrow", "on Friday", "on December 18". */
-internal fun dayText(d: LocalDate, today: LocalDate = LocalDate.now()): String = when (val diff = d.toEpochDay() - today.toEpochDay()) {
-    0L -> "today"
-    1L -> "tomorrow"
-    in 2..6 -> "on " + d.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
-    else -> "on " + d.format(DateTimeFormatter.ofPattern("MMMM d", Locale.getDefault()))
-}
+internal fun dayText(d: LocalDate, today: LocalDate = LocalDate.now()): String = Spoken.day(d, today)
 
 /** A calendar Commander may add events to: id and name ("Personal (nextcloud)"). */
 internal data class WritableCalendar(val id: Long, val name: String, val local: Boolean)
@@ -52,18 +47,18 @@ internal fun writableCalendars(context: android.content.Context): List<WritableC
 /** Adds the event straight to the chosen calendar after a spoken yes, for hands-free devices. */
 private fun CommandExecutor.addEventDirectly(c: Command.CreateEvent): Outcome {
     if (!has(Manifest.permission.WRITE_CALENDAR) || !has(Manifest.permission.READ_CALENDAR))
-        return Outcome("To add events I need calendar access.",
+        return Outcome(tr(R.string.calendar_to_add_events_i_need_calendar),
             permissions = listOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR))
-    val start = c.start ?: return Outcome("When is it? Try “add dentist tomorrow at 3 pm”.", kind = Kind.FAILED)
+    val start = c.start ?: return Outcome(tr(R.string.calendar_when_is_it_try_add_dentist), kind = Kind.FAILED)
     val title = c.title?.takeIf { it.isNotBlank() }
-        ?: return Outcome("What's the event?", kind = Kind.ANSWER,
+        ?: return Outcome(tr(R.string.calendar_what_s_the_event), kind = Kind.ANSWER,
             ask = CommandExecutor.Ask.Dictate { t -> addEventDirectly(c.copy(title = t.replaceFirstChar { it.uppercase() })) })
     val cals = writableCalendars(context)
     val cal = cals.firstOrNull { it.id.toString() == prefs.eventCalendar } ?: cals.firstOrNull()
-        ?: return Outcome("There's no calendar to add it to. Set up DAVx5 or another calendar first.", kind = Kind.FAILED)
+        ?: return Outcome(tr(R.string.calendar_there_s_no_calendar_to_add), kind = Kind.FAILED)
     val day = dayText(start.toLocalDate())
-    val whenText = if (c.hasTime) "$day at ${timeText(start)}" else day
-    return Outcome("Add “$title” $whenText?", kind = Kind.ANSWER, ask = CommandExecutor.Ask.YesNo(
+    val whenText = if (c.hasTime) tr(R.string.at_time, day, timeText(start)) else day
+    return Outcome(tr(R.string.calendar_add, title, whenText), kind = Kind.ANSWER, ask = CommandExecutor.Ask.YesNo(
         onYes = {
             val v = android.content.ContentValues().apply {
                 put(CalendarContract.Events.CALENDAR_ID, cal.id)
@@ -82,10 +77,10 @@ private fun CommandExecutor.addEventDirectly(c: Command.CreateEvent): Outcome {
                 }
             }
             if (runCatching { context.contentResolver.insert(CalendarContract.Events.CONTENT_URI, v) }.getOrNull() != null)
-                Outcome("Added “$title” $whenText.")
-            else Outcome("Sorry, I couldn't add it to the calendar.", kind = Kind.FAILED)
+                Outcome(tr(R.string.calendar_added, title, whenText))
+            else Outcome(tr(R.string.calendar_sorry_i_couldn_t_add_it), kind = Kind.FAILED)
         },
-        onNo = { Outcome("OK, I didn't add it.") },
+        onNo = { Outcome(tr(R.string.calendar_ok_i_didn_t_add_it)) },
     ))
 }
 
@@ -103,14 +98,14 @@ internal fun CommandExecutor.createEvent(c: Command.CreateEvent): Outcome {
         }
     }
     start(preferring(prefs.calendarApp, i))
-    return Outcome("Here's the event. Tap Save to add it.", speak = false, closeNow = true)
+    return Outcome(tr(R.string.calendar_here_s_the_event_tap_save), speak = false, closeNow = true)
 }
 
 internal fun CommandExecutor.showCalendar(c: Command.ShowCalendar): Outcome {
     val at = (c.date ?: LocalDate.now()).atTime(9, 0).millis()
     val uri = CalendarContract.CONTENT_URI.buildUpon().appendPath("time").let { ContentUris.appendId(it, at) }.build()
     start(preferring(prefs.calendarApp, Intent(Intent.ACTION_VIEW, uri)))
-    return Outcome("Here's your calendar.", speak = false, closeNow = true)
+    return Outcome(tr(R.string.calendar_here_s_your_calendar), speak = false, closeNow = true)
 }
 
 private data class Event(val title: String, val begin: LocalDateTime, val allDay: Boolean, val location: String?)
@@ -129,7 +124,7 @@ private fun CommandExecutor.events(from: LocalDateTime, to: LocalDateTime): List
             val allDay = cur.getInt(2) == 1
             val begin = if (allDay) LocalDate.ofEpochDay(cur.getLong(1) / 86_400_000L).atStartOfDay()
                 else LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(cur.getLong(1)), ZoneId.systemDefault())
-            out += Event(cur.getString(0)?.ifBlank { null } ?: "Untitled event", begin, allDay, cur.getString(3)?.ifBlank { null })
+            out += Event(cur.getString(0)?.ifBlank { null } ?: tr(R.string.calendar_untitled_event), begin, allDay, cur.getString(3)?.ifBlank { null })
         }
     }
     return out.distinctBy { it.title to it.begin }
@@ -138,30 +133,33 @@ private fun CommandExecutor.events(from: LocalDateTime, to: LocalDateTime): List
 private val calendarPermission = listOf(Manifest.permission.READ_CALENDAR)
 
 internal fun CommandExecutor.agenda(c: Command.Agenda): Outcome {
-    if (!has(Manifest.permission.READ_CALENDAR)) return Outcome("I need calendar access to read your schedule.", permissions = calendarPermission)
+    if (!has(Manifest.permission.READ_CALENDAR)) return Outcome(tr(R.string.calendar_i_need_calendar_access_to_read), permissions = calendarPermission)
     val list = events(c.date.atStartOfDay(), c.date.plusDays(1).atStartOfDay()).filter { it.allDay || it.begin.toLocalDate() == c.date }
     val day = dayText(c.date)
-    if (list.isEmpty()) return Outcome("Nothing on your calendar ${day}.", kind = Kind.ANSWER)
-    val items = list.take(5).map { if (it.allDay) "${it.title} (all day)" else "${it.title} at ${timeText(it.begin)}" }
-    val joined = if (items.size == 1) items[0] else items.dropLast(1).joinToString(", ") + ", and " + items.last()
-    val more = if (list.size > 5) " and ${list.size - 5} more" else ""
-    return Outcome("${day.replaceFirstChar(Char::uppercase)} you have ${list.size} ${if (list.size == 1) "event" else "events"}: $joined$more.", kind = Kind.ANSWER)
+    if (list.isEmpty()) return Outcome(tr(R.string.calendar_nothing_on_your_calendar, day), kind = Kind.ANSWER)
+    val items = list.take(5).map { if (it.allDay) tr(R.string.calendar_all_day, it.title) else tr(R.string.at_time, it.title, timeText(it.begin)) }
+    val joined = Spoken.list(items)
+    val more = if (list.size > 5) tr(R.string.and_n_more, list.size - 5) else ""
+    val count = Lang.context().resources.getQuantityString(R.plurals.events, list.size, list.size)
+    return Outcome(tr(R.string.calendar_you_have, day.replaceFirstChar(Char::uppercase), count, joined, more), kind = Kind.ANSWER)
 }
 
 internal fun CommandExecutor.nextEvent(c: Command.NextEvent): Outcome {
-    if (!has(Manifest.permission.READ_CALENDAR)) return Outcome("I need calendar access to check your schedule.", permissions = calendarPermission)
+    if (!has(Manifest.permission.READ_CALENDAR)) return Outcome(tr(R.string.calendar_i_need_calendar_access_to_check), permissions = calendarPermission)
     val now = LocalDateTime.now()
     val e = events(now, now.plusDays(60)).firstOrNull { !it.allDay && it.begin >= now.minusMinutes(5) &&
         (c.with == null || Fuzzy.score(c.with, it.title) >= 0.75 || it.title.contains(c.with, ignoreCase = true)) }
-        ?: return Outcome(if (c.with != null) "I couldn't find anything with ${c.with} in the next two months." else "You don't have anything coming up in the next two months.", kind = Kind.ANSWER)
-    val whenText = "${dayText(e.begin.toLocalDate())} at ${timeText(e.begin)}"
-    return if (c.askWhere) Outcome(e.location?.let { "${e.title} is at $it, $whenText." } ?: "${e.title} ($whenText) doesn't have a location.", kind = Kind.ANSWER)
-    else Outcome("Your next event is ${e.title}, $whenText" + (e.location?.let { ", at $it" } ?: "") + ".", kind = Kind.ANSWER)
+        ?: return Outcome(if (c.with != null) tr(R.string.calendar_i_couldn_t_find_anything_with, c.with) else tr(R.string.calendar_you_don_t_have_anything_coming), kind = Kind.ANSWER)
+    val whenText = tr(R.string.at_time, dayText(e.begin.toLocalDate()), timeText(e.begin))
+    return if (c.askWhere) Outcome(e.location?.let { tr(R.string.event_is_at, e.title, it, whenText) } ?: tr(R.string.event_no_location, e.title, whenText), kind = Kind.ANSWER)
+    else Outcome(tr(R.string.calendar_your_next_event_is, e.title, whenText) + (e.location?.let { tr(R.string.event_at_place, it) } ?: "") + ".", kind = Kind.ANSWER)
 }
 
 /** Re-reads "remind me …" built from a follow-up answer, so it gets the same handling as one sentence. */
+private fun remindMe() = Language.forCode(Lang.code)?.remindMe ?: "remind me"
+
 private fun CommandExecutor.reminderFrom(sentence: String, onFail: () -> Outcome): Outcome =
-    when (val c = app.errand.command.CommandParser().parse(sentence)) {
+    when (val c = app.errand.command.CommandParser(language = app.errand.command.lang.Language.forCode(Lang.code)).parse(sentence)) {
         is Command.Reminder -> if (c.text.isEmpty()) onFail() else execute(c)
         is Command.PlaceReminder, is Command.NearReminder, is Command.ApproachReminder -> execute(c)
         else -> onFail()
@@ -169,23 +167,23 @@ private fun CommandExecutor.reminderFrom(sentence: String, onFail: () -> Outcome
 
 internal fun CommandExecutor.reminder(c: Command.Reminder): Outcome {
     // "Set a reminder": ask what for, then treat the answer as if it followed "remind me".
-    if (c.text.isEmpty()) return Outcome("What should I remind you about?", kind = Kind.ANSWER,
+    if (c.text.isEmpty()) return Outcome(tr(R.string.calendar_what_should_i_remind_you_about), kind = Kind.ANSWER,
         ask = CommandExecutor.Ask.Dictate { t ->
-            reminderFrom("remind me ${t.trim()}") { Outcome("Sorry, I didn't catch that.", kind = Kind.FAILED) }
+            reminderFrom("${remindMe()} ${t.trim()}") { Outcome(tr(R.string.calendar_sorry_i_didn_t_catch_that), kind = Kind.FAILED) }
         })
     // No time yet: ask when.
-    val at = c.at ?: return Outcome("When should I remind you?", kind = Kind.ANSWER,
+    val at = c.at ?: return Outcome(tr(R.string.calendar_when_should_i_remind_you), kind = Kind.ANSWER,
         ask = CommandExecutor.Ask.Dictate { t ->
-            reminderFrom("remind me to ${c.text.lowercase()} ${t.trim()}") {
-                Outcome("Sorry, I didn't catch when. Try “remind me to ${c.text.lowercase()} at 5 pm”.", kind = Kind.FAILED)
+            reminderFrom(Language.forCode(Lang.code)?.let { "${it.remindMe} ${c.text.lowercase()} ${t.trim()}" } ?: "remind me to ${c.text.lowercase()} ${t.trim()}") {
+                Outcome(tr(R.string.calendar_sorry_i_didn_t_catch_when, c.text.lowercase()), kind = Kind.FAILED)
             }
         })
-    if (at <= LocalDateTime.now()) return Outcome("That time has already passed.", kind = Kind.FAILED)
+    if (at <= LocalDateTime.now()) return Outcome(tr(R.string.calendar_that_time_has_already_passed), kind = Kind.FAILED)
     if (Build.VERSION.SDK_INT >= 33 && !has(Manifest.permission.POST_NOTIFICATIONS))
-        return Outcome("Allow notifications so I can remind you.", permissions = listOf(Manifest.permission.POST_NOTIFICATIONS))
+        return Outcome(tr(R.string.calendar_allow_notifications_so_i_can_remind), permissions = listOf(Manifest.permission.POST_NOTIFICATIONS))
     Reminders.schedule(context, c.text, at.millis())
-    if (c.repeat != null) return Outcome("I can't repeat reminders yet, so I've set just the first one: ${dayText(at.toLocalDate())} at ${timeText(at)}: ${c.text}.")
-    return Outcome("OK, I'll remind you ${dayText(at.toLocalDate())} at ${timeText(at)}: ${c.text}.")
+    if (c.repeat != null) return Outcome(tr(R.string.calendar_i_can_t_repeat_reminders_yet, dayText(at.toLocalDate()), timeText(at), c.text))
+    return Outcome(tr(R.string.calendar_ok_i_ll_remind_you_at, dayText(at.toLocalDate()), timeText(at), c.text))
 }
 
 internal fun CommandExecutor.note(c: Command.Note): Outcome {
@@ -193,8 +191,8 @@ internal fun CommandExecutor.note(c: Command.Note): Outcome {
     c.title?.let { i.putExtra(Intent.EXTRA_SUBJECT, it).putExtra(Intent.EXTRA_TITLE, it) }
     if (prefs.notesApp.isNotEmpty() && Intent(i).setPackage(prefs.notesApp).resolveActivity(context.packageManager) != null) {
         start(i.setPackage(prefs.notesApp))
-    } else start(Intent.createChooser(i, "Save note with"))
-    return Outcome(if (c.title != null && c.text.isEmpty()) "Starting your ${c.title} list." else "Here's your note.", speak = false, closeNow = true)
+    } else start(Intent.createChooser(i, tr(R.string.calendar_save_note_with)))
+    return Outcome(if (c.title != null && c.text.isEmpty()) tr(R.string.calendar_starting_your_list, c.title) else tr(R.string.calendar_here_s_your_note), speak = false, closeNow = true)
 }
 
 internal fun CommandExecutor.uriFor(s: String): Uri = Uri.parse(s)

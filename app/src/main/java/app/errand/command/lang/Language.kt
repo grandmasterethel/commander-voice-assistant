@@ -1,0 +1,206 @@
+package app.errand.command.lang
+
+import app.errand.command.Command
+
+/**
+ * A language Commander understands besides English. Each one rewrites the *frame* of a command into the English
+ * [app.errand.command.CommandParser] already understands ("mets un minuteur de cinq minutes" → "set a timer for
+ * 5 minutes"), keeping free text as it was said (a message, a reminder's wording, a search). What no rule
+ * recognises is left alone, so it reaches Home Assistant or a web search in the language it was said in.
+ */
+abstract class Language(val code: String) {
+    /** One command: [rx] must match the whole clause; [en] gives the English, or null to leave the clause alone. */
+    protected class Rule(val rx: Regex, val en: (MatchResult) -> String?)
+
+    /** A rule from an English template: `$1` is a slot (dates, times and numbers translated), `{1}` is kept as said. */
+    protected fun r(pattern: String, en: String) = Rule(Regex("^(?:$pattern)$"), { m -> fill(en, m) })
+    protected fun r(pattern: String, en: (MatchResult) -> String?) = Rule(Regex("^(?:$pattern)$"), en)
+
+    protected abstract val rules: List<Rule>
+
+    /** Said before or after a command and dropped: "s'il te plaît", "per favore", "por favor". */
+    protected abstract val fillers: List<String>
+
+    /** Between two commands: " et ", " e poi ", " y luego ". */
+    protected abstract val joiners: String
+
+    /** Words for times, dates, numbers and units, applied to slots in order. */
+    protected abstract val words: List<Pair<Regex, (MatchResult) -> String>>
+
+    /** A slot word: [pattern] is matched between spaces; `$1` in [en] is its first group. */
+    protected fun w(pattern: String, en: String): Pair<Regex, (MatchResult) -> String> =
+        Regex("(?<= )(?:$pattern)(?= )") to { m -> Regex("\\$(\\d)").replace(en) { x -> m.groupValues[x.groupValues[1].toInt()] } }
+    protected fun w(pattern: String, en: (MatchResult) -> String): Pair<Regex, (MatchResult) -> String> =
+        Regex("(?<= )(?:$pattern)(?= )") to en
+
+    /** Country and city names whose English name differs ("londres" → "london"). */
+    protected abstract val places: Map<String, String>
+
+    /** Kinds of place ("pharmacie" → "pharmacy") for "the nearest …" and place reminders. */
+    protected abstract val placeKinds: Map<String, String>
+
+    /** Spoken numbers → digits ("vingt et un" → "21"). */
+    abstract fun numbers(text: String): String
+
+    /** Words between "remind me" and what to do: "de", "di", "que". */
+    protected abstract val remindConnector: String
+
+    /**
+     * A reminder's wording and time, with the time first if it was said first:
+     * "demain à 17h d'appeler maman" → "remind me tomorrow at 17:00 to appeler maman".
+     */
+    protected fun remind(said: String): String {
+        val c = remindConnector
+        val t = slot(said)
+        Regex("^(in \\d+ \\w+)(?: (?:$c)?(.+))?$").find(t)?.let { m ->
+            return if (m.groupValues[2].isEmpty()) "remind me ${m.groupValues[1]}" else "remind me ${m.groupValues[1]} to ${m.groupValues[2]}" }
+        Regex("^(when i (?:get home|leave home|get to work|leave work|go to the (?:${placeKinds.values.distinct().joinToString("|")}))) ?(?:$c)?(.+)$").find(t)?.let { m ->
+            return "remind me ${m.groupValues[1]} to ${m.groupValues[2]}" }
+        Regex("^((?:(?:tomorrow|today|tonight|this \\w+|next \\w+|on (?:the )?\\w+(?: \\d+)?|at \\d+:\\d+(?: am| pm)?|at noon|at midnight|in \\d+ \\w+|morning|evening|afternoon) ?)+) ?(?:$c)?(.+)$").find(t)?.let { m ->
+            return "remind me ${m.groupValues[1].trim()} to ${m.groupValues[2]}" }
+        return "remind me to " + t.replace(Regex("^(?:$c)"), "")
+    }
+
+    /** "Remind me" in this language, to rebuild a reminder from a follow-up answer. */
+    abstract val remindMe: String
+
+    abstract val yes: Regex
+    abstract val no: Regex
+
+    /** "The first one", "the second one", "the third one". */
+    abstract val ordinals: List<Regex>
+    abstract val last: Regex
+
+    // ---------- Shared machinery ----------
+
+    /** Lowercased, apostrophes straightened, hyphens and punctuation turned to spaces. */
+    fun normalize(text: String): String {
+        var t = text.lowercase().replace('’', '\'').replace('`', '\'')
+            .replace(Regex("[!?¿¡.,;:«»\"“”]"), " ").replace(Regex("(?<=\\p{L})-(?=\\p{L})"), " ")
+            .replace(Regex("\\s+"), " ").trim()
+        var changed = true
+        while (changed) {
+            changed = false
+            for (f in fillers) {
+                val start = Regex("^(?:$f)(?:\\s+|$)"); val end = Regex("(?:^|\\s+)(?:$f)$")
+                val t2 = t.replace(start, "").replace(end, "").trim()
+                if (t2 != t && t2.isNotEmpty()) { t = t2; changed = true }
+            }
+        }
+        return t
+    }
+
+    /** Dates, times, numbers and units in [s] into English; anything else is left as it is. */
+    fun slot(s: String): String {
+        var t = " " + numbers(s) + " "
+        for ((rx, en) in words) t = rx.replace(t) { " " + en(it) + " " }.replace(Regex("\\s+"), " ")
+        return t.replace(Regex("\\s+"), " ").trim()
+    }
+
+    /** A place name: its English name if it has one ("londres" → "london"), else as said. */
+    fun place(s: String): String {
+        val p = s.trim().removePrefix("l'").trim()
+        return places[p] ?: places[p.replace(Regex("^(?:le|la|les|il|lo|gli|el|los|las) "), "")] ?: s.trim()
+    }
+
+    /** A kind of place ("pharmacie" → "pharmacy"), or the words as said. */
+    fun placeKind(s: String): String {
+        val p = s.trim().replace(Regex("^(?:un |une |le |la |les |l'|des |du |de la |uno |una |il |lo |gli |el |los |las |unos |unas )"), "")
+        return placeKinds[p] ?: placeKinds[p.removeSuffix("s")] ?: p
+    }
+
+    private val slotRef = Regex("\\$(\\d)|\\{(\\d)\\}")
+    private var original = ""
+
+    private fun fill(en: String, m: MatchResult): String = slotRef.replace(en) { x ->
+        val slot = x.groupValues[1]
+        if (slot.isNotEmpty()) Regex.escapeReplacement(slot(m.groupValues[slot.toInt()]))
+        else Regex.escapeReplacement(asSaid(m.groupValues[x.groupValues[2].toInt()]))
+    }.replace(Regex("\\s+"), " ").trim()
+
+    /** Free text with the capitals it was said (typed) with. */
+    protected fun asSaid(s: String): String {
+        if (s.isEmpty()) return s
+        val i = original.indexOf(s, ignoreCase = true)
+        return if (i >= 0) original.substring(i, i + s.length) else s
+    }
+
+    protected fun MatchResult.g(i: Int): String = groupValues.getOrElse(i) { "" }
+
+    /**
+     * Spoken decimals and halves in a sum, once number words are digits: "17 virgule 5" / "17 et demi" -> "17.5".
+     * [point] and [half], [quarter] are this language's words, as regex alternatives.
+     */
+    protected fun spokenDecimals(text: String, point: String, half: String, quarter: String): String {
+        var t = Regex("(?<=^| )(\\d+) (?:$point) (\\d+)(?= |$)").replace(text) { m -> m.groupValues[1] + "." + m.groupValues[2] }
+        fun add(words: String, frac: Double) {
+            t = Regex("(?<=^| )(\\d+(?:\\.\\d+)?) (?:$words)(?= |$)").replace(t) { m ->
+                val v = m.groupValues[1].toDouble() + frac
+                if (v == Math.floor(v)) v.toLong().toString() else v.toString()
+            }
+        }
+        add(half, 0.5); add(quarter, 0.25)
+        return t
+    }
+
+    /** Whether [s] starts with an amount, in digits or words ("5 miles", "cinq miles"). */
+    protected fun startsWithAmount(s: String): Boolean = numbers(s).trimStart().firstOrNull()?.isDigit() == true
+
+    /**
+     * [text] in the English the parser understands, or null if nothing in it is a command this language knows.
+     * Several commands ("allume le wifi et mets un minuteur de 5 minutes") are joined with "and", but only where the
+     * part after the joiner is itself a command; otherwise it stays part of the free text before it.
+     */
+    fun toEnglish(text: String): String? {
+        val t = normalize(text)
+        if (t.isEmpty()) return null
+        original = text.replace('’', '\'').replace(Regex("(?<=\\p{L})-(?=\\p{L})"), " ").replace(Regex("\\s+"), " ")
+        whole(t)?.let { return it }
+        val parts = t.split(Regex(joiners))
+        if (parts.size == 1) return null
+        val merged = mutableListOf<String>()
+        for (p in parts) {
+            if (merged.isEmpty() || whole(p) != null) merged += p else merged[merged.size - 1] = merged.last() + " " + joinWord + " " + p
+        }
+        val out = merged.map { whole(it) ?: return null }
+        return out.joinToString(" and ")
+    }
+
+    /** The plain "and" of this language, used when putting free text back together. */
+    protected abstract val joinWord: String
+
+    private fun whole(t: String): String? {
+        for (rule in rules) {
+            val m = rule.rx.find(t) ?: continue
+            return rule.en(m) ?: continue
+        }
+        return null
+    }
+
+    /** Corrections after parsing: free text that was meant to stay as said. */
+    open fun fix(c: Command, said: String): Command = when (c) {
+        is Command.Unknown -> Command.Unknown(said)
+        is Command.Note -> c.copy(title = c.title?.removeSuffix(" list")?.replaceFirstChar { it.uppercase() })
+        else -> c
+    }
+
+    fun yesNo(spoken: String): Boolean? {
+        val s = normalize(spoken)
+        return when { no.containsMatchIn(s) -> false; yes.containsMatchIn(s) -> true; else -> null }
+    }
+
+    fun pick(spoken: String, count: Int): Int? {
+        val s = normalize(spoken)
+        ordinals.forEachIndexed { i, r -> if (r.matches(s) && i < count) return i }
+        return if (last.matches(s)) count - 1 else null
+    }
+
+    companion object {
+        fun forCode(code: String): Language? = when (code) {
+            "fr" -> French
+            "it" -> Italian
+            "es" -> Spanish
+            else -> null
+        }
+    }
+}

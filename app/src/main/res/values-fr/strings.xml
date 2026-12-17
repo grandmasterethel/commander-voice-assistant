@@ -1,0 +1,763 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Commander - Assistant vocal</string>
+    <string name="launcher_name">Commander</string>
+    <string name="settings">Réglages</string>
+    <string name="talk">Parler</string>
+    <string name="full_screen">Plein écran</string>
+    <string name="exit_full_screen">Quitter le plein écran</string>
+    <string name="type_hint">Ou tapez une commande</string>
+    <string name="key_service_name">Bouton Commander</string>
+    <string name="accessibility_description">Ouvre Commander quand vous maintenez une touche de volume (ou appuyez sur les deux). Il ne surveille que les touches de volume et ne lit rien à l\'écran. Choisissez le geste dans les réglages de Commander.</string>
+    <string-array name="button_trigger_names">
+        <item>Désactivé</item>
+        <item>Maintenir volume bas</item>
+        <item>Maintenir volume haut</item>
+        <item>Appuyer sur volume haut + bas ensemble</item>
+    </string-array>
+    <string-array name="mic_boost_names">
+        <item>Désactivé</item>
+        <item>2× (micros faibles)</item>
+        <item>4×</item>
+        <item>8× (p. ex. Echo Show sous LineageOS)</item>
+        <item>16×</item>
+    </string-array>
+    <string-array name="mic_source_names">
+        <item>Reconnaissance vocale (par défaut)</item>
+        <item>Microphone</item>
+        <item>Non traité</item>
+    </string-array>
+    <string-array name="recognizer_names">
+        <item>Automatique (reconnaissance intégrée au téléphone)</item>
+        <item>FUTO Voice Input (Whisper)</item>
+        <item>Hors ligne (Vosk)</item>
+        <item>VoxNexus 24M (téléchargement, anglais)</item>
+        <item>Kroko anglais (téléchargement)</item>
+        <item>NeMo FastConformer (téléchargement, anglais)</item>
+        <item>Parakeet 110M (téléchargement, anglais, phrase entière)</item>
+    </string-array>
+    <string-array name="wake_when_names">
+        <item>Toujours</item>
+        <item>Seulement pendant la charge</item>
+        <item>Seulement connecté aux appareils Bluetooth choisis</item>
+        <item>En charge ou connecté aux appareils choisis</item>
+    </string-array>
+    <string-array name="speak_reminders_names">
+        <item>Non, juste une notification</item>
+        <item>Quand un audio Bluetooth est connecté (voiture, écouteurs)</item>
+        <item>Toujours</item>
+    </string-array>
+    <string-array name="reminder_volume_names">
+        <item>Laisser le volume tel quel</item>
+        <item>Monter au moins à la moitié</item>
+        <item>Monter au moins aux trois quarts</item>
+    </string-array>
+    <string-array name="other_audio_names">
+        <item>La baisser (à environ un dixième en voiture)</item>
+        <item>La mettre en pause</item>
+        <item>La laisser jouer</item>
+    </string-array>
+    <string-array name="reply_style_names">
+        <item>Parlées (« Alarme réglée pour 10 h 00 »)</item>
+        <item>Sons (un bip quand ça marche, un oh-oh sinon)</item>
+        <item>Silencieuses</item>
+    </string-array>
+    <string-array name="search_engine_names">
+        <item>Google</item>
+        <item>DuckDuckGo</item>
+        <item>Bing</item>
+        <item>Brave Search</item>
+        <item>Startpage</item>
+        <item>Ecosia</item>
+    </string-array>
+    <string-array name="temp_names">
+        <item>Selon la région</item>
+        <item>Fahrenheit</item>
+        <item>Celsius</item>
+    </string-array>
+    <string-array name="privacy_names">
+        <item>Standard : ce qui marche le mieux</item>
+        <item>Sans Google : éviter les applis et services Google</item>
+        <item>Hors ligne : ni internet, ni Google</item>
+    </string-array>
+    <string-array name="wake_sensitivity_names">
+        <item>Faible : moins de faux départs, parlez clairement</item>
+        <item>Normale</item>
+        <item>Élevée : entend une voix plus faible ou lointaine</item>
+    </string-array>
+    <string-array name="wake_engine_names">
+        <item>Vosk (la reconnaissance hors ligne)</item>
+        <item>Détecteur de mot-clé (plus léger, fait pour le mot d\'activation)</item>
+    </string-array>
+    <string-array name="end_pause_names">
+        <item>Courte : réponses les plus rapides</item>
+        <item>Normale : le rythme de la reconnaissance</item>
+        <item>Longue : environ 1,5 seconde de silence</item>
+        <item>Plus longue : environ 2,5 secondes, pour les longs messages</item>
+    </string-array>
+    <plurals name="hours"><item quantity="one">%d heure</item><item quantity="many">%d heures</item><item quantity="other">%d heures</item></plurals>
+    <plurals name="minutes"><item quantity="one">%d minute</item><item quantity="many">%d minutes</item><item quantity="other">%d minutes</item></plurals>
+    <plurals name="seconds"><item quantity="one">%d seconde</item><item quantity="many">%d secondes</item><item quantity="other">%d secondes</item></plurals>
+    <plurals name="events"><item quantity="one">%d événement</item><item quantity="many">%d événements</item><item quantity="other">%d événements</item></plurals>
+    <plurals name="rolled_dice"><item quantity="one">un %d</item><item quantity="many">%d</item><item quantity="other">%d</item></plurals>
+    <string name="day_today">aujourd\'hui</string>
+    <string name="day_tomorrow">demain</string>
+    <string name="day_yesterday">hier</string>
+    <string name="day_on_weekday">%1$s</string>
+    <string name="day_on_date">le %1$s</string>
+    <string name="day_date_pattern">d MMMM</string>
+    <string name="list_and">%1$s et %2$s</string>
+    <string name="at_time">%1$s à %2$s</string>
+    <string name="every_day_name">, tous les %1$s</string>
+    <string name="info_that_is">C\'est %1$s.</string>
+    <string name="info_charging">, en charge</string>
+    <string name="wx_clear">dégagé</string>
+    <string name="wx_overcast">couvert</string>
+    <string name="wx_foggy">brumeux</string>
+    <string name="wx_drizzly">bruine</string>
+    <string name="wx_rain">pluie</string>
+    <string name="wx_snow">neige</string>
+    <string name="wx_thunderstorms">orages</string>
+    <string name="wx_search">météo</string>
+    <string name="wx_at_home">" à la maison"</string>
+    <string name="wx_at_work">" au travail"</string>
+    <string name="wx_in_place">" à %1$s"</string>
+    <string name="wx_summary">%1$s : %2$s, max %3$s, min %4$s</string>
+    <string name="wx_chance_paren">" (%1$s %% de risque)"</string>
+    <string name="more_cant_convert">Je ne peux pas convertir %1$s en %2$s.</string>
+    <string name="more_converted">%1$s font %2$s.</string>
+    <string name="more_money">%1$s font environ %2$s.</string>
+    <string name="notif_none_all">Vous n\'avez aucune nouvelle notification%1$s.</string>
+    <string name="notif_one_all">Une notification%1$s.</string>
+    <plurals name="notif_many_all"><item quantity="one">%1$d notification%2$s.</item><item quantity="many">%1$d notifications%2$s.</item><item quantity="other">%1$d notifications%2$s.</item></plurals>
+    <string name="notif_none_messages">Vous n\'avez aucun nouveau message%1$s.</string>
+    <string name="notif_one_messages">Un message%1$s.</string>
+    <plurals name="notif_many_messages"><item quantity="one">%1$d message%2$s.</item><item quantity="many">%1$d messages%2$s.</item><item quantity="other">%1$d messages%2$s.</item></plurals>
+    <string name="notif_none_emails">Vous n\'avez aucun nouvel e-mail%1$s.</string>
+    <string name="notif_one_emails">Un e-mail%1$s.</string>
+    <plurals name="notif_many_emails"><item quantity="one">%1$d e-mail%2$s.</item><item quantity="many">%1$d e-mails%2$s.</item><item quantity="other">%1$d e-mails%2$s.</item></plurals>
+    <string name="scope_from">" de %1$s"</string>
+    <string name="scope_on">" sur %1$s"</string>
+    <string name="says">%1$s dit : %2$s</string>
+    <string name="says_quick">%1$s : %2$s</string>
+    <plurals name="announce_messages"><item quantity="one">Message %2$s de %3$s. Je le lis ?</item><item quantity="many">%1$d messages %2$s de %3$s. Je les lis ?</item><item quantity="other">%1$d messages %2$s de %3$s. Je les lis ?</item></plurals>
+    <plurals name="miles"><item quantity="one">%s mile</item><item quantity="many">%s miles</item><item quantity="other">%s miles</item></plurals>
+    <plurals name="kilometres"><item quantity="one">%s kilomètre</item><item quantity="many">%s kilomètres</item><item quantity="other">%s kilomètres</item></plurals>
+    <string name="couldnt_find">Je n\'ai pas trouvé %1$s.</string>
+    <string name="on_foot">à pied</string>
+    <string name="by_bike">à vélo</string>
+    <string name="by_car">en voiture</string>
+    <string name="app_not_installed">%1$s n\'est pas installé.</string>
+    <string name="that_app">Cette appli</string>
+    <string name="them">eux</string>
+    <string name="couldnt_open">Je n\'ai pas pu ouvrir %1$s.</string>
+    <string name="word_on">activer</string>
+    <string name="word_off">désactiver</string>
+    <string name="setting_location">Localisation</string>
+    <string name="setting_hotspot">Point d\'accès</string>
+    <string name="setting_auto_rotate">la rotation automatique</string>
+    <string name="setting_brightness">la luminosité</string>
+    <string name="named_timer">Minuteur %1$s</string>
+    <string name="timer">Minuteur</string>
+    <string name="music">de la musique</string>
+    <string name="playing">Je lance %1$s.</string>
+    <string name="playing_on">Je lance %1$s sur %2$s.</string>
+    <string name="and_n_more">" et %1$s autres"</string>
+    <string name="event_is_at">%1$s a lieu à %2$s, %3$s.</string>
+    <string name="event_no_location">%1$s (%2$s) n\'a pas de lieu.</string>
+    <string name="event_at_place">, à %1$s</string>
+    <string name="in_conversation">dans %1$s</string>
+    <string name="apps_opening">J\'ouvre %1$s.</string>
+    <string name="apps_i_couldn_t_find_an_app">Je n\'ai pas trouvé d\'appli appelée %1$s.</string>
+    <string name="apps_here_are_videos_of">Voici des vidéos de %1$s.</string>
+    <string name="apps_searching_for">Je cherche %1$s.</string>
+    <string name="apps_here_are_your_photos_of">Voici vos photos de %1$s.</string>
+    <string name="apps_here_s_your_gallery_search_it">Voici votre galerie. Cherchez-y %1$s.</string>
+    <string name="apps_here_are_your_photos">Voici vos photos.</string>
+    <string name="apps_searching_the_app_store_for">Je cherche %1$s dans la boutique d\'applis.</string>
+    <string name="apps_here_s_the_route_to">Voici l\'itinéraire vers %1$s.</string>
+    <string name="apps_here_s_on_the_map">Voici %1$s sur la carte.</string>
+    <string name="calendar_to_add_events_i_need_calendar">Pour ajouter des événements, j\'ai besoin d\'accéder à l\'agenda.</string>
+    <string name="calendar_when_is_it_try_add_dentist">C\'est quand ? Essayez « ajoute dentiste demain à 15 h ».</string>
+    <string name="calendar_what_s_the_event">Quel est l\'événement ?</string>
+    <string name="calendar_there_s_no_calendar_to_add">Il n\'y a aucun agenda où l\'ajouter. Configurez d\'abord DAVx5 ou un autre agenda.</string>
+    <string name="calendar_add">J\'ajoute « %1$s » %2$s ?</string>
+    <string name="calendar_added">« %1$s » ajouté %2$s.</string>
+    <string name="calendar_sorry_i_couldn_t_add_it">Désolé, je n\'ai pas pu l\'ajouter à l\'agenda.</string>
+    <string name="calendar_ok_i_didn_t_add_it">D\'accord, je ne l\'ai pas ajouté.</string>
+    <string name="calendar_here_s_the_event_tap_save">Voici l\'événement. Touchez Enregistrer pour l\'ajouter.</string>
+    <string name="calendar_here_s_your_calendar">Voici votre agenda.</string>
+    <string name="calendar_untitled_event">Événement sans titre</string>
+    <string name="calendar_i_need_calendar_access_to_read">J\'ai besoin d\'accéder à l\'agenda pour lire votre emploi du temps.</string>
+    <string name="calendar_nothing_on_your_calendar">Rien dans votre agenda %1$s.</string>
+    <string name="calendar_all_day">%1$s (toute la journée)</string>
+    <string name="calendar_you_have">%1$s, vous avez %2$s : %3$s%4$s.</string>
+    <string name="calendar_i_need_calendar_access_to_check">J\'ai besoin d\'accéder à l\'agenda pour vérifier votre emploi du temps.</string>
+    <string name="calendar_i_couldn_t_find_anything_with">Je n\'ai rien trouvé avec %1$s dans les deux prochains mois.</string>
+    <string name="calendar_you_don_t_have_anything_coming">Vous n\'avez rien de prévu dans les deux prochains mois.</string>
+    <string name="calendar_your_next_event_is">Votre prochain événement est %1$s, %2$s</string>
+    <string name="calendar_what_should_i_remind_you_about">De quoi dois-je vous rappeler ?</string>
+    <string name="calendar_sorry_i_didn_t_catch_that">Désolé, je n\'ai pas compris.</string>
+    <string name="calendar_when_should_i_remind_you">Quand dois-je vous le rappeler ?</string>
+    <string name="calendar_sorry_i_didn_t_catch_when">Désolé, je n\'ai pas compris quand. Essayez « rappelle-moi de %1$s à 17 h ».</string>
+    <string name="calendar_that_time_has_already_passed">Cette heure est déjà passée.</string>
+    <string name="calendar_allow_notifications_so_i_can_remind">Autorisez les notifications pour que je puisse vous le rappeler.</string>
+    <string name="calendar_i_can_t_repeat_reminders_yet">Je ne sais pas encore répéter les rappels, j\'ai donc réglé seulement le premier : %1$s à %2$s : %3$s.</string>
+    <string name="calendar_ok_i_ll_remind_you_at">D\'accord, je vous le rappellerai %1$s à %2$s : %3$s.</string>
+    <string name="calendar_save_note_with">Enregistrer la note avec</string>
+    <string name="calendar_starting_your_list">Je crée votre liste %1$s.</string>
+    <string name="calendar_here_s_your_note">Voici votre note.</string>
+    <string name="comms_which_or">Quel %1$s : %2$s ou %3$s ?</string>
+    <string name="comms_i_found_contacts_called_which_one">J\'ai trouvé %1$s contacts appelés %2$s. Lequel ? Dites le nom complet.</string>
+    <string name="comms_i_need_to_see_your_contacts">J\'ai besoin de voir vos contacts pour appeler les gens par leur nom.</string>
+    <string name="comms_i_couldn_t_find_in_your">Je n\'ai pas trouvé %1$s dans vos contacts.</string>
+    <string name="comms_allow_phone_calls_so_i_can">Autorisez les appels pour que je puisse composer le numéro.</string>
+    <string name="comms_calling">J\'appelle %1$s.</string>
+    <string name="comms_your_messages_app">votre appli de messages</string>
+    <string name="comms_the_app">l\'appli</string>
+    <string name="comms_i_need_to_see_your_contacts_2">J\'ai besoin de voir vos contacts pour écrire aux gens par leur nom.</string>
+    <string name="comms_what_s_the_message">Quel est le message ?</string>
+    <string name="comms_i_got_send_it_to">J\'ai noté « %1$s ». Je l\'envoie à %2$s ?</string>
+    <string name="comms_ok_i_won_t_send_it">D\'accord, je ne l\'envoie pas.</string>
+    <string name="comms_to_send_texts_for_you_i">Pour envoyer des SMS à votre place, j\'ai besoin de l\'autorisation d\'envoyer des SMS.</string>
+    <string name="comms_only_lets_me_send_a_reply">%1$s me permet seulement de répondre à un message de %2$s.</string>
+    <string name="comms_sent_to">Envoyé à %1$s.</string>
+    <string name="comms_pick_in_then_send_your_message">Choisissez %1$s dans %2$s, puis envoyez. Votre message est déjà rempli.</string>
+    <string name="comms_i_ve_copied_your_message_find">J\'ai copié votre message. Trouvez %1$s dans %2$s, collez-le et envoyez.</string>
+    <string name="comms_i_couldn_t_find_an_app">Je n\'ai pas trouvé d\'appli pour envoyer des SMS.</string>
+    <string name="comms_your_message_to_is_ready_tap">Votre message pour %1$s est prêt. Touchez Envoyer s\'il vous convient.</string>
+    <string name="comms_opens_without_the_message_filled_in">%1$s s\'ouvre sans le message, je l\'ai donc copié. Collez-le dans la conversation avec %2$s et envoyez.</string>
+    <string name="comms_i_need_to_see_your_contacts_3">J\'ai besoin de voir vos contacts pour envoyer des e-mails aux gens par leur nom.</string>
+    <string name="comms_i_couldn_t_find_an_email">Je n\'ai pas trouvé d\'adresse e-mail pour %1$s.</string>
+    <string name="comms_your_email_is_ready_to_review">Votre e-mail est prêt à relire.</string>
+    <string name="device_say_cheese">Souriez.</string>
+    <string name="device_opening_the_camera">J\'ouvre l\'appareil photo.</string>
+    <string name="device_this_phone_doesn_t_have_a">Ce téléphone n\'a pas de lampe torche.</string>
+    <string name="device_flashlight_on">Lampe torche allumée.</string>
+    <string name="device_flashlight_off">Lampe torche éteinte.</string>
+    <string name="device_the_flashlight_is_busy_right_now">La lampe torche est occupée. L\'appareil photo est-il ouvert ?</string>
+    <string name="device_wi_fi">Wi-Fi</string>
+    <string name="device_mobile_data">Données mobiles</string>
+    <string name="device_airplane_mode">Mode avion</string>
+    <string name="device_battery_saver">Économiseur de batterie</string>
+    <string name="device_dark_theme">Thème sombre</string>
+    <string name="device_here_s">Voici %1$s.</string>
+    <string name="device_tap_to_turn">Touchez pour %2$s %1$s.</string>
+    <string name="device_here_are_the_do_not_disturb">Voici les réglages Ne pas déranger. Pour que je puisse le changer, autorisez Commander dans Réglages › Notifications › Accès Ne pas déranger.</string>
+    <string name="device_do_not_disturb_is_on">Ne pas déranger est activé.</string>
+    <string name="device_do_not_disturb_is_off">Ne pas déranger est désactivé.</string>
+    <string name="device_to_change_turn_on_modify_system">Pour changer %1$s, activez « Modifier les paramètres système » pour Commander, puis redemandez.</string>
+    <string name="device_auto_rotate_is_on">Rotation automatique activée.</string>
+    <string name="device_auto_rotate_is_off">Rotation automatique désactivée.</string>
+    <string name="device_adaptive_brightness_is_on">Luminosité adaptative activée.</string>
+    <string name="device_adaptive_brightness_is_off">Luminosité adaptative désactivée.</string>
+    <string name="device_brightness">Luminosité %1$s %%.</string>
+    <string name="device_media_volume">Volume multimédia</string>
+    <string name="device_ring_volume">Volume de la sonnerie</string>
+    <string name="device_alarm_volume">Volume des alarmes</string>
+    <string name="device_notification_volume">Volume des notifications</string>
+    <string name="device_call_volume">Volume des appels</string>
+    <string name="device_muted">Son coupé.</string>
+    <string name="device_unmuted">Son rétabli.</string>
+    <string name="device_android_won_t_let_me_change">Android ne me laisse pas changer cela quand Ne pas déranger est activé. Voici les réglages du son.</string>
+    <string name="device_phone_is_on_silent">Le téléphone est en silencieux.</string>
+    <string name="device_phone_is_on_vibrate">Le téléphone est en vibreur.</string>
+    <string name="device_ringer_is_on">La sonnerie est activée.</string>
+    <string name="device_here_are_the_sound_settings_to">Voici les réglages du son. Pour que je puisse passer en silencieux pour vous, autorisez Commander dans Accès Ne pas déranger.</string>
+    <string name="device_to_turn_on_commander_s_accessibility">Pour %1$s, activez le service d\'accessibilité de Commander (Réglages › Accessibilité › Bouton Commander). C\'est le même que celui du bouton.</string>
+    <string name="device_take_screenshots">faire des captures d\'écran</string>
+    <string name="device_lock_the_screen">verrouiller l\'écran</string>
+    <string name="info_it_s">Il est %1$s.</string>
+    <string name="info_in_it_s">À %1$s, il est %2$s%3$s.</string>
+    <string name="info_i_don_t_know_the_time">Je ne connais pas le fuseau horaire de %1$s.</string>
+    <string name="info_in_it_s_2">À %1$s, il est %2$s.</string>
+    <string name="info_today_is">Nous sommes le %1$s.</string>
+    <string name="info_tomorrow_is">Demain, nous serons le %1$s.</string>
+    <string name="info_yesterday_was">Hier, c\'était le %1$s.</string>
+    <string name="info_that_was">C\'était le %1$s.</string>
+    <string name="info_charging_full_in_about">, en charge. Pleine dans environ %1$s</string>
+    <string name="info_i_can_only_check_this_phone">Je ne peux vérifier que la batterie de ce téléphone, pas celle de votre %1$s. Le téléphone est à %2$s pour cent%3$s.</string>
+    <string name="info_battery_is_at_percent">La batterie est à %1$s pour cent%2$s.</string>
+    <string name="info_i_couldn_t_work_that_out">Je n\'ai pas réussi à le calculer.</string>
+    <string name="info_here_are_pictures_of">Voici des images de %1$s.</string>
+    <string name="info_synonyms_for">synonymes de %1$s</string>
+    <string name="info_looking_up_words_needs_the_internet">Chercher des mots nécessite internet, et Commander est en mode hors ligne.</string>
+    <string name="info_synonyms_for_2">Synonymes de %1$s : %2$s.</string>
+    <string name="info_mostly_clear">plutôt dégagé</string>
+    <string name="info_partly_cloudy">partiellement nuageux</string>
+    <string name="info_freezing_drizzle">bruine verglaçante</string>
+    <string name="info_light_rain">pluie faible</string>
+    <string name="info_heavy_rain">forte pluie</string>
+    <string name="info_freezing_rain">pluie verglaçante</string>
+    <string name="info_light_snow">neige faible</string>
+    <string name="info_heavy_snow">forte neige</string>
+    <string name="info_snow_grains">neige en grains</string>
+    <string name="info_rain_showers">averses</string>
+    <string name="info_heavy_showers">fortes averses</string>
+    <string name="info_snow_showers">averses de neige</string>
+    <string name="info_thunderstorms_with_hail">orages avec grêle</string>
+    <string name="info_mixed_conditions">temps variable</string>
+    <string name="info_weather_needs_the_internet_and_commander">La météo nécessite internet, et Commander est en mode hors ligne.</string>
+    <string name="info_i_can_only_tell_you_the">Je peux seulement donner les prévisions, pas la météo passée.</string>
+    <string name="info_to_tell_you_the_local_weather">Pour vous donner la météo locale, j\'ai besoin de votre position approximative.</string>
+    <string name="info_i_don_t_know_where_is">Je ne sais pas encore où est %1$s. Indiquez le lieu (%2$s) dans les réglages de Commander.</string>
+    <string name="info_little_chance_of_rain">peu de risque de pluie</string>
+    <string name="info_rain_likely_on">pluie probable %1$s</string>
+    <string name="info_the_week_ahead_highs_from_to">La semaine à venir%1$s : maximales de %2$s%3$s à %4$s%5$s, %6$s.</string>
+    <string name="info_chance_of_rain">, %1$s %% de risque de pluie</string>
+    <string name="info_it_s_and_right_now">"Il fait %1$s%2$s et %3$s%4$s en ce moment. "</string>
+    <string name="info_yes_rain_is_likely_chance">"Oui, il va probablement pleuvoir %1$s (%2$s %% de risque)%3$s. "</string>
+    <string name="info_rain_is_unlikely">"Pas de pluie prévue %1$s%2$s%3$s. "</string>
+    <string name="info_yes_snow_is_expected">"Oui, de la neige est prévue %1$s%2$s. "</string>
+    <string name="info_no_snow_expected">"Pas de neige prévue %1$s%2$s. "</string>
+    <string name="more_i_don_t_know_that_unit">Je ne connais pas cette unité.</string>
+    <string name="more_exchange_rates_need_the_internet_and">Les taux de change nécessitent internet, et Commander est en mode hors ligne.</string>
+    <string name="more_i_couldn_t_get_exchange_rates">Je n\'ai pas pu obtenir les taux de change pour le moment.</string>
+    <string name="more_heads">Face.</string>
+    <string name="more_tails">Pile.</string>
+    <string name="more_you_rolled">Vous avez fait %1$s %2$s.</string>
+    <string name="more_you_rolled_and_that_s_in">Vous avez fait %1$s et %2$s. Ça fait %3$s au total.</string>
+    <string name="more_to_read_your_notifications_allow_notification">Pour lire vos notifications, autorisez l\'accès aux notifications pour Commander, puis redemandez.</string>
+    <string name="more_i_m_still_connecting_to_your">Je me connecte encore à vos notifications. Redemandez dans un instant.</string>
+    <string name="more_here_are_the_latest">" Voici les %1$s plus récents."</string>
+    <string name="more_do_you_wish_to_reply_to">Voulez-vous répondre à %1$s ?</string>
+    <string name="more_wanna_reply">Vous répondez ?</string>
+    <string name="more_do_you_wish_to_reply">Voulez-vous répondre ?</string>
+    <string name="more_ok_shall_i_mute_for_minutes">D\'accord. Je mets %1$s en sourdine pendant %2$s minutes ?</string>
+    <string name="more_ok_i_won_t_announce_messages">D\'accord, je n\'annoncerai pas les messages de %1$s avant %2$s.</string>
+    <string name="more_i_got_would_you_like_me">J\'ai noté « %1$s ». Voulez-vous que je l\'envoie ?</string>
+    <string name="more_i_can_t_reply_to_that">Je ne peux pas répondre à ce message.</string>
+    <string name="more_sent">Envoyé.</string>
+    <string name="more_that_message_is_gone_so_i">Ce message a disparu, je n\'ai donc pas pu y répondre.</string>
+    <string name="more_another_app">Une autre appli</string>
+    <string name="more_to_work_out_the_journey_from">Pour calculer le trajet depuis ici, j\'ai besoin de votre position.</string>
+    <string name="more_i_couldn_t_tell_where_you">Je n\'ai pas pu savoir où vous êtes en ce moment.</string>
+    <string name="more_i_don_t_know_where_is">Je ne sais pas encore où est %1$s. Ajoutez votre adresse (%2$s) dans les réglages de Commander.</string>
+    <string name="more_get_home">rentrer à la maison</string>
+    <string name="more_get_to_work">aller au travail</string>
+    <string name="more_the_nearest">le %1$s le plus proche</string>
+    <string name="more_get_to">"aller à "</string>
+    <string name="more_i_couldn_t_find_a_route">Je n\'ai pas trouvé d\'itinéraire vers %1$s.</string>
+    <string name="more_you_re_already_there">Vous y êtes déjà.</string>
+    <string name="more_that_doesn_t_include_traffic">" Sans compter la circulation."</string>
+    <string name="more_it_s_about_to">Il faut environ %1$s pour %2$s %3$s, %4$s.%5$s</string>
+    <string name="more_to_remind_you_at_a_place">Pour vous rappeler quelque chose à un endroit, j\'ai besoin de votre position précise.</string>
+    <string name="more_choose_allow_all_the_time_so">Choisissez « Toujours autoriser » pour que je remarque quand vous y arrivez.</string>
+    <string name="more_to_find_places_i_need_online">Pour trouver des lieux, j\'ai besoin des recherches en ligne, désactivées à ce niveau de confidentialité.</string>
+    <string name="more_i_couldn_t_find_near_here">Je n\'ai pas trouvé de %1$s près d\'ici.</string>
+    <string name="more_ok_i_ll_remind_you_every">D\'accord, je vous le rappellerai chaque fois que vous serez à %1$s : %2$s. Touchez OK sur le rappel pour l\'arrêter.</string>
+    <string name="more_i_don_t_know_where_is_2">Je ne sais pas encore où est %1$s. Dans les réglages de Commander, indiquez le lieu (%2$s).</string>
+    <string name="more_to_find_i_need_online_lookups">Pour trouver %1$s, j\'ai besoin des recherches en ligne, désactivées à ce niveau de confidentialité.</string>
+    <string name="more_you_re_already_within_of_so">Vous êtes déjà à moins de %1$s de %2$s, je vous le rappellerai donc la prochaine fois que vous reviendrez : %3$s.</string>
+    <string name="more_ok_i_ll_remind_you_when">D\'accord, je vous le rappellerai quand vous serez à environ %1$s de %2$s : %3$s. Cela se répète à chaque trajet jusqu\'à ce que vous touchiez OK.</string>
+    <string name="more_arrive_home">rentrerez à la maison</string>
+    <string name="more_arrive_work">arriverez au travail</string>
+    <string name="more_leave_home">quitterez la maison</string>
+    <string name="more_leave_work">quitterez le travail</string>
+    <string name="more_leave_here">partirez d\'ici</string>
+    <string name="more_get_back_here">reviendrez ici</string>
+    <string name="more_ok_i_ll_remind_you_when_2">D\'accord, je vous le rappellerai quand vous %1$s : %2$s.</string>
+    <string name="assist_act_ok_i_ll_need_that_permission">D\'accord. J\'aurai besoin de cette autorisation pour le faire.</string>
+    <string name="assist_act_commander_needs_the_microphone_to_hear">Commander a besoin du micro pour vous entendre. Vous pouvez toujours taper une commande.</string>
+    <string name="assist_act_stopped">Arrêté.</string>
+    <string name="assist_act_connecting_to_bluetooth">Connexion au Bluetooth…</string>
+    <string name="assist_act_no_speech_recognizer_is_available_type">Aucune reconnaissance vocale disponible. Tapez plutôt une commande.</string>
+    <string name="assist_act_i_didn_t_hear_an_answer">Je n\'ai pas entendu de réponse, j\'arrête donc.</string>
+    <string name="assist_act_please_say_yes_or_no">Dites oui ou non, s\'il vous plaît.</string>
+    <string name="assist_act_ok_never_mind">D\'accord, tant pis.</string>
+    <string name="assist_act_please_say_the_full_name">Dites le nom complet, s\'il vous plaît.</string>
+    <string name="assist_act_waiting_for_a_typed_answer">En attente d\'une réponse tapée…</string>
+    <string name="assist_act_say_your_message">Dites votre message…</string>
+    <string name="command_ex_one_moment">Un instant…</string>
+    <string name="command_ex_sorry_that_didn_t_work">Désolé, ça n\'a pas marché.</string>
+    <string name="command_ex_here_are_your_timers">Voici vos minuteurs.</string>
+    <string name="command_ex_here_are_your_alarms">Voici vos alarmes.</string>
+    <string name="command_ex_turning_off_your_alarm">Je désactive votre alarme de %1$s.</string>
+    <string name="command_ex_turning_off_your_alarms">Je désactive vos alarmes.</string>
+    <string name="command_ex_turning_off_your_next_alarm">Je désactive votre prochaine alarme.</string>
+    <string name="command_ex_snoozed">Rappel dans quelques minutes.</string>
+    <string name="command_ex_commander_can_t_find_a_lost">Commander ne peut pas retrouver seul un téléphone perdu. Sans Google, des applis comme Localiser mon appareil de microG ou une appli qui sonne par SMS peuvent le faire, si elles sont configurées à l\'avance.</string>
+    <string name="command_ex_to_find_a_lost_phone_open">Pour retrouver un téléphone perdu, ouvrez google.com/android/find sur un autre appareil. Il peut faire sonner ce téléphone même en silencieux.</string>
+    <string name="command_ex_you_don_t_have_any_reminders">Vous n\'avez aucun rappel.</string>
+    <string name="command_ex_you_have_one_reminder">"Vous avez un rappel : "</string>
+    <string name="command_ex_you_have_reminders">"Vous avez %1$s rappels : "</string>
+    <string name="command_ex_and_more_they_re_all_in">; et %1$s autres. Ils sont tous dans les réglages de Commander, sous Rappels.</string>
+    <string name="command_ex_done">Fait : %1$s.</string>
+    <string name="command_ex_there_s_no_reminder_to_mark">Il n\'y a aucun rappel à marquer comme fait.</string>
+    <string name="command_ex_ok_i_ll_remind_you_again">D\'accord, je vous le rappellerai dans %1$s.</string>
+    <string name="command_ex_there_s_no_reminder_to_snooze">Il n\'y a aucun rappel à reporter.</string>
+    <string name="command_ex_i_couldn_t_find_an_app">Je n\'ai pas trouvé d\'appli qui sait faire ça.</string>
+    <string name="command_ex_sorry_i_can_t_do_that">Désolé, je ne sais pas encore faire ça.</string>
+    <string name="command_ex_i_couldn_t_reach_home_assistant">Je n\'ai pas pu joindre Home Assistant.</string>
+    <string name="command_ex_how_long">Pour combien de temps ?</string>
+    <string name="command_ex_set_for">%1$s réglé pour %2$s.</string>
+    <string name="command_ex_what_time">À quelle heure ?</string>
+    <string name="command_ex_i_can_only_set_an_alarm">"Je ne peux régler une alarme que pour le prochain %1$s, ou une alarme qui se répète. "</string>
+    <string name="command_ex_say_set_an_alarm_for_every">Dites « mets une alarme à %1$s tous les %2$s », ou demandez-moi plutôt un rappel.</string>
+    <string name="command_ex_alarm_set_for">Alarme réglée pour %1$s%2$s.</string>
+    <string name="command_ex_every_day">, tous les jours</string>
+    <string name="command_ex_every_weekday">, en semaine</string>
+    <string name="command_ex_every_weekend">, le week-end</string>
+    <string name="command_ex_none_of_your_apps_accept_voice">Aucune de vos applis n\'accepte les demandes de musique vocales.</string>
+    <string name="command_ex_doesn_t_accept_voice_requests_so">%1$s n\'accepte pas les demandes vocales, je l\'ai donc ouvert.</string>
+    <string name="command_ex_resuming">Je reprends.</string>
+    <string name="command_ex_paused">En pause.</string>
+    <string name="command_ex_skipping">Suivant.</string>
+    <string name="command_ex_going_back">Précédent.</string>
+    <string name="command_ex_what_to_avoid">ce qu\'il faut éviter</string>
+    <string name="command_ex_the_stop_in">l\'étape à %1$s</string>
+    <string name="command_ex_i_couldn_t_pass_on_add">" (je n\'ai pas pu transmettre %1$s : ajoutez-le dans votre appli de cartes)"</string>
+    <string name="command_ex_tip_save_your_address_in_commander">" Astuce : enregistrez votre adresse (%1$s) dans les réglages de Commander."</string>
+    <string name="command_ex_getting_directions_to">Itinéraire vers %1$s.%2$s</string>
+    <string name="home_assis_done">Fait.</string>
+    <string name="home_assis_home_assistant_sent_an_answer_i">Home Assistant a envoyé une réponse que je n\'ai pas pu lire.</string>
+    <string name="home_assis_home_assistant_didn_t_accept_the">Home Assistant n\'a pas accepté le jeton d\'accès.</string>
+    <string name="home_assis_that_address_doesn_t_look_like">Cette adresse ne ressemble pas à Home Assistant.</string>
+    <string name="home_assis_home_assistant_answered_with_an_error">Home Assistant a répondu par une erreur (%1$s).</string>
+    <string name="home_assis_i_couldn_t_reach_home_assistant">Je n\'ai pas pu joindre Home Assistant à %1$s. Vérifiez l\'adresse et, hors de chez vous, que votre accès à distance (comme Tailscale) est activé.</string>
+    <string name="home_assis_off_at_the_offline_privacy_level">Désactivé au niveau de confidentialité Hors ligne, qui ne fait aucune requête réseau</string>
+    <string name="home_assis_control_your_lights_and_devices_by">Contrôlez vos lumières et appareils à la voix, et écoutez vos alertes Home Assistant</string>
+    <string name="home_assis_voice_control">commande vocale</string>
+    <string name="home_assis_alerts_read_aloud">alertes lues à voix haute</string>
+    <string name="home_assis_nothing_turned_on">rien d\'activé</string>
+    <string name="home_assis_connected_to">✓ Connecté à %1$s : %2$s</string>
+    <string name="home_assis_at_the_offline_privacy_level_commander">Au niveau de confidentialité Hors ligne, Commander ne fait aucune requête réseau et ne peut donc pas parler à Home Assistant. Choisissez Standard ou Sans Google pour vous connecter.</string>
+    <string name="home_assis_control_your_home_by_voice_requests">Contrôlez votre maison à la voix : les demandes que Commander ne connaît pas vont à Assist de Home Assistant</string>
+    <string name="home_assis_read_out_home_assistant_alerts_while">Lire les alertes Home Assistant quand vous êtes connecté aux appareils choisis sous « Annoncer les nouveaux messages »</string>
+    <string name="home_assis_home_assistant">Home Assistant : %1$s</string>
+    <string name="home_assis_for_alerts_allow_notification_access_read">Pour les alertes, autorisez l\'accès aux notifications (« Lire les notifications à voix haute ») et choisissez votre voiture sous « Annoncer les nouveaux messages ».</string>
+    <string name="home_assis_disconnect_from_home_assistant_commander_forgets">Se déconnecter de Home Assistant ? Commander oublie l\'adresse et le jeton.</string>
+    <string name="home_assis_address_e_g_http_homeassistant_local">Adresse, p. ex. http://homeassistant.local:8123</string>
+    <string name="home_assis_second_address_optional">Deuxième adresse (facultative)</string>
+    <string name="home_assis_long_lived_access_token">Jeton d\'accès longue durée</string>
+    <string name="home_assis_the_address_you_use_to_open">"L\'adresse que vous utilisez pour ouvrir Home Assistant. Si vous en avez une pour la maison et une pour l\'extérieur (comme Tailscale), ajoutez les deux : Commander essaie la seconde quand la première ne répond pas.\n\n\n\n"</string>
+    <string name="home_assis_for_the_token_open_home_assistant">"Pour le jeton, ouvrez Home Assistant, touchez votre nom (en bas à gauche) → Sécurité → Jetons d\'accès longue durée → Créer un jeton, puis copiez-le ici. "</string>
+    <string name="home_assis_it_stays_on_this_phone_and">Il reste sur ce téléphone et n\'est envoyé qu\'à votre Home Assistant.</string>
+    <string name="home_assis_connect_to_home_assistant">Se connecter à Home Assistant</string>
+    <string name="home_assis_that_address_doesn_t_look_right">Cette adresse ne semble pas correcte.</string>
+    <string name="home_assis_the_second_address_doesn_t_look">La deuxième adresse ne semble pas correcte.</string>
+    <string name="home_assis_paste_a_long_lived_access_token">Collez un jeton d\'accès longue durée de Home Assistant.</string>
+    <string name="home_assis_couldn_t_connect">Connexion impossible</string>
+    <string name="home_assis_connected_to_home_assistant_try_turn">Connecté à Home Assistant. Essayez « allume la lumière de la cuisine ».</string>
+    <string name="main_activ_the_wake_word_needs_microphone_access">Le mot d\'activation a besoin d\'accéder au micro.</string>
+    <string name="main_activ_first_available_calendar">Premier agenda disponible</string>
+    <string name="main_activ_without_sms_permission_texts_open_for">Sans l\'autorisation SMS, les SMS s\'ouvrent pour que vous les envoyiez. Les réponses Signal et WhatsApp fonctionnent toujours.</string>
+    <string name="main_activ_without_it_the_car_s_voice">Sans cela, le bouton vocal de la voiture risque de ne pas atteindre Commander. L\'écoute par la voiture fonctionne toujours.</string>
+    <string name="main_activ_commander_needs_your_location_to_save">Commander a besoin de votre position pour l\'enregistrer.</string>
+    <string name="main_activ_ask_each_time_system_default">Demander à chaque fois / par défaut du système</string>
+    <string name="main_activ_google_maps_if_installed">Google Maps s\'il est installé</string>
+    <string name="main_activ_system_default">Par défaut du système</string>
+    <string name="main_activ_google_photos_if_installed">Google Photos s\'il est installé</string>
+    <string name="main_activ_default_sms_app">Appli SMS par défaut</string>
+    <string name="main_activ_none_tap_to_add_one">Aucun. Touchez pour en ajouter un</string>
+    <string name="main_activ_wake_word_uses_a_lot_of">Le mot d\'activation consomme beaucoup de batterie</string>
+    <string name="main_activ_listening_for_the_wake_word_keeps">"Écouter le mot d\'activation garde le micro et le processeur actifs en permanence. "</string>
+    <string name="main_activ_it_isn_t_recommended_unless_the">"C\'est déconseillé sauf si le téléphone est branché, par exemple en voiture ou sur un chargeur.\n\n\n\n"</string>
+    <string name="main_activ_the_power_button_or_assistant_gesture">Le bouton marche/arrêt ou le geste d\'assistant ouvre Commander sans consommer de batterie en plus.</string>
+    <string name="main_activ_turn_on_anyway">Activer quand même</string>
+    <string name="main_activ_use_plain_english_words_e_g">Utilisez des mots anglais simples, p. ex. « hey commander ».</string>
+    <string name="main_activ_turn_on_commander_button_trigger_on">Activez « Bouton Commander » sur l\'écran suivant.</string>
+    <string name="main_activ_futo_voice_input_isn_t_installed">FUTO Voice Input n\'est pas installé ; Commander utilisera la reconnaissance du téléphone en attendant.</string>
+    <string name="main_activ_offline_build_commander_has_no_internet">Version hors ligne : Commander n\'a pas l\'autorisation internet, il ne peut donc jamais aller en ligne</string>
+    <string name="main_activ_standard_uses_google_services_where_they">Standard. Utilise les services Google là où ils marchent le mieux</string>
+    <string name="main_activ_no_google_nothing_goes_to_google">Sans Google. Rien n\'est envoyé à Google sauf si vous choisissez vous-même une appli Google</string>
+    <string name="main_activ_offline_commander_makes_no_network_requests">Hors ligne. Commander ne fait aucune requête réseau et évite Google</string>
+    <string name="main_activ_no_google">Sans Google</string>
+    <string name="main_activ_commander_will_use_whatever_works_best">Commander utilisera ce qui marche le mieux, y compris les services Google.</string>
+    <string name="main_activ_commander_won_t_send_anything_to">Commander n\'enverra rien à Google : pas de reconnaissance vocale, recherche, cartes ou YouTube de Google par défaut. Les applis que vous choisissez vous-même restent utilisées.</string>
+    <string name="main_activ_commander_itself_won_t_use_the">Commander lui-même n\'utilisera pas internet : pas de météo, de dictionnaire ni de recherche musicale, et seulement la reconnaissance vocale hors ligne. Les applis que vous ouvrez, comme un navigateur, peuvent toujours aller en ligne. Pour une garantie, utilisez la version Commander Offline, qui n\'a aucune autorisation internet.</string>
+    <string name="main_activ_commander_is_your_digital_assistant">✓ Commander est votre assistant numérique</string>
+    <string name="main_activ_not_set_tap_then_choose_digital">Non défini. Touchez, puis choisissez Appli d\'assistant numérique → Commander</string>
+    <string name="main_activ_not_granted_tap_to_allow">Non accordé. Touchez pour autoriser</string>
+    <string name="main_activ_off_needed_for_volume_key_triggers">Désactivé. Nécessaire pour les raccourcis des touches de volume</string>
+    <string name="main_activ_commander_can_change_brightness_and_auto">✓ Commander peut changer la luminosité et la rotation automatique</string>
+    <string name="main_activ_tap_and_turn_on_modify_system">Touchez et activez « Modifier les paramètres système » pour que Commander puisse changer la luminosité et la rotation automatique</string>
+    <string name="main_activ_commander_can_switch_silent_mode_and">✓ Commander peut activer le mode silencieux et Ne pas déranger</string>
+    <string name="main_activ_tap_and_allow_commander_so_it">Touchez et autorisez Commander pour qu\'il puisse activer le mode silencieux et Ne pas déranger</string>
+    <string name="main_activ_found_from_your_address">"✓ Trouvé à partir de votre adresse (%1$s) : "</string>
+    <string name="main_activ_saved_from_your_location_used_for">✓ Enregistré depuis votre position. Utilisé pour les rappels de lieu et les temps de trajet</string>
+    <string name="main_activ_not_set_type_the_address_above">Non défini. Tapez l\'adresse (%1$s) ci-dessus, ou touchez pour utiliser l\'endroit où vous êtes (nécessaire pour « rappelle-moi quand j\'arrive %2$s »)</string>
+    <string name="main_activ_off_tap_to_choose_your_car">Désactivé. Touchez pour choisir votre voiture (ou vos écouteurs) : quand un message arrive pendant qu\'ils sont connectés, Commander demande « Je le lis ? »</string>
+    <string name="main_activ_while_connected_to_new_message_from">Connecté à %1$s : « Nouveau message de Sam. Je le lis ? »</string>
+    <string name="main_activ_commander_can_read_out_your_messages">✓ Commander peut lire vos messages et notifications quand vous le demandez</string>
+    <string name="main_activ_tap_and_allow_commander_so_you">Touchez et autorisez Commander pour pouvoir dire « lis mes messages »</string>
+    <string name="main_activ_the_car_s_voice_button_can">✓ Le bouton vocal de la voiture peut lancer Commander</string>
+    <string name="main_activ_tap_to_allow_nearby_devices_so">Touchez pour autoriser Appareils à proximité, pour que le bouton vocal de votre volant puisse lancer Commander</string>
+    <string name="main_activ_none_chosen_tap_to_choose_your">Aucun choisi. Touchez pour choisir votre voiture</string>
+    <string name="main_activ_uses_a_lot_of_battery_the">Consomme beaucoup de batterie : le micro et le processeur restent actifs. Idéal seulement quand le téléphone est branché.</string>
+    <string name="main_activ_works_best_with_commander_as_the">" Fonctionne mieux avec Commander comme assistant par défaut, pour qu\'il s\'ouvre par-dessus les autres applis."</string>
+    <string name="main_activ_no_bluetooth_devices_found_pair_your">Aucun appareil Bluetooth trouvé. Associez d\'abord votre voiture, ou autorisez Appareils à proximité.</string>
+    <string name="main_activ_listen_for_the_wake_word_while">Écouter le mot d\'activation quand connecté à</string>
+    <string name="main_activ_offer_to_read_new_messages_while">Proposer de lire les nouveaux messages quand connecté à</string>
+    <string name="main_activ_also_allow_notification_access_for_commander">Autorisez aussi l\'accès aux notifications pour Commander, pour qu\'il voie les nouveaux messages.</string>
+    <string name="main_activ_use_where_i_am_now">Utiliser l\'endroit où je suis</string>
+    <string name="main_activ_look_up_the_address">Chercher l\'adresse (%1$s)</string>
+    <string name="main_activ_type_the_address_first_just_above">Tapez d\'abord l\'adresse (%1$s) juste au-dessus.</string>
+    <string name="main_activ_looking_up_an_address_needs_the">Chercher une adresse nécessite internet, et votre niveau de confidentialité est Hors ligne. Utilisez plutôt « l\'endroit où je suis ».</string>
+    <string name="main_activ_looking_up_your_address">Recherche de votre adresse (%1$s)…</string>
+    <string name="main_activ_found_your">Trouvé : %1$s</string>
+    <string name="main_activ_couldn_t_find_that_address">Adresse introuvable</string>
+    <string name="main_activ_if_that_s_wrong_add_the">%1$s\n\nSi c\'est faux, ajoutez la ville et le code postal à l\'adresse, ou rendez-vous sur place et choisissez « Utiliser l\'endroit où je suis ».</string>
+    <string name="main_activ_openstreetmap_didn_t_recognise_try_adding">"OpenStreetMap n\'a pas reconnu « %1$s ». Essayez d\'ajouter la ville et le code postal, ou vérifiez l\'orthographe. "</string>
+    <string name="main_activ_or_when_you_re_there_choose">Ou, une fois sur place, choisissez « Utiliser l\'endroit où je suis ».</string>
+    <string name="main_activ_finding_where_you_are">Recherche de votre position…</string>
+    <string name="main_activ_couldn_t_get_your_location_is">Impossible d\'obtenir votre position. La localisation est-elle activée ?</string>
+    <string name="main_activ_saved_this_spot_as">Cet endroit est enregistré comme %1$s.</string>
+    <string name="main_activ_ask_each_time">Demander à chaque fois</string>
+    <string name="main_activ_save_notes_with">Enregistrer les notes avec</string>
+    <string name="main_activ_same_as_text_messages_sms">Comme les SMS</string>
+    <string name="main_activ_send_messages_with">Envoyer les messages avec</string>
+    <string name="main_activ_other_app">Autre appli…</string>
+    <string name="main_activ_things_you_can_say">Ce que vous pouvez dire</string>
+    <string name="modelset_optional_extra_recognizers_you_can_download">Reconnaissances anglaises supplémentaires à télécharger : VoxNexus, Kroko et NeMo (mots en direct) et Parakeet (phrase entière)</string>
+    <string name="modelset_tap_to_manage">. Touchez pour gérer</string>
+    <string name="modelset_extra_speech_models">Modèles vocaux supplémentaires</string>
+    <string name="modelset_use_it">L\'utiliser</string>
+    <string name="modelset_downloads_need_the_full_version_of">Les téléchargements nécessitent la version complète de Commander : celle-ci n\'a pas d\'accès internet.</string>
+    <string name="modelset_your_privacy_level_is_offline_change">Votre niveau de confidentialité est Hors ligne. Changez-le pour télécharger des modèles.</string>
+    <string name="modelset_download">Télécharger %1$s ?</string>
+    <string name="modelset_download_about_mb_wi_fi_recommended">"\n\n\n\nTéléchargement : environ %1$s Mo. Wi-Fi recommandé."</string>
+    <string name="modelset_model_page">Page du modèle</string>
+    <string name="modelset_nvidia_s_parakeet_very_accurate_english">"Parakeet de NVIDIA : une reconnaissance de l\'anglais très précise, qui tourne sur le téléphone.\n\n\n\n"</string>
+    <string name="modelset_it_works_on_the_whole_sentence">"⚠ Il traite la phrase entière : aucun mot n\'apparaît pendant que vous parlez ; ils arrivent tous d\'un coup après.\n\n\n\n"</string>
+    <string name="modelset_commander_decides_you_ve_stopped_when">"⚠ Commander considère que vous avez fini quand c\'est silencieux. Avec beaucoup de bruit de fond (voiture bruyante, vent, musique) "</string>
+    <string name="modelset_it_may_keep_listening_until_its">"il peut continuer à écouter jusqu\'à sa limite de %1$s secondes.\n\n\n\n"</string>
+    <string name="modelset_needs_more_memory_than_the_others">Demande plus de mémoire que les autres, il peut donc être lent ou échouer sur les appareils anciens. Licence : CC BY 4.0 (NVIDIA).</string>
+    <string name="modelset_kroko_by_banafo_a_small_fast">"Kroko, de Banafo : un petit modèle anglais rapide qui affiche les mots pendant que vous parlez. Conçu pour les appareils peu puissants, "</string>
+    <string name="modelset_so_it_s_a_good_choice">"c\'est donc un bon choix pour les téléphones anciens et les écrans connectés.\n\n\n\n"</string>
+    <string name="modelset_open_source_cc_by_sa_banafo">Open source : CC BY-SA 4.0 (modèle communautaire de Banafo). Aucun compte nécessaire.</string>
+    <string name="modelset_nvidia_s_streaming_fastconformer_english_recognition">"FastConformer en continu de NVIDIA : une reconnaissance de l\'anglais qui affiche les mots pendant que vous parlez, entraînée sur un large éventail de parole courante.\n\n\n\n"</string>
+    <string name="modelset_bigger_than_kroko_so_it_needs">"Plus gros que Kroko, il demande donc plus de mémoire et peut ralentir sur les appareils anciens.\n\n\n\n"</string>
+    <string name="modelset_open_cc_by_nvidia_no_account">Ouvert : CC BY 4.0 (NVIDIA). Aucun compte nécessaire.</string>
+    <string name="modelset_a_small_fast_english_model_that">"Un petit modèle anglais rapide qui affiche les mots pendant que vous parlez, comme celui intégré hors ligne, mais qui se veut plus précis.\n\n\n\n"</string>
+    <string name="modelset_it_s_new_and_its_accuracy">"Il est récent, et sa précision annoncée n\'a pas encore été vérifiée de façon indépendante.\n\n\n\n"</string>
+    <string name="modelset_licence_free_for_personal_use_voxnexus">"Licence : gratuit pour un usage personnel (VoxNexus ASR Community License). Propulsé par VoxNexus.\n\n\n\n"</string>
+    <string name="modelset_to_download_it_you_need_a">"Pour le télécharger, il vous faut un compte Hugging Face gratuit : ouvrez la page du modèle, connectez-vous et acceptez la licence. "</string>
+    <string name="modelset_then_create_an_access_token_settings">Créez ensuite un jeton d\'accès (Settings → Access Tokens, type « Read »).</string>
+    <string name="modelset_hugging_face_access_token">Jeton d\'accès Hugging Face</string>
+    <string name="modelset_paste_a_read_token_from_huggingface">"Collez un jeton « Read » de huggingface.co/settings/tokens, du compte qui a accepté la licence. "</string>
+    <string name="modelset_it_s_used_only_for_this">Il ne sert qu\'à ce téléchargement et n\'est pas enregistré.</string>
+    <string name="modelset_get_a_token">Obtenir un jeton</string>
+    <string name="modelset_download_cancelled">Téléchargement annulé.</string>
+    <string name="modelset_download_failed">Échec du téléchargement : %1$s</string>
+    <string name="modelset_is_ready_and_now_used_for">%1$s est prêt et sert désormais à la reconnaissance vocale.</string>
+    <string name="modelset_using_for_speech_recognition">%1$s est utilisé pour la reconnaissance vocale.</string>
+    <string name="notificati_wake_word_listening">Écoute du mot d\'activation</string>
+    <string name="notificati_commander_alerts">Alertes Commander</string>
+    <string name="notificati_wake_word_is_paused">Mot d\'activation en pause</string>
+    <string name="notificati_tap_to_start_listening_again">Touchez pour reprendre l\'écoute.</string>
+    <string name="notificati_tap_to_talk">Touchez pour parler</string>
+    <string name="notificati_make_commander_your_default_assistant_to">Faites de Commander votre assistant par défaut pour l\'ouvrir sans les mains.</string>
+    <string name="notificati_your_message_to_wasn_t_sent">Votre message pour %1$s n\'a pas été envoyé</string>
+    <string name="notificati_tap_to_open_it_and_send">Touchez pour l\'ouvrir et l\'envoyer vous-même.</string>
+    <string name="place_watc_place_reminders">Rappels de lieu</string>
+    <string name="place_watc_tap_done_to_stop_this_reminder">%1$s\n\nTouchez OK pour arrêter ce rappel ; sinon il revient la prochaine fois.</string>
+    <string name="place_watc_you_re_at">Vous êtes à %1$s</string>
+    <string name="place_watc_about_from">À environ %1$s de %2$s</string>
+    <string name="privacy_only_google_apps_are_installed_install">%1$s : seules des applis Google sont installées. Installez une autre appli pour la remplacer</string>
+    <string name="privacy_weather_and_dictionary_answers_on">Réponses météo et dictionnaire : activées</string>
+    <string name="privacy_web_search_for_unknown_requests_on">Recherche web pour les demandes inconnues : activée</string>
+    <string name="privacy_youtube_music_song_lookup_on">Recherche de chansons YouTube Music : activée</string>
+    <string name="privacy_speech_recognition_automatic">Reconnaissance vocale : automatique</string>
+    <string name="privacy_timers_and_alarms">Minuteurs et alarmes</string>
+    <string name="privacy_web_browser">Navigateur web</string>
+    <string name="privacy_search_engine_duckduckgo">Moteur de recherche : DuckDuckGo</string>
+    <string name="privacy_youtube_music_song_lookup_off">Recherche de chansons YouTube Music : désactivée</string>
+    <string name="privacy_speech_recognition_vosk_which_is_built">Reconnaissance vocale : Vosk, intégré et hors ligne (ou installez FUTO Voice Input pour plus de précision)</string>
+    <string name="privacy_weather_and_dictionary_answers_off_they">Réponses météo et dictionnaire : désactivées (elles nécessitent internet)</string>
+    <string name="privacy_web_search_for_unknown_requests_off">Recherche web pour les demandes inconnues : désactivée</string>
+    <string name="privacy_weather_and_dictionary_answers_on_open">Réponses météo et dictionnaire : activées (open-meteo.com et dictionaryapi.dev, pas Google)</string>
+    <string name="privacy_spoken_replies">Réponses parlées : %1$s</string>
+    <string name="privacy_spoken_replies_only_google_s_voice">Réponses parlées : seule la voix de Google est installée. Installez-en une autre (p. ex. RHVoice ou eSpeak), ou désactivez les réponses parlées</string>
+    <string name="privacy_privacy_standard">Confidentialité : Standard</string>
+    <string name="privacy_privacy_no_google">Confidentialité : Sans Google</string>
+    <string name="privacy_privacy_offline">Confidentialité : Hors ligne</string>
+    <string name="reminders_each_time_you_re">"Chaque fois que vous êtes "</string>
+    <string name="reminders_when_you_leave">Quand vous quittez %1$s</string>
+    <string name="reminders_when_you_get_home">Quand vous rentrez à la maison</string>
+    <string name="reminders_when_you_get_back_here">Quand vous revenez ici</string>
+    <string name="reminders_when_you_get_to">Quand vous arrivez à %1$s</string>
+    <string name="reminders_hours_and_minutes">%1$s heures et %2$s minutes</string>
+    <string name="reminders__none_say_remind_me_to_to">Aucun. Dites « rappelle-moi de… » pour en ajouter un</string>
+    <string name="reminders__reminder_tap_to_see_change_or">1 rappel. Touchez pour le voir, le modifier ou le supprimer</string>
+    <string name="reminders__reminders_tap_to_see_change_or">%1$s rappels. Touchez pour les voir, les modifier ou les supprimer</string>
+    <string name="reminders__none_yet_try_remind_me_to">"Aucun pour l\'instant. Essayez « rappelle-moi d\'appeler Dave à 17 h », « rappelle-moi de nourrir le chat quand je rentre » ou "</string>
+    <string name="reminders__remind_me_to_buy_eggs_when">« rappelle-moi d\'acheter des œufs quand je vais au supermarché ».</string>
+    <string name="reminders__the_wording">Le texte</string>
+    <string name="reminders__the_time">L\'heure</string>
+    <string name="reminders__remind_me_to">Rappelle-moi de…</string>
+    <string name="extra_mode_hugging_face_refused_the_download">Hugging Face a refusé le téléchargement.</string>
+    <string name="extra_mode_no_token_was_entered">Aucun jeton n\'a été saisi.</string>
+    <string name="extra_mode_hugging_face_doesn_t_recognise_that">Hugging Face ne reconnaît pas ce jeton. Copiez-le de nouveau depuis huggingface.co/settings/tokens (il commence par hf_).</string>
+    <string name="extra_mode_your_account">votre compte</string>
+    <string name="extra_mode_the_token_works_account_but_it">"Le jeton fonctionne (compte : %1$s), mais c\'est un jeton à droits précis, qui ne peut pas lire "</string>
+    <string name="extra_mode_licence_gated_models_unless_allowed_either">"les modèles soumis à licence sauf autorisation. Créez un nouveau jeton de type « Read » sur huggingface.co/settings/tokens, "</string>
+    <string name="extra_mode_or_edit_this_one_and_tick">"ou modifiez celui-ci et cochez « Read access to contents of all public gated repos you can access ». "</string>
+    <string name="extra_mode_also_check_you_pressed_agree_and">Vérifiez aussi que vous avez appuyé sur « Agree and access » sur la page du modèle en tant que %1$s.</string>
+    <string name="extra_mode_the_token_works_account_but_that">Le jeton fonctionne (compte : %1$s), mais ce compte n\'a pas encore accès à VoxNexus. Ouvrez la page du modèle connecté en tant que %2$s, remplissez le formulaire et appuyez sur « Agree and access », puis réessayez.</string>
+    <string name="futo_liste_cancelled">Annulé.</string>
+    <string name="futo_liste_i_didn_t_catch_that">Je n\'ai pas compris.</string>
+    <string name="futo_liste_say_a_command">Dites une commande</string>
+    <string name="sherpa_lis_isn_t_downloaded_get_it_in">%1$s n\'est pas téléchargé. Obtenez-le dans les réglages, sous Reconnaissance vocale.</string>
+    <string name="sherpa_lis_couldn_t_open_the_microphone">Impossible d\'ouvrir le micro</string>
+    <string name="system_lis_microphone_permission_is_needed">L\'autorisation du micro est nécessaire.</string>
+    <string name="system_lis_speech_service_error">Erreur du service vocal %1$s</string>
+    <string name="voices_that_doesn_t_look_like_a">Cela ne ressemble pas à un lien de modèle Hugging Face. Il devrait ressembler à huggingface.co/propriétaire/nom.</string>
+    <string name="voices_that_s_a_voice_conversion_model">C\'est un modèle de conversion de voix (RVC : il transforme une voix en une autre), pas une voix qui lit du texte. Commander ne peut pas l\'utiliser.</string>
+    <string name="voices_that_s_a_model_for_a">C\'est un modèle pour un ordinateur avec carte graphique, pas une voix Piper. Commander ne peut pas le faire tourner sur un téléphone.</string>
+    <string name="voices_there_s_an_onnx_model_there">Il y a un modèle ONNX, mais pas de fichier de réglages Piper (.onnx.json) à côté, ce n\'est donc pas une voix Piper que Commander peut installer.</string>
+    <string name="voices_there_s_no_piper_voice_there">Il n\'y a pas de voix Piper ici (un fichier .onnx avec son .onnx.json).</string>
+    <string name="voices_hugging_face_can_t_find_that">Hugging Face ne trouve pas ce modèle. Il est peut-être privé, ou le lien est erroné.</string>
+    <string name="voices_that_model_asks_you_to_accept">Ce modèle demande d\'accepter sa licence sur Hugging Face avant le téléchargement. Commander ne peut ajouter que des voix librement téléchargeables.</string>
+    <string name="voices_that_model_has_no_files">Ce modèle n\'a aucun fichier.</string>
+    <string name="vosk_liste_offline_recognizer_failed">La reconnaissance hors ligne a échoué : %1$s</string>
+    <string name="vosk_liste_offline_recognizer_error">Erreur de la reconnaissance hors ligne : %1$s</string>
+    <string name="vosk_model_couldn_t_load_the_offline_speech">Impossible de charger le modèle vocal hors ligne</string>
+    <string name="voiceset_the_phone_s_voice">La voix du téléphone</string>
+    <string name="voiceset_browse_voices">Parcourir les voix…</string>
+    <string name="voiceset_add_a_voice_from_hugging_face">Ajouter une voix depuis Hugging Face…</string>
+    <string name="voiceset_commander_s_voice">Voix de Commander</string>
+    <string name="voiceset_commander_now_uses_the_phone_s">Commander utilise désormais la voix du téléphone.</string>
+    <string name="voiceset_from_size_mb">"Source : %1$s\nTaille : %2$s Mo\n\n\n\n"</string>
+    <string name="voiceset_runs_on_the_phone_with_no">"Tourne sur le téléphone, sans internet. La première réponse après le démarrage de Commander prend quelques secondes, le temps de charger la voix.\n\n\n\n"</string>
+    <string name="voiceset_if_it_ever_fails_commander_uses">En cas d\'échec, Commander utilise la voix du téléphone.</string>
+    <string name="voiceset_commander_now_speaks_as">Commander parle désormais avec la voix %1$s.</string>
+    <string name="voiceset_delete">Supprimer %1$s ?</string>
+    <string name="voiceset_try_it">Essayer</string>
+    <string name="voiceset_speaking_a_sample">Lecture d\'un exemple…</string>
+    <string name="voiceset_hello_this_is_how_i_ll">Bonjour. Voici ma voix quand je vous réponds.</string>
+    <string name="voiceset_that_voice_couldn_t_speak_try">Cette voix n\'a pas pu parler. Essayez de la supprimer et de la télécharger à nouveau.</string>
+    <string name="voiceset_your_privacy_level_is_offline_change">Votre niveau de confidentialité est Hors ligne. Changez-le pour télécharger des voix.</string>
+    <string name="voiceset_getting_the_list_of_voices">Récupération de la liste des voix…</string>
+    <string name="voiceset_couldn_t_get_the_list_of">Impossible d\'obtenir la liste des voix : %1$s</string>
+    <string name="voiceset_browse_voices_2">Parcourir les voix</string>
+    <string name="voiceset_hear_samples">Écouter des exemples</string>
+    <string name="voiceset_a_piper_voice_packaged_by_the">"%1$s\n\nUne voix Piper, empaquetée par le projet sherpa-onnx. Les voix sont créées par des bénévoles ; "</string>
+    <string name="voiceset_some_are_trained_on_recordings_of">"certaines sont entraînées sur des enregistrements de vraies personnes ou de personnages, vérifiez donc la licence d\'une voix avant de partager ce que vous faites avec.\n\n\n\n"</string>
+    <string name="voiceset_high_voices_sound_best_but_are">Les voix « high » sonnent mieux mais sont plus lentes ; « low » et « medium » répondent plus vite. Wi-Fi recommandé.</string>
+    <string name="voiceset_add_a_voice_from_hugging_face_2">Ajouter une voix depuis Hugging Face</string>
+    <string name="voiceset_paste_a_link_to_a_piper">"Collez un lien vers une voix Piper : un modèle avec un fichier .onnx et son .onnx.json. Un lien vers le modèle, "</string>
+    <string name="voiceset_a_folder_in_it_or_the">un dossier du modèle ou le fichier .onnx fonctionnent. Commander le vérifie avant de télécharger quoi que ce soit de gros.</string>
+    <string name="voiceset_find_voices">Trouver des voix</string>
+    <string name="voiceset_couldn_t_reach_hugging_face">Impossible de joindre Hugging Face : %1$s</string>
+    <string name="voiceset_commander_can_t_use_that">Commander ne peut pas utiliser cela</string>
+    <string name="voiceset_voices_there">%1$s voix ici</string>
+    <string name="voiceset_from_huggingface_co">"%1$s\nDepuis huggingface.co/%2$s\n\n\n\n"</string>
+    <string name="voiceset_a_piper_voice_commander_sets_it">"Une voix Piper. Commander l\'installe sur le téléphone après le téléchargement. "</string>
+    <string name="voiceset_a_voice_already_set_up_for">"Une voix déjà prête pour sherpa-onnx. "</string>
+    <string name="voiceset_its_pronunciation_data_mb_is_downloaded">"Ses données de prononciation (7 Mo) sont aussi téléchargées la première fois.\n\n\n\n"</string>
+    <string name="voiceset_anyone_can_post_voices_on_hugging">Tout le monde peut publier des voix sur Hugging Face : consultez la page du modèle pour sa licence et sa conception.</string>
+    <string name="voiceset_all_languages">Toutes les langues</string>
+    <string name="wake_word__listening_for">À l\'écoute de « %1$s »</string>
+    <string name="wake_word__turn_off">Désactiver</string>
+    <string name="wake_word__wake_word_waiting_until_the_phone">Mot d\'activation : en attente de la charge du téléphone</string>
+    <string name="wake_word__wake_word_waiting_for">Mot d\'activation : en attente de %1$s</string>
+    <string name="wake_word__wake_word_waiting_for_charging_or">Mot d\'activation : en attente de la charge ou de %1$s</string>
+    <string name="help_text">"Minuteurs\n  • Mets un minuteur de 10 minutes\n  • Minuteur de 8 minutes pour les pâtes\n  • Annule le minuteur · Montre mes minuteurs\n\nAlarmes\n  • Mets une alarme à 6 h 30\n  • Réveille-moi à 7 h demain\n  • Annule toutes les alarmes · Montre mes alarmes\n\nRappels\n  • Rappelle-moi d\'appeler la banque à 17 h\n  • Rappelle-moi dans 20 minutes de sortir le linge\n  • Rappelle-moi de nourrir le chat quand je rentre à la maison\n  • Quels sont mes rappels\n\nMusique\n  • Mets de la musique\n  • Mets Stromae sur Spotify\n  • Pause · Reprends · Chanson suivante · Chanson précédente\n\nNavigation\n  • Emmène-moi à la maison · Itinéraire vers Lyon à pied\n  • Combien de temps pour aller au travail\n  • Où est la pharmacie la plus proche\n\nTéléphone\n  • Allume la lampe torche · Éteins le wifi\n  • Monte le volume · Mets le volume à 40 %\n  • Baisse la luminosité · Active le mode ne pas déranger\n  • Mets le téléphone en silencieux\n  • Prends une photo · Fais un selfie · Niveau de batterie\n\nContacts\n  • Appelle Marie\n  • Envoie un message à Paul disant j\'arrive\n  • Dis à Paul que je suis en retard\n  • Envoie un message WhatsApp à Paul disant j\'arrive\n  (Les messages s\'ouvrent prêts à envoyer ; vous appuyez sur Envoyer.)\n\nAgenda et notes\n  • Qu\'est-ce que j\'ai demain\n  • Quel est mon prochain rendez-vous\n  • Ajoute dentiste demain à 15 h à mon agenda\n  • Ajoute du lait à ma liste de courses\n\nRéponses\n  • Quelle heure est-il · Quelle heure est-il à Tokyo\n  • Quel temps fait-il · Va-t-il pleuvoir demain\n  • Combien font 12 fois 3\n  • Convertis 5 kilomètres en miles\n  • Pile ou face · Lance un dé\n\nMessages et notifications\n  • Lis mes messages · Lis mes notifications\n  (Nécessite l\'accès aux notifications.)\n\nPlusieurs à la fois\n  • Allume le wifi et mets un minuteur de 5 minutes\n\nApplis et web\n  • Ouvre YouTube · Cherche recette de crêpes\n\nCe que Commander ne connaît pas va à Home Assistant (s\'il est connecté) ou à une recherche web. Le mot d\'activation reste en anglais."</string>
+    <string name="finding">Je cherche %1$s…</string>
+    <string name="starting">Je lance %1$s…</string>
+    <string name="ok">D\'accord.</string>
+    <string name="ha_no_address">Aucune adresse Home Assistant n\'est définie.</string>
+    <string name="a_chosen_bt_device">un appareil Bluetooth choisi</string>
+    <string name="a_chosen_device">un appareil choisi</string>
+    <string name="word_or">" ou "</string>
+    <string name="prefcat_get_started">Pour commencer</string>
+    <string name="pref_talk_title">Parler maintenant</string>
+    <string name="pref_talk_summary">Essayez une commande</string>
+    <string name="pref_setup_assistant_title">Assistant par défaut</string>
+    <string name="pref_setup_mic_title">Autorisation du micro</string>
+    <string name="pref_help_title">Ce que vous pouvez dire</string>
+    <string name="prefcat_privacy">Confidentialité</string>
+    <string name="pref_privacy_title">Niveau de confidentialité</string>
+    <string name="pref_privacy_dialog">Choisir un niveau règle les options ci-dessous en conséquence</string>
+    <string name="prefcat_default_apps">Applis par défaut</string>
+    <string name="pref_music_app_title">Musique</string>
+    <string name="pref_maps_app_title">Navigation</string>
+    <string name="pref_ytm_lookup_title">Lancer les chansons dans YouTube Music</string>
+    <string name="pref_ytm_lookup_summary">YouTube Music ne lance pas automatiquement les demandes d\'autres assistants, Commander cherche donc la chanson sur music.youtube.com et l\'ouvre directement (envoie le titre à YouTube)</string>
+    <string name="pref_clock_app_title">Minuteurs et alarmes</string>
+    <string name="pref_camera_app_title">Appareil photo</string>
+    <string name="pref_gallery_app_title">Photos</string>
+    <string name="pref_video_app_title">Vidéos</string>
+    <string name="pref_browser_app_title">Navigateur web</string>
+    <string name="pref_search_engine_title">Moteur de recherche</string>
+    <string name="pref_calendar_app_title">Agenda</string>
+    <string name="pref_add_events_directly_title">Ajouter des événements à la voix</string>
+    <string name="pref_add_events_directly_summary">Commander relit l\'événement et l\'ajoute quand vous dites oui, sans ouvrir l\'appli d\'agenda. Pratique sur une enceinte ou un écran connecté.</string>
+    <string name="pref_event_calendar_title">Agenda pour les nouveaux événements</string>
+    <string name="pref_notes_app_title">Notes et listes</string>
+    <string name="pref_email_app_title">E-mail</string>
+    <string name="pref_sms_app_title">SMS</string>
+    <string name="pref_messenger_app_title">Messagerie</string>
+    <string name="pref_messenger_app_dialog">Pour « écris à Bob »</string>
+    <string name="pref_home_address_title">Adresse du domicile</string>
+    <string name="pref_home_address_message">Utilisée pour « ramène-moi à la maison »</string>
+    <string name="pref_work_address_title">Adresse du travail</string>
+    <string name="pref_work_address_message">Utilisée pour « itinéraire vers le travail »</string>
+    <string name="pref_place_home_title">Lieu du domicile</string>
+    <string name="pref_place_work_title">Lieu du travail</string>
+    <string name="pref_place_reminders_title">Rappels</string>
+    <string name="prefcat_answers_and_actions">Réponses et actions</string>
+    <string name="pref_online_lookups_title">Chercher les réponses en ligne</string>
+    <string name="pref_online_lookups_summary">Météo (open-meteo.com), définitions (dictionaryapi.dev), taux de change (frankfurter.dev) et temps de trajet (OpenStreetMap). Sans compte. Désactivé : ouvre une recherche web ou votre appli de cartes</string>
+    <string name="pref_temp_unit_title">Température</string>
+    <string name="pref_fallback_search_title">Chercher sur le web pour le reste</string>
+    <string name="pref_fallback_search_summary">Quand Commander ne reconnaît pas une demande, la chercher sur le web</string>
+    <string name="pref_call_direct_title">Appeler directement</string>
+    <string name="pref_call_direct_summary">Désactivé : ouvre le clavier avec le numéro rempli, et vous appuyez sur Appeler</string>
+    <string name="pref_auto_send_title">Envoyer les messages pour moi</string>
+    <string name="pref_auto_send_summary">Commander relit votre message et l\'envoie quand vous dites oui. Les SMS sont envoyés directement. Signal et WhatsApp ne peuvent être envoyés qu\'en réponse à une notification de cette personne ; sinon ils s\'ouvrent prêts à envoyer. Désactivé : les messages s\'ouvrent toujours pour que vous les envoyiez.</string>
+    <string name="pref_setup_write_settings_title">Luminosité et rotation</string>
+    <string name="pref_setup_dnd_title">Mode silencieux et Ne pas déranger</string>
+    <string name="pref_setup_notifications_title">Lire les notifications à voix haute</string>
+    <string name="prefcat_routines">Routines</string>
+    <string name="pref_routines_title">Routines</string>
+    <string name="pref_routines_message">Une routine par ligne : son nom, deux-points, puis les commandes séparées par des points-virgules. Dites le nom pour toutes les lancer.\n\nbonne nuit : mets une alarme à 7 h ; active ne pas déranger</string>
+    <string name="pref_home_assistant_category_title">Maison connectée</string>
+    <string name="pref_home_assistant_title">Se connecter à Home Assistant</string>
+    <string name="prefcat_wake_word">Mot d\'activation</string>
+    <string name="pref_wake_enabled_title">Écouter le mot d\'activation</string>
+    <string name="pref_wake_when_title">Quand écouter</string>
+    <string name="pref_wake_devices_title">Appareils Bluetooth pour le mot d\'activation</string>
+    <string name="pref_wake_phrase_title">Phrase d\'activation</string>
+    <string name="pref_wake_phrase_message">Deux ou trois mots anglais courants marchent le mieux. « hey google » marche aussi.</string>
+    <string name="pref_wake_engine_title">Moteur du mot d\'activation</string>
+    <string name="pref_wake_sensitivity_title">Sensibilité du mot d\'activation</string>
+    <string name="pref_wake_require_pause_title">Pause après la phrase d\'activation</string>
+    <string name="pref_wake_require_pause_summary">Moins de faux déclenchements : dites la phrase, marquez une courte pause, puis la carte s\'ouvre</string>
+    <string name="pref_wake_screen_off_title">Écouter écran éteint</string>
+    <string name="prefcat_buttons">Boutons</string>
+    <string name="pref_power_button_title">Maintenir le bouton marche/arrêt</string>
+    <string name="pref_power_button_summary">Avec Commander comme assistant par défaut : Réglages → Système → Gestes → Appui prolongé sur le bouton marche/arrêt → Assistant numérique</string>
+    <string name="pref_button_trigger_title">Raccourci touche de volume</string>
+    <string name="pref_setup_accessibility_title">Service du bouton</string>
+    <string name="prefcat_speech">Parole</string>
+    <string name="pref_recognizer_title">Reconnaissance vocale</string>
+    <string name="pref_extra_models_title">Modèles vocaux supplémentaires</string>
+    <string name="pref_mic_boost_title">Amplification du micro</string>
+    <string name="pref_mic_source_title">Source du micro</string>
+    <string name="pref_bt_audio_title">Utiliser le Bluetooth en voiture</string>
+    <string name="pref_bt_audio_summary">Quand un kit voiture ou un casque est connecté, écouter par son micro et répondre par ses haut-parleurs</string>
+    <string name="pref_other_audio_title">La musique pendant que je parle</string>
+    <string name="pref_speak_reminders_title">Lire les rappels à voix haute</string>
+    <string name="pref_reminder_volume_title">Volume des rappels parlés</string>
+    <string name="pref_setup_bluetooth_title">Bouton vocal de la voiture</string>
+    <string name="pref_announce_devices_title">Annoncer les nouveaux messages</string>
+    <string name="pref_card_full_title">Carte en plein écran</string>
+    <string name="pref_card_full_summary">Grand texte, pour lire ce que vous dictez. Vous pouvez aussi basculer avec le bouton de la carte.</string>
+    <string name="pref_end_pause_title">Pause avant d\'arrêter d\'écouter</string>
+    <string name="pref_reply_style_title">Réponses</string>
+    <string name="pref_voice_title">Voix</string>
+    <string name="prefcat_language">Langue</string>
+    <string name="pref_language_title">Langue</string>
+    <string name="pref_language_model_title">Modèle vocal hors ligne</string>
+    <string name="language_auto">Comme le téléphone</string>
+    <string name="language_model_english">L\'anglais est intégré.</string>
+    <string name="language_model_get">Télécharger pour l\'écoute hors ligne (%1$d Mo). Sans lui, Commander utilise la reconnaissance vocale du téléphone.</string>
+    <string name="language_model_ready">Téléchargé. Touchez pour le supprimer.</string>
+    <string name="language_model_downloading">Téléchargement… %1$d %%</string>
+    <string name="language_model_failed">Échec du téléchargement : %1$s</string>
+    <string name="language_model_offline_flavor">La version hors ligne ne peut pas télécharger de modèles.</string>
+    <string name="language_model_delete">Supprimer le modèle vocal hors ligne ?</string>
+    <string name="language_wake_note">Le mot d\'activation reste en anglais.</string>
+</resources>

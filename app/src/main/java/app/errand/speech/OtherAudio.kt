@@ -1,5 +1,8 @@
 package app.errand.speech
 
+import app.errand.R
+import app.errand.tr
+
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest

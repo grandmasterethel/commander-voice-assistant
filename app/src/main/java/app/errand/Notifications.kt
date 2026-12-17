@@ -18,8 +18,8 @@ object Notifications {
 
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL_WAKE, "Wake word listening", NotificationManager.IMPORTANCE_LOW))
-        nm.createNotificationChannel(NotificationChannel(CHANNEL_ALERTS, "Commander alerts", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_WAKE, tr(R.string.notificati_wake_word_listening), NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_ALERTS, tr(R.string.notificati_commander_alerts), NotificationManager.IMPORTANCE_HIGH))
     }
 
     /** Android won't let the microphone service start in the background (e.g. after a reboot); a tap on this restarts it. */
@@ -28,8 +28,8 @@ object Notifications {
         val pi = PendingIntent.getForegroundService(context, 0, Intent(context, WakeWordService::class.java), PendingIntent.FLAG_IMMUTABLE)
         notify(context, ID_RESUME, Notification.Builder(context, CHANNEL_ALERTS)
             .setSmallIcon(R.drawable.ic_mic)
-            .setContentTitle("Wake word is paused")
-            .setContentText("Tap to start listening again.")
+            .setContentTitle(tr(R.string.notificati_wake_word_is_paused))
+            .setContentText(tr(R.string.notificati_tap_to_start_listening_again))
             .setContentIntent(pi).setAutoCancel(true).build())
     }
 
@@ -39,8 +39,8 @@ object Notifications {
         val pi = PendingIntent.getActivity(context, 0, Intent(context, AssistActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
         notify(context, ID_TAP_TO_TALK, Notification.Builder(context, CHANNEL_ALERTS)
             .setSmallIcon(R.drawable.ic_mic)
-            .setContentTitle("Tap to talk")
-            .setContentText("Make Commander your default assistant to open it hands-free.")
+            .setContentTitle(tr(R.string.notificati_tap_to_talk))
+            .setContentText(tr(R.string.notificati_make_commander_your_default_assistant_to))
             .setTimeoutAfter(15_000)
             .setContentIntent(pi).setAutoCancel(true).build())
     }
@@ -52,8 +52,8 @@ object Notifications {
         val tap = PendingIntent.getActivity(context, number.hashCode(), compose, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         notify(context, ID_SMS_FAILED, Notification.Builder(context, CHANNEL_ALERTS)
             .setSmallIcon(R.drawable.ic_mic)
-            .setContentTitle("Your message to ${name.ifEmpty { number }} wasn't sent")
-            .setContentText("Tap to open it and send it yourself.")
+            .setContentTitle(tr(R.string.notificati_your_message_to_wasn_t_sent, name.ifEmpty { number }))
+            .setContentText(tr(R.string.notificati_tap_to_open_it_and_send))
             .setContentIntent(tap)
             .setAutoCancel(true)
             .build())

@@ -25,7 +25,7 @@ object VoiceSettings {
     fun summary(f: Fragment): String {
         val ctx = f.requireContext()
         val v = Voices.byId(ctx, Prefs(ctx).voice)
-        return v?.name ?: "The phone's voice"
+        return v?.name ?: tr(R.string.voiceset_the_phone_s_voice)
     }
 
     fun show(f: Fragment, onChanged: () -> Unit) {
@@ -33,14 +33,14 @@ object VoiceSettings {
         val current = Prefs(ctx).voice
         val voices = Voices.installed(ctx)
         val canDownload = !BuildConfig.OFFLINE
-        val labels = mutableListOf("The phone's voice" + if (Voices.byId(ctx, current) == null) "  ✓" else "")
+        val labels = mutableListOf(tr(R.string.voiceset_the_phone_s_voice) + if (Voices.byId(ctx, current) == null) "  ✓" else "")
         voices.forEach { labels += it.name + if (it.id == current) "  ✓" else "" }
-        if (canDownload) { labels += "Browse voices…"; labels += "Add a voice from Hugging Face…" }
+        if (canDownload) { labels += tr(R.string.voiceset_browse_voices); labels += tr(R.string.voiceset_add_a_voice_from_hugging_face) }
         AlertDialog.Builder(ctx)
-            .setTitle("Commander's voice")
+            .setTitle(tr(R.string.voiceset_commander_s_voice))
             .setItems(labels.toTypedArray()) { _, i ->
                 when {
-                    i == 0 -> { choose(f, "system"); toast(f, "Commander now uses the phone's voice."); onChanged() }
+                    i == 0 -> { choose(f, "system"); toast(f, tr(R.string.voiceset_commander_now_uses_the_phone_s)); onChanged() }
                     i <= voices.size -> manage(f, voices[i - 1], onChanged)
                     i == voices.size + 1 -> { if (downloadsAllowed(f)) browse(f, onChanged) }
                     else -> { if (downloadsAllowed(f)) askLink(f, onChanged) }
@@ -57,29 +57,29 @@ object VoiceSettings {
         val ctx = f.requireContext()
         AlertDialog.Builder(ctx)
             .setTitle(v.name)
-            .setMessage("From: ${v.source}\nSize: ${(v.bytes + 500_000) / 1_000_000} MB\n\n" +
-                "Runs on the phone, with no internet needed. The first reply after Commander starts takes a few seconds while the voice loads.\n\n" +
-                "If it ever fails, Commander uses the phone's voice instead.")
-            .setPositiveButton("Use it") { _, _ -> choose(f, v.id); toast(f, "Commander now speaks as ${v.name}."); onChanged() }
+            .setMessage(tr(R.string.voiceset_from_size_mb, v.source, (v.bytes + 500_000) / 1_000_000) +
+                tr(R.string.voiceset_runs_on_the_phone_with_no) +
+                tr(R.string.voiceset_if_it_ever_fails_commander_uses))
+            .setPositiveButton(tr(R.string.modelset_use_it)) { _, _ -> choose(f, v.id); toast(f, tr(R.string.voiceset_commander_now_speaks_as, v.name)); onChanged() }
             .setNeutralButton("Delete") { _, _ ->
-                AlertDialog.Builder(ctx).setMessage("Delete ${v.name}?")
+                AlertDialog.Builder(ctx).setMessage(tr(R.string.voiceset_delete, v.name))
                     .setPositiveButton("Delete") { _, _ ->
                         Voices.delete(ctx, v)
                         if (Prefs(ctx).voice == v.id) choose(f, "system")
                         onChanged()
                     }.setNegativeButton("Cancel", null).show()
             }
-            .setNegativeButton("Try it") { _, _ ->
-                toast(f, "Speaking a sample…")
-                SherpaVoice.speak(v, "Hello. This is how I'll sound when I answer you.", AudioAttributes.USAGE_ASSISTANT) { ok ->
-                    if (!ok) f.activity?.runOnUiThread { toast(f, "That voice couldn't speak. Try deleting and downloading it again.") }
+            .setNegativeButton(tr(R.string.voiceset_try_it)) { _, _ ->
+                toast(f, tr(R.string.voiceset_speaking_a_sample))
+                SherpaVoice.speak(v, tr(R.string.voiceset_hello_this_is_how_i_ll), AudioAttributes.USAGE_ASSISTANT) { ok ->
+                    if (!ok) f.activity?.runOnUiThread { toast(f, tr(R.string.voiceset_that_voice_couldn_t_speak_try)) }
                 }
             }
             .show()
     }
 
     private fun downloadsAllowed(f: Fragment): Boolean {
-        if (Prefs(f.requireContext()).privacy.offline) { toast(f, "Your privacy level is Offline. Change it to download voices."); return false }
+        if (Prefs(f.requireContext()).privacy.offline) { toast(f, tr(R.string.voiceset_your_privacy_level_is_offline_change)); return false }
         return true
     }
 
@@ -87,16 +87,16 @@ object VoiceSettings {
 
     private fun browse(f: Fragment, onChanged: () -> Unit) {
         val activity = f.requireActivity()
-        val wait = AlertDialog.Builder(activity).setMessage("Getting the list of voices…").setCancelable(true).show()
+        val wait = AlertDialog.Builder(activity).setMessage(tr(R.string.voiceset_getting_the_list_of_voices)).setCancelable(true).show()
         Thread {
             val result = runCatching { Voices.catalogue() }
             activity.runOnUiThread {
                 runCatching { wait.dismiss() }
                 if (!f.isAdded) return@runOnUiThread
-                result.onFailure { toast(f, "Couldn't get the list of voices: ${it.message ?: "no connection?"}") }
+                result.onFailure { toast(f, tr(R.string.voiceset_couldn_t_get_the_list_of, it.message ?: "no connection?")) }
                 result.onSuccess { list ->
-                    pickFromList(f, "Browse voices", list, { it.label }, { Voices.sameLanguage(it.lang) },
-                        "Hear samples" to { ModelSettings.open(f, Voices.SAMPLES_URL) }) { l -> confirmListing(f, l, onChanged) }
+                    pickFromList(f, tr(R.string.voiceset_browse_voices_2), list, { it.label }, { Voices.sameLanguage(it.lang) },
+                        tr(R.string.voiceset_hear_samples) to { ModelSettings.open(f, Voices.SAMPLES_URL) }) { l -> confirmListing(f, l, onChanged) }
                 }
             }
         }.start()
@@ -104,10 +104,10 @@ object VoiceSettings {
 
     private fun confirmListing(f: Fragment, l: Voices.Listing, onChanged: () -> Unit) {
         AlertDialog.Builder(f.requireContext())
-            .setTitle("Download ${l.name}?")
-            .setMessage("${l.label}\n\nA Piper voice, packaged by the sherpa-onnx project. Voices are made by volunteers; " +
-                "some are trained on recordings of real people or characters, so check a voice's licence before sharing anything made with it.\n\n" +
-                "“high” voices sound best but are slower; “low” and “medium” answer faster. Wi-Fi recommended.")
+            .setTitle(tr(R.string.modelset_download, l.name))
+            .setMessage(tr(R.string.voiceset_a_piper_voice_packaged_by_the, l.label) +
+                tr(R.string.voiceset_some_are_trained_on_recordings_of) +
+                tr(R.string.voiceset_high_voices_sound_best_but_are))
             .setPositiveButton("Download") { _, _ ->
                 download(f, l.name, { p, c -> Voices.downloadListing(f.requireContext().applicationContext, l, p, c) }, onChanged)
             }
@@ -130,12 +130,12 @@ object VoiceSettings {
             addView(input, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
         AlertDialog.Builder(ctx)
-            .setTitle("Add a voice from Hugging Face")
-            .setMessage("Paste a link to a Piper voice: a model with a .onnx file and its .onnx.json. A link to the model, " +
-                "a folder in it, or the .onnx file all work. Commander checks it before downloading anything big.")
+            .setTitle(tr(R.string.voiceset_add_a_voice_from_hugging_face_2))
+            .setMessage(tr(R.string.voiceset_paste_a_link_to_a_piper) +
+                tr(R.string.voiceset_a_folder_in_it_or_the))
             .setView(box)
             .setPositiveButton("Check") { _, _ -> inspect(f, input.text.toString(), onChanged) }
-            .setNeutralButton("Find voices") { _, _ -> ModelSettings.open(f, "https://huggingface.co/models?search=piper") }
+            .setNeutralButton(tr(R.string.voiceset_find_voices)) { _, _ -> ModelSettings.open(f, "https://huggingface.co/models?search=piper") }
             .setNegativeButton("Cancel", null)
             .show()
     }
@@ -148,13 +148,13 @@ object VoiceSettings {
             activity.runOnUiThread {
                 runCatching { wait.dismiss() }
                 if (!f.isAdded) return@runOnUiThread
-                val r = result.getOrElse { Voices.HfResult.NotUsable("Couldn't reach Hugging Face: ${it.message ?: "no connection?"}") }
+                val r = result.getOrElse { Voices.HfResult.NotUsable(tr(R.string.voiceset_couldn_t_reach_hugging_face, it.message ?: "no connection?")) }
                 when (r) {
-                    is Voices.HfResult.NotUsable -> AlertDialog.Builder(activity).setTitle("Commander can't use that")
+                    is Voices.HfResult.NotUsable -> AlertDialog.Builder(activity).setTitle(tr(R.string.voiceset_commander_can_t_use_that))
                         .setMessage(r.why).setPositiveButton("OK", null).show()
                     is Voices.HfResult.Found ->
                         if (r.voices.size == 1) confirmHf(f, r.voices[0], onChanged)
-                        else pickFromList(f, "${r.voices.size} voices there", r.voices, { it.label },
+                        else pickFromList(f, tr(R.string.voiceset_voices_there, r.voices.size), r.voices, { it.label },
                             { v -> Voices.parseListing("vits-piper-${v.stem}.tar.bz2")?.first?.let(Voices::sameLanguage) ?: true }, null) { v -> confirmHf(f, v, onChanged) }
                 }
             }
@@ -163,15 +163,15 @@ object VoiceSettings {
 
     private fun confirmHf(f: Fragment, v: Voices.HfVoice, onChanged: () -> Unit) {
         AlertDialog.Builder(f.requireContext())
-            .setTitle("Download ${v.name}?")
-            .setMessage("${v.label}\nFrom huggingface.co/${v.repo}\n\n" +
-                (if (v.config != null) "A Piper voice. Commander sets it up on the phone after downloading. " else "A voice already set up for sherpa-onnx. ") +
-                "Its pronunciation data (7 MB) is downloaded too the first time.\n\n" +
-                "Anyone can post voices on Hugging Face: check the model page for its licence and how it was made.")
+            .setTitle(tr(R.string.modelset_download, v.name))
+            .setMessage(tr(R.string.voiceset_from_huggingface_co, v.label, v.repo) +
+                (if (v.config != null) tr(R.string.voiceset_a_piper_voice_commander_sets_it) else tr(R.string.voiceset_a_voice_already_set_up_for)) +
+                tr(R.string.voiceset_its_pronunciation_data_mb_is_downloaded) +
+                tr(R.string.voiceset_anyone_can_post_voices_on_hugging))
             .setPositiveButton("Download") { _, _ ->
                 download(f, v.name, { p, c -> Voices.downloadHf(f.requireContext().applicationContext, v, p, c) }, onChanged)
             }
-            .setNeutralButton("Model page") { _, _ -> ModelSettings.open(f, "https://huggingface.co/${v.repo}") }
+            .setNeutralButton(tr(R.string.modelset_model_page)) { _, _ -> ModelSettings.open(f, "https://huggingface.co/${v.repo}") }
             .setNegativeButton("Cancel", null)
             .show()
     }
@@ -185,7 +185,7 @@ object VoiceSettings {
         val d = ctx.resources.displayMetrics.density
         val search = EditText(ctx).apply { hint = "Search"; isSingleLine = true; inputType = InputType.TYPE_CLASS_TEXT }
         val hasMine = items.any(mine) && items.any { !mine(it) }
-        val all = CheckBox(ctx).apply { text = "All languages"; isChecked = !hasMine; visibility = if (hasMine) android.view.View.VISIBLE else android.view.View.GONE }
+        val all = CheckBox(ctx).apply { text = tr(R.string.voiceset_all_languages); isChecked = !hasMine; visibility = if (hasMine) android.view.View.VISIBLE else android.view.View.GONE }
         val list = ListView(ctx)
         val adapter = ArrayAdapter<String>(ctx, android.R.layout.simple_list_item_1, mutableListOf())
         list.adapter = adapter
@@ -232,11 +232,11 @@ object VoiceSettings {
                 runCatching { dialog.dismiss() }
                 result.onSuccess { v ->
                     PreferenceManager.getDefaultSharedPreferences(ctx).edit().putString(Prefs.VOICE, v.id).apply()
-                    Toast.makeText(ctx, "Commander now speaks as ${v.name}.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(ctx, tr(R.string.voiceset_commander_now_speaks_as, v.name), Toast.LENGTH_LONG).show()
                     if (f.isAdded) onChanged()
                 }
                 result.onFailure { e ->
-                    val msg = if (e is app.errand.speech.ExtraModels.Cancelled) "Download cancelled." else "Download failed: ${e.message ?: "no connection?"}"
+                    val msg = if (e is app.errand.speech.ExtraModels.Cancelled) tr(R.string.modelset_download_cancelled) else tr(R.string.modelset_download_failed, e.message ?: "no connection?")
                     if (f.isAdded) AlertDialog.Builder(activity).setTitle("$name didn't download").setMessage(msg).setPositiveButton("OK", null).show()
                     else Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
                 }

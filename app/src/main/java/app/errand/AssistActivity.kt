@@ -62,11 +62,11 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
     private val permissionRequest = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         val c = pending; pending = null
         if (c != null && r.values.all { it }) run(c)
-        else { queue.clear(); show("OK. I'll need that permission to do it.", kind = Kind.FAILED); handler.postDelayed({ finish() }, 3000) }
+        else { queue.clear(); show(tr(R.string.assist_act_ok_i_ll_need_that_permission), kind = Kind.FAILED); handler.postDelayed({ finish() }, 3000) }
     }
 
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) listen() else showStatus("Commander needs the microphone to hear you. You can still type a command.")
+        if (granted) listen() else showStatus(tr(R.string.assist_act_commander_needs_the_microphone_to_hear))
     }
     private val futoResult = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         awaitingExternal = false
@@ -87,7 +87,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
 
         prefs = Prefs(this)
         apps = AppResolver(this)
-        parser = CommandParser(apps.musicAppNames(), prefs.wakePhrase, routines = prefs.routines)
+        parser = CommandParser(apps.musicAppNames(), prefs.wakePhrase, routines = prefs.routines, language = app.errand.command.lang.Language.forCode(Lang.code))
         if (prefs.btAudio) BtAudio.init(this)
         executor = CommandExecutor(this, prefs, apps)
         Speaker.init(this, Privacy.ttsEngine(this, prefs.privacy))
@@ -108,7 +108,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         findViewById<View>(R.id.settings).setOnClickListener {
             startActivity(Intent(this, MainActivity::class.java)); finish()
         }
-        mic.setOnClickListener { if (listener == null) begin() else stopListening("Stopped.") }
+        mic.setOnClickListener { if (listener == null) begin() else stopListening(tr(R.string.assist_act_stopped)) }
         input.setOnEditorActionListener { _, actionId, event ->
             val send = actionId == EditorInfo.IME_ACTION_SEND || actionId == EditorInfo.IME_ACTION_DONE ||
                 (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
@@ -143,7 +143,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         transcript.text = ""
         val go = { if (!isFinishing && !isDestroyed) { app.errand.speech.OtherAudio.update(); apply(executor.announceMessage(key, since)) } }
         if (prefs.btAudio && !silent && !BtAudio.active && BtAudio.available(this)) {
-            showStatus("Connecting to Bluetooth…")
+            showStatus(tr(R.string.assist_act_connecting_to_bluetooth))
             BtAudio.start(this) { go() }
         } else go()
     }
@@ -159,7 +159,16 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         val vosk: () -> Listener = { VoskListener(this, this, prefs.endPauseMs) }
         val futoInstalled = FutoListener.intent().resolveActivity(packageManager) != null
         val futo: () -> Listener = { FutoListener(futoResult, this).also { awaitingExternal = true } }
-        val extra = app.errand.speech.ExtraModels.byId(prefs.recognizer)
+        // The downloadable sherpa models are English-only; other languages use the phone's recognizer and their own Vosk model.
+        val extra = app.errand.speech.ExtraModels.byId(prefs.recognizer)?.takeIf { Lang.code == "en" }
+        if (Lang.code != "en") {
+            val offline = if (app.errand.speech.VoskModel.available(this, Lang.code)) listOf(vosk) else emptyList()
+            return when (prefs.recognizer) {
+                "vosk" -> offline.ifEmpty { system }
+                "futo" -> (if (futoInstalled) listOf(futo) else emptyList()) + system + offline
+                else -> system + offline
+            }
+        }
         return when {
             extra != null -> listOf<() -> Listener>({ app.errand.speech.SherpaListener(this, this, extra, prefs.endPauseMs) }, vosk)
             else -> when (prefs.recognizer) {
@@ -204,7 +213,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         engines = buildEngines(); engineIndex = 0
         // In the car (or with a headset), hear and answer through Bluetooth.
         if (prefs.btAudio && !silent && !BtAudio.active && BtAudio.available(this)) {
-            showStatus("Connecting to Bluetooth…")
+            showStatus(tr(R.string.assist_act_connecting_to_bluetooth))
             BtAudio.start(this) { if (!isFinishing && !isDestroyed) { showStatus("Starting…"); startEngine() } }
             return
         }
@@ -214,7 +223,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
 
     private fun startEngine() {
         listener?.destroy()
-        val factory = engines.getOrNull(engineIndex) ?: run { listener = null; showStatus("No speech recognizer is available. Type a command instead."); return }
+        val factory = engines.getOrNull(engineIndex) ?: run { listener = null; showStatus(tr(R.string.assist_act_no_speech_recognizer_is_available_type)); return }
         mic.isActivated = true
         app.errand.speech.OtherAudio.update()
         listener = factory().also { usingVosk = it is VoskListener || it is app.errand.speech.SherpaListener; it.start() }
@@ -240,7 +249,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         if (pendingAsk != null) {
             pendingAsk = null
             stopListening(null)
-            apply(CommandExecutor.Outcome("I didn't hear an answer, so I've stopped.", kind = Kind.FAILED))
+            apply(CommandExecutor.Outcome(tr(R.string.assist_act_i_didn_t_hear_an_answer), kind = Kind.FAILED))
             return
         }
         stopListening(message)
@@ -269,23 +278,23 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         android.util.Log.i("Errand", "answer: $heard")
         when (ask) {
             is CommandExecutor.Ask.YesNo -> {
-                val yes = alternatives.firstNotNullOfOrNull { Answers.yesNo(it) }
+                val yes = alternatives.firstNotNullOfOrNull { parser.language?.yesNo(it) ?: Answers.yesNo(it) }
                 when {
                     yes == true -> apply(ask.onYes())
                     yes == false -> apply(ask.onNo())
-                    askTries++ < 1 -> apply(CommandExecutor.Outcome("Please say yes or no.", kind = Kind.ANSWER, ask = ask))
-                    else -> apply(CommandExecutor.Outcome("OK, never mind.", kind = Kind.FAILED))
+                    askTries++ < 1 -> apply(CommandExecutor.Outcome(tr(R.string.assist_act_please_say_yes_or_no), kind = Kind.ANSWER, ask = ask))
+                    else -> apply(CommandExecutor.Outcome(tr(R.string.assist_act_ok_never_mind), kind = Kind.FAILED))
                 }
             }
             is CommandExecutor.Ask.Dictate ->
-                if (heard.isEmpty()) apply(CommandExecutor.Outcome("OK, never mind.", kind = Kind.FAILED)) else apply(ask.onText(heard))
+                if (heard.isEmpty()) apply(CommandExecutor.Outcome(tr(R.string.assist_act_ok_never_mind), kind = Kind.FAILED)) else apply(ask.onText(heard))
             is CommandExecutor.Ask.Choose -> {
-                val i = alternatives.firstNotNullOfOrNull { Answers.pick(it, ask.options) }
+                val i = alternatives.firstNotNullOfOrNull { parser.language?.pick(it, ask.options.size) ?: Answers.pick(it, ask.options) }
                 when {
                     i != null -> apply(ask.onPick(i))
-                    alternatives.any { Answers.yesNo(it) == false } -> apply(CommandExecutor.Outcome("OK, never mind.", kind = Kind.FAILED))
-                    askTries++ < 1 -> apply(CommandExecutor.Outcome("Please say the full name.", kind = Kind.ANSWER, ask = ask))
-                    else -> apply(CommandExecutor.Outcome("OK, never mind.", kind = Kind.FAILED))
+                    alternatives.any { (parser.language?.yesNo(it) ?: Answers.yesNo(it)) == false } -> apply(CommandExecutor.Outcome(tr(R.string.assist_act_ok_never_mind), kind = Kind.FAILED))
+                    askTries++ < 1 -> apply(CommandExecutor.Outcome(tr(R.string.assist_act_please_say_the_full_name), kind = Kind.ANSWER, ask = ask))
+                    else -> apply(CommandExecutor.Outcome(tr(R.string.assist_act_ok_never_mind), kind = Kind.FAILED))
                 }
             }
         }
@@ -297,12 +306,12 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         pendingAsk = ask
         if (silent) {
             // Testing: wait for a typed answer (am start … --es text "yes") instead of using the microphone.
-            showStatus("Waiting for a typed answer…")
+            showStatus(tr(R.string.assist_act_waiting_for_a_typed_answer))
             handler.postDelayed({ if (pendingAsk === ask) finish() }, 30_000)
             return
         }
         if (ask is CommandExecutor.Ask.Dictate) {
-            showStatus("Say your message…")
+            showStatus(tr(R.string.assist_act_say_your_message))
             // Android's recognizers play their own "listening" tone; only the offline Vosk recognizer needs our cue.
             if (prefs.replyStyle != "silent" && usingVosk) Earcons.success()
             whenQuiet(150) { if (pendingAsk === ask) listen(fresh = false) }

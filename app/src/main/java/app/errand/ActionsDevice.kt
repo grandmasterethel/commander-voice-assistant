@@ -28,7 +28,7 @@ internal fun CommandExecutor.takePhoto(c: Command.TakePhoto): Outcome {
             .putExtra("com.google.assistant.extra.USE_FRONT_CAMERA", true)
     }
     start(preferring(prefs.cameraApp, i))
-    return Outcome(if (c.selfie) "Say cheese." else "Opening the camera.", speak = false, closeNow = true)
+    return Outcome(if (c.selfie) tr(R.string.device_say_cheese) else tr(R.string.device_opening_the_camera), speak = false, closeNow = true)
 }
 
 internal object Torch {
@@ -38,32 +38,32 @@ internal object Torch {
 internal fun CommandExecutor.flashlight(on: Boolean): Outcome {
     val cm = context.getSystemService(CameraManager::class.java)
     val id = cm.cameraIdList.firstOrNull { cm.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true }
-        ?: return Outcome("This phone doesn't have a flashlight.", kind = Kind.FAILED)
+        ?: return Outcome(tr(R.string.device_this_phone_doesn_t_have_a), kind = Kind.FAILED)
     return try {
         cm.setTorchMode(id, on); Torch.on = on
-        Outcome(if (on) "Flashlight on." else "Flashlight off.", speak = false)
-    } catch (e: Exception) { Outcome("The flashlight is busy right now. Is the camera open?", kind = Kind.FAILED) }
+        Outcome(if (on) tr(R.string.device_flashlight_on) else tr(R.string.device_flashlight_off), speak = false)
+    } catch (e: Exception) { Outcome(tr(R.string.device_the_flashlight_is_busy_right_now), kind = Kind.FAILED) }
 }
 
 internal fun CommandExecutor.toggle(c: Command.Toggle): Outcome {
-    val word = when (c.on) { true -> "on"; false -> "off"; null -> "" }
+    val word = when (c.on) { true -> tr(R.string.word_on); false -> tr(R.string.word_off); null -> "" }
     // Since Android 10, apps can't flip these switches themselves, so open the quick panel or settings page instead.
     val (intent, label) = when (c.setting) {
-        PhoneSetting.WIFI -> Intent(Settings.Panel.ACTION_WIFI) to "Wi-Fi"
+        PhoneSetting.WIFI -> Intent(Settings.Panel.ACTION_WIFI) to tr(R.string.device_wi_fi)
         PhoneSetting.NFC -> Intent(Settings.Panel.ACTION_NFC) to "NFC"
-        PhoneSetting.MOBILE_DATA -> Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY) to "Mobile data"
+        PhoneSetting.MOBILE_DATA -> Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY) to tr(R.string.device_mobile_data)
         PhoneSetting.BLUETOOTH -> Intent(Settings.ACTION_BLUETOOTH_SETTINGS) to "Bluetooth"
-        PhoneSetting.AIRPLANE -> Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS) to "Airplane mode"
-        PhoneSetting.LOCATION -> Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS) to "Location"
-        PhoneSetting.HOTSPOT -> Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings") to "Hotspot"
-        PhoneSetting.BATTERY_SAVER -> Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS) to "Battery Saver"
-        PhoneSetting.DARK_MODE -> Intent(Settings.ACTION_DISPLAY_SETTINGS) to "Dark theme"
+        PhoneSetting.AIRPLANE -> Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS) to tr(R.string.device_airplane_mode)
+        PhoneSetting.LOCATION -> Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS) to tr(R.string.setting_location)
+        PhoneSetting.HOTSPOT -> Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings") to tr(R.string.setting_hotspot)
+        PhoneSetting.BATTERY_SAVER -> Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS) to tr(R.string.device_battery_saver)
+        PhoneSetting.DARK_MODE -> Intent(Settings.ACTION_DISPLAY_SETTINGS) to tr(R.string.device_dark_theme)
         PhoneSetting.DO_NOT_DISTURB -> return doNotDisturb(c.on)
         PhoneSetting.AUTO_ROTATE -> return autoRotate(c.on)
     }
     val target = if (intent.resolveActivity(context.packageManager) != null) intent else Intent(Settings.ACTION_WIRELESS_SETTINGS)
     start(target)
-    return Outcome(if (word.isEmpty()) "Here's $label." else "Tap to turn $label $word.", speak = false, closeNow = true)
+    return Outcome(if (word.isEmpty()) tr(R.string.device_here_s, label) else tr(R.string.device_tap_to_turn, label, word), speak = false, closeNow = true)
 }
 
 private fun CommandExecutor.doNotDisturb(on: Boolean?): Outcome {
@@ -71,24 +71,24 @@ private fun CommandExecutor.doNotDisturb(on: Boolean?): Outcome {
     if (!nm.isNotificationPolicyAccessGranted) {
         start(Intent(Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS).takeIf { it.resolveActivity(context.packageManager) != null }
             ?: Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
-        return Outcome("Here are the Do Not Disturb settings. To let me switch it for you, allow Commander under Settings › Notifications › Do Not Disturb access.", closeNow = true, kind = Kind.FAILED)
+        return Outcome(tr(R.string.device_here_are_the_do_not_disturb), closeNow = true, kind = Kind.FAILED)
     }
     val turnOn = on ?: (nm.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL)
     nm.setInterruptionFilter(if (turnOn) NotificationManager.INTERRUPTION_FILTER_PRIORITY else NotificationManager.INTERRUPTION_FILTER_ALL)
-    return Outcome(if (turnOn) "Do Not Disturb is on." else "Do Not Disturb is off.", speak = false)
+    return Outcome(if (turnOn) tr(R.string.device_do_not_disturb_is_on) else tr(R.string.device_do_not_disturb_is_off), speak = false)
 }
 
 private fun CommandExecutor.writeSettingsNeeded(what: String): Outcome {
     start(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${context.packageName}")))
-    return Outcome("To change $what, turn on “Modify system settings” for Commander, then ask again.", closeNow = true, kind = Kind.FAILED)
+    return Outcome(tr(R.string.device_to_change_turn_on_modify_system, what), closeNow = true, kind = Kind.FAILED)
 }
 
 private fun CommandExecutor.autoRotate(on: Boolean?): Outcome {
-    if (!Settings.System.canWrite(context)) return writeSettingsNeeded("auto-rotate")
+    if (!Settings.System.canWrite(context)) return writeSettingsNeeded(tr(R.string.setting_auto_rotate))
     val cr = context.contentResolver
     val target = on ?: (Settings.System.getInt(cr, Settings.System.ACCELEROMETER_ROTATION, 0) == 0)
     Settings.System.putInt(cr, Settings.System.ACCELEROMETER_ROTATION, if (target) 1 else 0)
-    return Outcome(if (target) "Auto-rotate is on." else "Auto-rotate is off.", speak = false)
+    return Outcome(if (target) tr(R.string.device_auto_rotate_is_on) else tr(R.string.device_auto_rotate_is_off), speak = false)
 }
 
 /** Brightness slider positions are perceptual (gamma), so work in percent of the slider like the system UI does. */
@@ -96,14 +96,14 @@ private fun toLevel(pct: Int): Int = (255.0 * Math.pow(pct.coerceIn(0, 100) / 10
 private fun toPercent(level: Int): Int = (100.0 * Math.pow(level.coerceIn(0, 255) / 255.0, 1 / 2.2)).roundToInt()
 
 internal fun CommandExecutor.brightness(c: Command.Brightness): Outcome {
-    if (!Settings.System.canWrite(context)) return writeSettingsNeeded("brightness")
+    if (!Settings.System.canWrite(context)) return writeSettingsNeeded(tr(R.string.setting_brightness))
     val cr = context.contentResolver
     when (c.change) {
         LevelChange.AUTO_ON, LevelChange.AUTO_OFF -> {
             val on = c.change == LevelChange.AUTO_ON
             Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE,
                 if (on) Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC else Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
-            return Outcome(if (on) "Adaptive brightness is on." else "Adaptive brightness is off.", speak = false)
+            return Outcome(if (on) tr(R.string.device_adaptive_brightness_is_on) else tr(R.string.device_adaptive_brightness_is_off), speak = false)
         }
         else -> {}
     }
@@ -118,7 +118,7 @@ internal fun CommandExecutor.brightness(c: Command.Brightness): Outcome {
     // A manual level is ignored while adaptive brightness is on.
     Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
     Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, toLevel(target))
-    return Outcome("Brightness $target%.", speak = false)
+    return Outcome(tr(R.string.device_brightness, target), speak = false)
 }
 
 internal fun CommandExecutor.volume(c: Command.Volume): Outcome {
@@ -129,8 +129,8 @@ internal fun CommandExecutor.volume(c: Command.Volume): Outcome {
         AudioStream.CALL -> AudioManager.STREAM_VOICE_CALL
     }
     val name = when (c.stream) {
-        AudioStream.MEDIA -> "Media volume"; AudioStream.RING -> "Ring volume"; AudioStream.ALARM -> "Alarm volume"
-        AudioStream.NOTIFICATION -> "Notification volume"; AudioStream.CALL -> "Call volume"
+        AudioStream.MEDIA -> tr(R.string.device_media_volume); AudioStream.RING -> tr(R.string.device_ring_volume); AudioStream.ALARM -> tr(R.string.device_alarm_volume)
+        AudioStream.NOTIFICATION -> tr(R.string.device_notification_volume); AudioStream.CALL -> tr(R.string.device_call_volume)
     }
     val max = am.getStreamMaxVolume(stream)
     val min = am.getStreamMinVolume(stream)
@@ -139,11 +139,11 @@ internal fun CommandExecutor.volume(c: Command.Volume): Outcome {
     val step = maxOf(1, (max + 5) / 10)
     return try {
         when (c.change) {
-            LevelChange.MUTE -> { am.adjustStreamVolume(stream, AudioManager.ADJUST_MUTE, flags); Outcome("Muted.", speak = false) }
+            LevelChange.MUTE -> { am.adjustStreamVolume(stream, AudioManager.ADJUST_MUTE, flags); Outcome(tr(R.string.device_muted), speak = false) }
             LevelChange.UNMUTE -> {
                 am.adjustStreamVolume(stream, AudioManager.ADJUST_UNMUTE, flags)
                 if (am.getStreamVolume(stream) == 0) am.setStreamVolume(stream, maxOf(min, max * 3 / 10), flags)
-                Outcome("Unmuted.", speak = false)
+                Outcome(tr(R.string.device_unmuted), speak = false)
             }
             else -> {
                 val target = when (c.change) {
@@ -161,7 +161,7 @@ internal fun CommandExecutor.volume(c: Command.Volume): Outcome {
     } catch (e: SecurityException) {
         // Changing ring/notification volume to or from zero counts as changing Do Not Disturb.
         start(Intent(Settings.ACTION_SOUND_SETTINGS))
-        Outcome("Android won't let me change that while Do Not Disturb is on. Here are the sound settings.", closeNow = true, kind = Kind.FAILED)
+        Outcome(tr(R.string.device_android_won_t_let_me_change), closeNow = true, kind = Kind.FAILED)
     }
 }
 
@@ -169,22 +169,22 @@ internal fun CommandExecutor.ringer(c: Command.Ringer): Outcome {
     val am = context.getSystemService(AudioManager::class.java)
     val nm = context.getSystemService(NotificationManager::class.java)
     val mode = when (c.mode) { RingerMode.SILENT -> AudioManager.RINGER_MODE_SILENT; RingerMode.VIBRATE -> AudioManager.RINGER_MODE_VIBRATE; RingerMode.NORMAL -> AudioManager.RINGER_MODE_NORMAL }
-    val words = when (c.mode) { RingerMode.SILENT -> "Phone is on silent."; RingerMode.VIBRATE -> "Phone is on vibrate."; RingerMode.NORMAL -> "Ringer is on." }
+    val words = when (c.mode) { RingerMode.SILENT -> tr(R.string.device_phone_is_on_silent); RingerMode.VIBRATE -> tr(R.string.device_phone_is_on_vibrate); RingerMode.NORMAL -> tr(R.string.device_ringer_is_on) }
     return try {
         if (c.mode != RingerMode.VIBRATE && !nm.isNotificationPolicyAccessGranted) throw SecurityException()
         am.ringerMode = mode
         Outcome(words, speak = false)
     } catch (e: SecurityException) {
         start(Intent(Settings.ACTION_SOUND_SETTINGS))
-        Outcome("Here are the sound settings. To let me switch silent mode for you, allow Commander under Do Not Disturb access.", closeNow = true, kind = Kind.FAILED)
+        Outcome(tr(R.string.device_here_are_the_sound_settings_to), closeNow = true, kind = Kind.FAILED)
     }
 }
 
 private fun CommandExecutor.accessibility(action: Int, what: String): Outcome {
     val svc = KeyTriggerService.instance
-        ?: return Outcome("To $what, turn on Commander's accessibility service (Settings › Accessibility › Commander button trigger). It's the same one the button trigger uses.", kind = Kind.FAILED)
+        ?: return Outcome(tr(R.string.device_to_turn_on_commander_s_accessibility, what), kind = Kind.FAILED)
     return Outcome("", speak = false, closeNow = true, afterClose = { svc.performGlobalAction(action) })
 }
 
-internal fun CommandExecutor.screenshot() = accessibility(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT, "take screenshots")
-internal fun CommandExecutor.lockScreen() = accessibility(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN, "lock the screen")
+internal fun CommandExecutor.screenshot() = accessibility(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT, tr(R.string.device_take_screenshots))
+internal fun CommandExecutor.lockScreen() = accessibility(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN, tr(R.string.device_lock_the_screen))

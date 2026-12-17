@@ -63,6 +63,12 @@ Each kind of action has a default-app setting.
 
 **Replies** (Settings › Speech) can be *Spoken* ("Alarm set for 10:00 am"), *Sounds* (a bing when a command worked and an uh-oh when it didn't; answers to questions such as the time or the weather are still read out), or *Silent*. The sounds are generated in code, so there are no audio files.
 
+## Languages
+
+Commander speaks and understands **English, French, Italian and Spanish**: screens, settings, spoken replies, help, and the voice commands themselves ("mets un minuteur de 5 minutes", "ricordami di chiamare la mamma quando arrivo a casa", "¿qué tiempo hará mañana?"). It follows the phone's language; Settings › Language picks another one for Commander alone. The translations are built in.
+
+For speech recognition in French, Italian or Spanish, Commander uses the phone's own recognizer, or an optional offline Vosk model for that language (40–50 MB, Apache 2.0) from Settings › Language › Offline speech model (full edition). The wake word, and the downloadable speech engines under Settings › Speech, are English-only for now.
+
 ## Home Assistant
 
 Settings → Smart home → **Connect to Home Assistant**. Enter the address you open Home Assistant with (and, optionally, a second one, such as a home address and a Tailscale address), plus a long-lived access token (in Home Assistant: your profile → Security → Long-lived access tokens). The token stays on the phone and is only sent to your server. Then choose:

@@ -1,5 +1,8 @@
 package app.errand.speech
 
+import app.errand.R
+import app.errand.tr
+
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -26,7 +29,7 @@ class SystemListener(
         r.setRecognitionListener(this)
         r.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, app.errand.Lang.speechLocale.toLanguageTag())
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
@@ -45,13 +48,13 @@ class SystemListener(
     }
     override fun onResults(results: Bundle?) {
         val alts = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty().filter { it.isNotBlank() }
-        if (alts.isEmpty()) cb.onError("I didn't catch that.", false) else cb.onResults(alts)
+        if (alts.isEmpty()) cb.onError(tr(R.string.futo_liste_i_didn_t_catch_that), false) else cb.onResults(alts)
     }
     override fun onError(error: Int) {
         when (error) {
-            SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> cb.onError("I didn't catch that.", false)
-            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> cb.onError("Microphone permission is needed.", false)
-            else -> cb.onError("Speech service error $error", true)
+            SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> cb.onError(tr(R.string.futo_liste_i_didn_t_catch_that), false)
+            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> cb.onError(tr(R.string.system_lis_microphone_permission_is_needed), false)
+            else -> cb.onError(tr(R.string.system_lis_speech_service_error, error), true)
         }
     }
     override fun onBeginningOfSpeech() {}

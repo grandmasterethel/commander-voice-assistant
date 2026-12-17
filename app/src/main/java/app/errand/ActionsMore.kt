@@ -22,34 +22,34 @@ import kotlin.random.Random
 // ---------- Conversions ----------
 
 internal fun CommandExecutor.convert(c: Command.Convert): Outcome {
-    val from = Units.unit(c.from) ?: return Outcome("I don't know that unit.", kind = Kind.FAILED)
-    val to = Units.unit(c.to) ?: return Outcome("I don't know that unit.", kind = Kind.FAILED)
-    val v = Units.convert(c.amount, from, to) ?: return Outcome("I can't convert ${from.plural} to ${to.plural}.", kind = Kind.FAILED)
-    return Outcome("${Units.describe(c.amount, from)} is ${Units.describe(v, to)}.", kind = Kind.ANSWER)
+    val from = Units.unit(c.from) ?: return Outcome(tr(R.string.more_i_don_t_know_that_unit), kind = Kind.FAILED)
+    val to = Units.unit(c.to) ?: return Outcome(tr(R.string.more_i_don_t_know_that_unit), kind = Kind.FAILED)
+    val v = Units.convert(c.amount, from, to) ?: return Outcome(tr(R.string.more_cant_convert, Units.plural(from, Lang.code), Units.plural(to, Lang.code)), kind = Kind.FAILED)
+    return Outcome(tr(R.string.more_converted, Units.describe(c.amount, from, Lang.code), Units.describe(v, to, Lang.code)), kind = Kind.ANSWER)
 }
 
 internal fun CommandExecutor.convertCurrency(c: Command.ConvertCurrency): Outcome {
-    if (prefs.privacy.offline) return Outcome("Exchange rates need the internet, and Commander is in offline mode.", kind = Kind.FAILED)
+    if (prefs.privacy.offline) return Outcome(tr(R.string.more_exchange_rates_need_the_internet_and), kind = Kind.FAILED)
     val amount = c.amount.toBigDecimal().stripTrailingZeros().toPlainString()
     if (!prefs.onlineLookups) return webSearch("$amount ${c.from} to ${c.to}")
     return background {
         val body = Net.get("https://api.frankfurter.dev/v1/latest?amount=$amount&from=${c.from}&to=${c.to}")
-            ?: return@background Outcome("I couldn't get exchange rates right now.", kind = Kind.FAILED)
+            ?: return@background Outcome(tr(R.string.more_i_couldn_t_get_exchange_rates), kind = Kind.FAILED)
         val v = JSONObject(body).getJSONObject("rates").getDouble(c.to)
-        Outcome("${Units.money(c.amount, c.from)} is about ${Units.money(v, c.to)}.", kind = Kind.ANSWER)
+        Outcome(tr(R.string.more_money, Units.money(c.amount, c.from), Units.money(v, c.to)), kind = Kind.ANSWER)
     }
 }
 
 // ---------- Chance ----------
 
-internal fun flipCoin() = Outcome(if (Random.nextBoolean()) "Heads." else "Tails.", kind = Kind.ANSWER)
+internal fun flipCoin() = Outcome(if (Random.nextBoolean()) tr(R.string.more_heads) else tr(R.string.more_tails), kind = Kind.ANSWER)
 
 private fun article(n: Int) = if (n == 8 || n == 11 || n == 18 || n.toString().startsWith("8")) "an" else "a"
 
 internal fun rollDice(c: Command.RollDice): Outcome {
     val rolls = List(c.count) { Random.nextInt(1, c.sides + 1) }
-    val msg = if (rolls.size == 1) "You rolled ${article(rolls[0])} ${rolls[0]}."
-    else "You rolled ${rolls.dropLast(1).joinToString(", ")} and ${rolls.last()}. That's ${rolls.sum()} in total."
+    val msg = if (rolls.size == 1) tr(R.string.more_you_rolled, article(rolls[0]), rolls[0])
+    else tr(R.string.more_you_rolled_and_that_s_in, rolls.dropLast(1).joinToString(", "), rolls.last(), rolls.sum())
     return Outcome(msg, kind = Kind.ANSWER)
 }
 
@@ -66,10 +66,10 @@ internal fun CommandExecutor.readNotifications(c: Command.ReadNotifications): Ou
     if (listener == null) {
         if (!MediaListener.enabled(context)) {
             runCatching { start(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
-            return Outcome("To read your notifications, allow notification access for Commander, then ask again.", closeNow = true, kind = Kind.FAILED)
+            return Outcome(tr(R.string.more_to_read_your_notifications_allow_notification), closeNow = true, kind = Kind.FAILED)
         }
         runCatching { NotificationListenerService.requestRebind(MediaListener.component(context)) }
-        return Outcome("I'm still connecting to your notifications. Ask again in a moment.", kind = Kind.FAILED)
+        return Outcome(tr(R.string.more_i_m_still_connecting_to_your), kind = Kind.FAILED)
     }
     val all = runCatching { listener.activeNotifications.orEmpty().toList() }.getOrDefault(emptyList())
     val emailPkgs = apps.emailApps().map { it.pkg }.toSet()
@@ -100,18 +100,22 @@ internal fun CommandExecutor.readNotifications(c: Command.ReadNotifications): Ou
         .filter { i -> c.from == null || (i.who != null && Fuzzy.score(c.from, i.who) >= 0.7) || Fuzzy.score(c.from, i.app) >= 0.75 }
         .sortedByDescending { it.time }
 
-    val noun = when (c.kind) { NotificationKind.ALL -> "notification"; NotificationKind.MESSAGES -> "message"; NotificationKind.EMAILS -> "email" }
+    val (none, one, many) = when (c.kind) {
+        NotificationKind.ALL -> Triple(R.string.notif_none_all, R.string.notif_one_all, R.plurals.notif_many_all)
+        NotificationKind.MESSAGES -> Triple(R.string.notif_none_messages, R.string.notif_one_messages, R.plurals.notif_many_messages)
+        NotificationKind.EMAILS -> Triple(R.string.notif_none_emails, R.string.notif_one_emails, R.plurals.notif_many_emails)
+    }
     fun title(t: String) = t.split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
     val scope = listOfNotNull(
-        c.from?.let { f -> " from " + (items.firstOrNull()?.who?.substringBefore(" in ") ?: title(f)) },
-        c.app?.let { a -> " on " + (items.firstOrNull()?.app ?: apps.installedLabel(a) ?: title(a)) },
+        c.from?.let { f -> tr(R.string.scope_from, items.firstOrNull()?.who?.substringBefore(" " + tr(R.string.in_conversation, "").trim()) ?: title(f)) },
+        c.app?.let { a -> tr(R.string.scope_on, items.firstOrNull()?.app ?: apps.installedLabel(a) ?: title(a)) },
     ).joinToString("")
-    if (items.isEmpty()) return Outcome("You don't have any new ${noun}s$scope.", kind = Kind.ANSWER)
+    if (items.isEmpty()) return Outcome(tr(none, scope), kind = Kind.ANSWER)
 
 
     val shown = items.take(6)
-    val head = if (items.size == 1) "One $noun$scope." else "${items.size} ${noun}s$scope." +
-        if (items.size > shown.size) " Here are the latest ${shown.size}." else ""
+    val head = if (items.size == 1) tr(one, scope) else Lang.context().resources.getQuantityString(many, items.size, items.size, scope) +
+        if (items.size > shown.size) tr(R.string.more_here_are_the_latest, shown.size) else ""
     return readOut(head, shown)
 }
 
@@ -125,7 +129,7 @@ private fun CommandExecutor.readOut(head: String, shown: List<Item>, quick: Bool
         val text = i.text.replace(Regex("\\s+"), " ").trim().let { if (it.length > 180) it.take(177).trimEnd() + "…" else it }
         val end = if (text.endsWith('.') || text.endsWith('!') || text.endsWith('?') || text.endsWith('…')) "" else "."
         val who = if (quick) i.who ?: i.replyTo else i.who
-        return if (who == null) "$text$end" else if (quick) "$who says: $text$end" else "$who says, $text$end"
+        return if (who == null) "$text$end" else tr(if (quick) R.string.says_quick else R.string.says, who, "$text$end")
     }
     // Grouped by app, so the app's name is said once: "Signal: Sam says … Alex says …". Oldest first in quick mode.
     val body = if (quick) shown.sortedBy { it.time }.joinToString(" ") { line(it) }
@@ -135,9 +139,9 @@ private fun CommandExecutor.readOut(head: String, shown: List<Item>, quick: Bool
         ?: return Outcome("$head $body".trim(), kind = Kind.ANSWER)
     val conversations = shown.mapNotNull { it.replyTo }.distinct().size
     val question = when {
-        conversations > 1 -> "Do you wish to reply to ${target.replyTo}?"
-        quick -> "Wanna reply?"
-        else -> "Do you wish to reply?"
+        conversations > 1 -> tr(R.string.more_do_you_wish_to_reply_to, target.replyTo)
+        quick -> tr(R.string.more_wanna_reply)
+        else -> tr(R.string.more_do_you_wish_to_reply)
     }
     return Outcome("$head $body $question".trim(), kind = Kind.ANSWER, ask = replyFlow(target, key))
 }
@@ -156,18 +160,17 @@ internal fun CommandExecutor.announceMessage(key: String, since: Long): Outcome 
     val newest = items.firstOrNull() ?: return gone
     if (Announcer.chatting(key)) { Announcer.engaged(key); return readOut("", items, quick = true, key = key) }
     val from = newest.replyTo ?: newest.who ?: newest.app
-    val what = if (items.size == 1) "${newest.app} message" else "${items.size} ${newest.app} messages"
-    return Outcome("$what from $from. Read ${if (items.size == 1) "it" else "them"}?", kind = Kind.ANSWER, ask = CommandExecutor.Ask.YesNo(
+    return Outcome(Lang.context().resources.getQuantityString(R.plurals.announce_messages, items.size, items.size, newest.app, from), kind = Kind.ANSWER, ask = CommandExecutor.Ask.YesNo(
         onYes = { Announcer.engaged(key); readOut("", items, quick = true, key = key) },
         onNo = {
-            if (Announcer.declined(key) < 2) Outcome("OK.")
-            else Outcome("OK. Shall I mute $from for ${Announcer.SNOOZE_MS / 60_000} minutes?", kind = Kind.ANSWER, ask = CommandExecutor.Ask.YesNo(
+            if (Announcer.declined(key) < 2) Outcome(tr(R.string.ok))
+            else Outcome(tr(R.string.more_ok_shall_i_mute_for_minutes, from, Announcer.SNOOZE_MS / 60_000), kind = Kind.ANSWER, ask = CommandExecutor.Ask.YesNo(
                 onYes = {
                     val until = System.currentTimeMillis() + Announcer.SNOOZE_MS
                     Announcer.snooze(key, until)
-                    Outcome("OK, I won't announce messages from $from until ${android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(until))}.")
+                    Outcome(tr(R.string.more_ok_i_won_t_announce_messages, from, android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(until))))
                 },
-                onNo = { Announcer.forgetDeclines(key); Outcome("OK.") },
+                onNo = { Announcer.forgetDeclines(key); Outcome(tr(R.string.ok)) },
             ))
         },
     ))
@@ -176,14 +179,14 @@ internal fun CommandExecutor.announceMessage(key: String, since: Long): Outcome 
 /** "Do you wish to reply?" → yes → "What's the message?" → the message → "I got '…'. Would you like me to send it?" → yes → sent. */
 private fun CommandExecutor.replyFlow(target: Item, key: String? = null): CommandExecutor.Ask = CommandExecutor.Ask.YesNo(
     onYes = {
-        Outcome("What's the message?", kind = Kind.ANSWER, ask = CommandExecutor.Ask.Dictate { text ->
-            Outcome("I got \u201c$text\u201d. Would you like me to send it?", kind = Kind.ANSWER, ask = CommandExecutor.Ask.YesNo(
+        Outcome(tr(R.string.comms_what_s_the_message), kind = Kind.ANSWER, ask = CommandExecutor.Ask.Dictate { text ->
+            Outcome(tr(R.string.more_i_got_would_you_like_me, text), kind = Kind.ANSWER, ask = CommandExecutor.Ask.YesNo(
                 onYes = { sendReply(target, text).also { if (key != null && it.kind != Kind.FAILED) Announcer.engaged(key) } },
-                onNo = { Outcome("OK, I won't send it.") },
+                onNo = { Outcome(tr(R.string.comms_ok_i_won_t_send_it)) },
             ))
         })
     },
-    onNo = { Outcome("OK.") },
+    onNo = { Outcome(tr(R.string.ok)) },
 )
 
 /**
@@ -195,14 +198,14 @@ internal fun CommandExecutor.replyByNotification(pkg: String, name: String, text
     val items = runCatching { listener.activeNotifications.orEmpty().toList() }.getOrDefault(emptyList())
         .filter { it.packageName == pkg }.flatMap { itemsOf(it) }.filter { it.reply != null && it.replyTo != null }
     val target = items.maxByOrNull { Fuzzy.score(name, it.replyTo!!) }?.takeIf { Fuzzy.score(name, it.replyTo!!) >= 0.85 } ?: return null
-    return sendReply(target, text).takeIf { it.kind != Kind.FAILED }?.let { Outcome("Sent to $name.") }
+    return sendReply(target, text).takeIf { it.kind != Kind.FAILED }?.let { Outcome(tr(R.string.comms_sent_to, name)) }
 }
 
 /** Reply through the messaging app's own notification reply button, as Android Auto and watches do. */
 private fun CommandExecutor.sendReply(target: Item, text: String): Outcome {
-    val action = target.reply ?: return Outcome("I can't reply to that message.", kind = Kind.FAILED)
+    val action = target.reply ?: return Outcome(tr(R.string.more_i_can_t_reply_to_that), kind = Kind.FAILED)
     val inputs = action.remoteInputs?.filter { it.allowFreeFormInput }.orEmpty()
-    if (inputs.isEmpty()) return Outcome("I can't reply to that message.", kind = Kind.FAILED)
+    if (inputs.isEmpty()) return Outcome(tr(R.string.more_i_can_t_reply_to_that), kind = Kind.FAILED)
     val results = Bundle().apply { inputs.forEach { putCharSequence(it.resultKey, text) } }
     val fill = Intent()
     RemoteInput.addResultsToIntent(inputs.toTypedArray(), fill, results)
@@ -210,9 +213,9 @@ private fun CommandExecutor.sendReply(target: Item, text: String): Outcome {
     return try {
         action.actionIntent.send(context, 0, fill)
         android.util.Log.i("Errand", "reply sent via ${action.actionIntent.creatorPackage}")
-        Outcome("Sent.")
+        Outcome(tr(R.string.more_sent))
     } catch (e: PendingIntent.CanceledException) {
-        Outcome("That message is gone, so I couldn't reply to it.", kind = Kind.FAILED)
+        Outcome(tr(R.string.more_that_message_is_gone_so_i), kind = Kind.FAILED)
     }
 }
 
@@ -225,7 +228,7 @@ private fun replyAction(n: Notification): Notification.Action? {
 private fun CommandExecutor.itemsOf(s: StatusBarNotification): List<Item> {
     val n = s.notification
     val x = n.extras
-    val app = apps.label(s.packageName) ?: "Another app" // apps without an icon are hidden from Commander
+    val app = apps.label(s.packageName) ?: tr(R.string.more_another_app) // apps without an icon are hidden from Commander
     val reply = replyAction(n)
     x.getParcelableArray(Notification.EXTRA_MESSAGES)?.let { arr ->
         // A message with no sender is one you sent (e.g. an earlier reply); don't read those back.
@@ -234,7 +237,7 @@ private fun CommandExecutor.itemsOf(s: StatusBarNotification): List<Item> {
             val convo = x.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()
             return msgs.takeLast(3).map { m ->
                 val who = m.senderPerson?.name?.toString() ?: x.getCharSequence(Notification.EXTRA_TITLE)?.toString()
-                Item(app, listOfNotNull(who, convo?.takeIf { it != who }?.let { "in $it" }).joinToString(" ").ifEmpty { null },
+                Item(app, listOfNotNull(who, convo?.takeIf { it != who }?.let { tr(R.string.in_conversation, it) }).joinToString(" ").ifEmpty { null },
                     m.text?.toString().orEmpty(), m.timestamp, reply, convo ?: who)
             }.filter { it.text.isNotBlank() }
         }
@@ -255,16 +258,14 @@ private val milesCountries = setOf("US", "GB", "LR", "MM")
 
 private fun durationText(seconds: Double): String {
     val mins = (seconds / 60).roundToInt().coerceAtLeast(1)
-    if (mins < 60) return "$mins minute${if (mins == 1) "" else "s"}"
-    val h = mins / 60; val m = mins % 60
-    return "$h hour${if (h == 1) "" else "s"}" + if (m > 0) " $m minute${if (m == 1) "" else "s"}" else ""
+    return Spoken.duration(mins * 60)
 }
 
 private fun distanceText(metres: Double): String {
     val miles = Locale.getDefault().country in milesCountries
     val v = if (miles) metres / 1609.344 else metres / 1000
     val n = if (v < 10) String.format(Locale.US, "%.1f", v).removeSuffix(".0") else v.roundToInt().toString()
-    return "$n ${if (miles) (if (n == "1") "mile" else "miles") else (if (n == "1") "kilometre" else "kilometres")}"
+    return Lang.context().resources.getQuantityString(if (miles) R.plurals.miles else R.plurals.kilometres, if (n == "1") 1 else 2, n)
 }
 
 private fun savedKey(dest: String) = when (dest.lowercase().removePrefix("my ").trim()) {
@@ -276,31 +277,31 @@ private fun savedKey(dest: String) = when (dest.lowercase().removePrefix("my ").
 internal fun CommandExecutor.travelTime(c: Command.TravelTime): Outcome {
     if (!prefs.onlineLookups || c.mode == TravelMode.TRANSIT) return routeOverview(c.destination)
     if (!has(Manifest.permission.ACCESS_COARSE_LOCATION))
-        return Outcome("To work out the journey from here I need your location.", permissions = listOf(Manifest.permission.ACCESS_COARSE_LOCATION))
+        return Outcome(tr(R.string.more_to_work_out_the_journey_from), permissions = listOf(Manifest.permission.ACCESS_COARSE_LOCATION))
     return background {
-        val from = Places.current(context) ?: return@background Outcome("I couldn't tell where you are right now.", kind = Kind.FAILED)
+        val from = Places.current(context) ?: return@background Outcome(tr(R.string.more_i_couldn_t_tell_where_you), kind = Kind.FAILED)
         val key = savedKey(c.destination)
         val nearest = Regex("^(?:the |a )?(?:nearest|closest|local|nearby) (.+)$|^(?:the |a )?(.+?) (?:near me|nearby|near here)$", RegexOption.IGNORE_CASE)
             .find(c.destination)?.groupValues?.drop(1)?.first { it.isNotEmpty() }
         val to = if (key != null) Places.saved(context, key, allowLookup = true)
-            ?: return@background Outcome("I don't know where $key is yet. Add your $key address in Commander's settings.", kind = Kind.FAILED)
+            ?: return@background Outcome(tr(R.string.more_i_don_t_know_where_is, key, key), kind = Kind.FAILED)
         else {
             (if (nearest != null) Places.nearest(nearest, from) else Places.geocode(c.destination, from))
-                ?: return@background Outcome("I couldn't find ${c.destination}.", kind = Kind.FAILED)
+                ?: return@background Outcome(tr(R.string.couldnt_find, c.destination), kind = Kind.FAILED)
         }
         val name = when {
-            key == "home" -> "get home"
-            key == "work" -> "get to work"
-            nearest != null -> "the nearest $nearest" + (to.name?.let { ", $it," } ?: "")
-            else -> "get to " + (to.name ?: c.destination)
+            key == "home" -> tr(R.string.more_get_home)
+            key == "work" -> tr(R.string.more_get_to_work)
+            nearest != null -> tr(R.string.more_the_nearest, nearest) + (to.name?.let { ", $it," } ?: "")
+            else -> tr(R.string.more_get_to) + (to.name ?: c.destination)
         }
         val profile = when (c.mode) { TravelMode.WALK -> "foot"; TravelMode.BIKE -> "bike"; else -> "car" }
         val r = Places.route(from, to, profile)
-            ?: return@background Outcome("I couldn't find a route to ${to.name ?: c.destination}.", kind = Kind.FAILED)
-        if (r.metres < 150) return@background Outcome("You're already there.", kind = Kind.ANSWER)
-        val how = when (c.mode) { TravelMode.WALK -> "on foot"; TravelMode.BIKE -> "by bike"; else -> "by car" }
-        val traffic = if (c.mode == TravelMode.DRIVE || c.mode == TravelMode.TRANSIT) " That doesn't include traffic." else ""
-        Outcome("It's about ${durationText(r.seconds)} to $name $how, ${distanceText(r.metres)}.$traffic", kind = Kind.ANSWER)
+            ?: return@background Outcome(tr(R.string.more_i_couldn_t_find_a_route, to.name ?: c.destination), kind = Kind.FAILED)
+        if (r.metres < 150) return@background Outcome(tr(R.string.more_you_re_already_there), kind = Kind.ANSWER)
+        val how = tr(when (c.mode) { TravelMode.WALK -> R.string.on_foot; TravelMode.BIKE -> R.string.by_bike; else -> R.string.by_car })
+        val traffic = if (c.mode == TravelMode.DRIVE || c.mode == TravelMode.TRANSIT) tr(R.string.more_that_doesn_t_include_traffic) else ""
+        Outcome(tr(R.string.more_it_s_about_to, durationText(r.seconds), name, how, distanceText(r.metres), traffic), kind = Kind.ANSWER)
     }
 }
 
@@ -308,24 +309,24 @@ internal fun CommandExecutor.travelTime(c: Command.TravelTime): Outcome {
 
 /** Precise, all-the-time location and notifications, which every place reminder needs; null when all are granted. */
 private fun CommandExecutor.placePermissions(): Outcome? = when {
-    !has(Manifest.permission.ACCESS_FINE_LOCATION) -> Outcome("To remind you at a place I need your precise location.",
+    !has(Manifest.permission.ACCESS_FINE_LOCATION) -> Outcome(tr(R.string.more_to_remind_you_at_a_place),
         permissions = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-    !has(Manifest.permission.ACCESS_BACKGROUND_LOCATION) -> Outcome("Choose “Allow all the time” so I can notice when you get there.",
+    !has(Manifest.permission.ACCESS_BACKGROUND_LOCATION) -> Outcome(tr(R.string.more_choose_allow_all_the_time_so),
         permissions = listOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
-    !has(Manifest.permission.POST_NOTIFICATIONS) -> Outcome("Allow notifications so I can remind you.", permissions = listOf(Manifest.permission.POST_NOTIFICATIONS))
+    !has(Manifest.permission.POST_NOTIFICATIONS) -> Outcome(tr(R.string.calendar_allow_notifications_so_i_can_remind), permissions = listOf(Manifest.permission.POST_NOTIFICATIONS))
     else -> null
 }
 
 /** "Remind me to buy eggs when I go to the supermarket": every time, until Done is tapped. */
 internal fun CommandExecutor.nearReminder(c: Command.NearReminder): Outcome {
     placePermissions()?.let { return it }
-    if (!prefs.onlineLookups) return Outcome("To find places I need online lookups, which are off at this privacy level.", kind = Kind.FAILED)
+    if (!prefs.onlineLookups) return Outcome(tr(R.string.more_to_find_places_i_need_online), kind = Kind.FAILED)
     return background {
-        val here = Places.current(context, maxAgeMs = 5 * 60_000L) ?: return@background Outcome("I couldn't tell where you are right now.", kind = Kind.FAILED)
-        val found = PlaceWatch.find(c.place, here) ?: return@background Outcome("I couldn't find ${c.place} near here.", kind = Kind.FAILED)
+        val here = Places.current(context, maxAgeMs = 5 * 60_000L) ?: return@background Outcome(tr(R.string.more_i_couldn_t_tell_where_you), kind = Kind.FAILED)
+        val found = PlaceWatch.find(c.place, here) ?: return@background Outcome(tr(R.string.more_i_couldn_t_find_near_here, c.place), kind = Kind.FAILED)
         PlaceWatch.addNear(context, c.text, found, here)
         val where = if (found.mode == "point") found.label else "${found.label} (${found.points.size} nearby)"
-        Outcome("OK, I'll remind you every time you're at $where: ${c.text}. Tap Done on the reminder to stop it.")
+        Outcome(tr(R.string.more_ok_i_ll_remind_you_every, where, c.text))
     }
 }
 
@@ -335,16 +336,16 @@ internal fun CommandExecutor.approachReminder(c: Command.ApproachReminder): Outc
     return background {
         val target = when (c.place) {
             "home", "work" -> Places.saved(context, c.place, allowLookup = prefs.onlineLookups)
-                ?: return@background Outcome("I don't know where ${c.place} is yet. In Commander's settings, set your ${c.place} location.", kind = Kind.FAILED)
-            else -> if (!prefs.onlineLookups) return@background Outcome("To find ${c.place} I need online lookups, which are off at this privacy level.", kind = Kind.FAILED)
-                else Places.geocode(c.place, Places.current(context)) ?: return@background Outcome("I couldn't find ${c.place}.", kind = Kind.FAILED)
+                ?: return@background Outcome(tr(R.string.more_i_don_t_know_where_is_2, c.place, c.place), kind = Kind.FAILED)
+            else -> if (!prefs.onlineLookups) return@background Outcome(tr(R.string.more_to_find_i_need_online_lookups, c.place), kind = Kind.FAILED)
+                else Places.geocode(c.place, Places.current(context)) ?: return@background Outcome(tr(R.string.couldnt_find, c.place), kind = Kind.FAILED)
         }
         val here = Places.current(context, maxAgeMs = 5 * 60_000L)
         val already = here != null && PlaceWatch.travelSeconds(context, here, target) <= c.seconds
         PlaceWatch.addApproach(context, c.text, c.place, target, c.seconds, near = already)
-        val span = app.errand.command.Durations.describe(c.seconds)
-        Outcome(if (already) "You're already within $span of ${c.place}, so I'll remind you next time you're on your way back: ${c.text}."
-            else "OK, I'll remind you when you're about $span from ${c.place}: ${c.text}. It repeats each trip until you tap Done.")
+        val span = Spoken.duration(c.seconds)
+        Outcome(if (already) tr(R.string.more_you_re_already_within_of_so, span, c.place, c.text)
+            else tr(R.string.more_ok_i_ll_remind_you_when, span, c.place, c.text))
     }
 }
 
@@ -352,16 +353,16 @@ internal fun CommandExecutor.placeReminder(c: Command.PlaceReminder): Outcome {
     placePermissions()?.let { return it }
     return background {
         val here = Places.current(context, maxAgeMs = 2 * 60_000L)
-        val spot = if (c.place == "here") here ?: return@background Outcome("I couldn't tell where you are right now.", kind = Kind.FAILED)
+        val spot = if (c.place == "here") here ?: return@background Outcome(tr(R.string.more_i_couldn_t_tell_where_you), kind = Kind.FAILED)
         else Places.saved(context, c.place, allowLookup = prefs.onlineLookups)
-            ?: return@background Outcome("I don't know where ${c.place} is yet. In Commander's settings, set your ${c.place} location.", kind = Kind.FAILED)
+            ?: return@background Outcome(tr(R.string.more_i_don_t_know_where_is_2, c.place, c.place), kind = Kind.FAILED)
         val inside = here != null && Places.distance(here, spot) < 200
         Reminders.schedulePlace(context, c.text, c.place, spot.lat, spot.lon, c.leaving, inside)
         val whenText = when (c.place) {
-            "home" -> if (c.leaving) "leave home" else "get home"
-            "work" -> if (c.leaving) "leave work" else "get to work"
-            else -> if (c.leaving) "leave here" else "get back here"
+            "home" -> if (c.leaving) tr(R.string.more_leave_home) else tr(R.string.more_arrive_home)
+            "work" -> if (c.leaving) tr(R.string.more_leave_work) else tr(R.string.more_arrive_work)
+            else -> if (c.leaving) tr(R.string.more_leave_here) else tr(R.string.more_get_back_here)
         }
-        Outcome("OK, I'll remind you when you $whenText: ${c.text}.")
+        Outcome(tr(R.string.more_ok_i_ll_remind_you_when_2, whenText, c.text))
     }
 }

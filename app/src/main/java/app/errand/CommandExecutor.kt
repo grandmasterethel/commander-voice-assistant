@@ -56,8 +56,8 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
     }
 
     /** Run off the main thread, then deliver the outcome on it. */
-    internal fun background(work: () -> Outcome): Outcome = Outcome("One moment\u2026", speak = false, deferred = { done ->
-        Thread { val o = runCatching(work).getOrElse { Outcome("Sorry, that didn't work.", kind = Kind.FAILED) }; main.post { done(o) } }.start()
+    internal fun background(work: () -> Outcome): Outcome = Outcome(tr(R.string.command_ex_one_moment), speak = false, deferred = { done ->
+        Thread { val o = runCatching(work).getOrElse { Outcome(tr(R.string.command_ex_sorry_that_didn_t_work), kind = Kind.FAILED) }; main.post { done(o) } }.start()
     })
 
     private val closed = Outcome("", speak = false, closeNow = true)
@@ -66,12 +66,12 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
         when (c) {
             is Command.SetTimer -> setTimer(c)
             is Command.SetAlarm -> setAlarm(c)
-            Command.ShowTimers -> { start(clock(AlarmClock.ACTION_SHOW_TIMERS)); Outcome("Here are your timers.", false, true) }
-            Command.ShowAlarms -> { start(clock(AlarmClock.ACTION_SHOW_ALARMS)); Outcome("Here are your alarms.", false, true) }
+            Command.ShowTimers -> { start(clock(AlarmClock.ACTION_SHOW_TIMERS)); Outcome(tr(R.string.command_ex_here_are_your_timers), false, true) }
+            Command.ShowAlarms -> { start(clock(AlarmClock.ACTION_SHOW_ALARMS)); Outcome(tr(R.string.command_ex_here_are_your_alarms), false, true) }
             Command.CancelTimer -> {
                 // The clock intent API can only dismiss a ringing timer, so also open the list for running ones.
                 runCatching { start(clock(AlarmClock.ACTION_DISMISS_TIMER)) }
-                Outcome("Here are your timers.", speak = false, closeNow = true,
+                Outcome(tr(R.string.command_ex_here_are_your_timers), speak = false, closeNow = true,
                     followUp = clock(AlarmClock.ACTION_SHOW_TIMERS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
             is Command.CancelAlarm -> if (c.hour != null && c.minute != null) {
@@ -80,16 +80,16 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
                     .putExtra(AlarmClock.EXTRA_ALARM_SEARCH_MODE, AlarmClock.ALARM_SEARCH_MODE_TIME)
                     .putExtra(AlarmClock.EXTRA_HOUR, c.hour).putExtra(AlarmClock.EXTRA_MINUTES, c.minute)
                     .putExtra(AlarmClock.EXTRA_IS_PM, c.hour >= 12))
-                val time = if (DateFormat.is24HourFormat(context)) "%02d:%02d".format(c.hour, c.minute) else TimeOfDay.format(c.hour, c.minute)
-                Outcome("Turning off your $time alarm.", false, true)
+                val time = Spoken.clock(c.hour, c.minute)
+                Outcome(tr(R.string.command_ex_turning_off_your_alarm, time), false, true)
             } else {
                 start(clock(AlarmClock.ACTION_DISMISS_ALARM).putExtra(
                     AlarmClock.EXTRA_ALARM_SEARCH_MODE,
                     if (c.all) AlarmClock.ALARM_SEARCH_MODE_ALL else AlarmClock.ALARM_SEARCH_MODE_NEXT,
                 ))
-                Outcome(if (c.all) "Turning off your alarms." else "Turning off your next alarm.", false, true)
+                Outcome(if (c.all) tr(R.string.command_ex_turning_off_your_alarms) else tr(R.string.command_ex_turning_off_your_next_alarm), false, true)
             }
-            Command.SnoozeAlarm -> { start(clock(AlarmClock.ACTION_SNOOZE_ALARM)); Outcome("Snoozed.") }
+            Command.SnoozeAlarm -> { start(clock(AlarmClock.ACTION_SNOOZE_ALARM)); Outcome(tr(R.string.command_ex_snoozed)) }
             is Command.PlayMedia -> play(c)
             is Command.Transport -> transport(c.action)
             is Command.Navigate -> navigate(c)
@@ -126,8 +126,8 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
             Command.Screenshot -> screenshot()
             Command.LockScreen -> lockScreen()
             Command.FindPhone -> Outcome(if (prefs.privacy.noGoogle)
-                "Commander can't find a lost phone by itself. Without Google, apps like microG's Find My Device or a ring-by-SMS app can do it, set up in advance."
-                else "To find a lost phone, open google.com/android/find on another device. It can ring this phone even when it's on silent.", kind = Kind.ANSWER)
+                tr(R.string.command_ex_commander_can_t_find_a_lost)
+                else tr(R.string.command_ex_to_find_a_lost_phone_open), kind = Kind.ANSWER)
             is Command.Convert -> convert(c)
             is Command.ConvertCurrency -> convertCurrency(c)
             Command.FlipCoin -> flipCoin()
@@ -137,33 +137,33 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
             is Command.TravelTime -> travelTime(c)
             is Command.PlaceReminder -> placeReminder(c)
             Command.ListReminders -> Reminders.entries(context).let { all ->
-                if (all.isEmpty()) Outcome("You don't have any reminders.", kind = Kind.ANSWER)
-                else Outcome((if (all.size == 1) "You have one reminder: " else "You have ${all.size} reminders: ") +
+                if (all.isEmpty()) Outcome(tr(R.string.command_ex_you_don_t_have_any_reminders), kind = Kind.ANSWER)
+                else Outcome((if (all.size == 1) tr(R.string.command_ex_you_have_one_reminder) else tr(R.string.command_ex_you_have_reminders, all.size)) +
                     all.take(5).joinToString("; ") { "${Reminders.whenText(context, it).replaceFirstChar { c -> c.lowercase() }}, ${it.text.lowercase()}" } +
-                    (if (all.size > 5) "; and ${all.size - 5} more. They're all in Commander's settings, under Reminders." else "."), kind = Kind.ANSWER)
+                    (if (all.size > 5) tr(R.string.command_ex_and_more_they_re_all_in, all.size - 5) else "."), kind = Kind.ANSWER)
             }
             Command.ReminderDone -> Reminders.last(context)?.let { r ->
-                Reminders.markDone(context, r.id); Outcome("Done: ${r.text}.")
-            } ?: Outcome("There's no reminder to mark done.", kind = Kind.FAILED)
+                Reminders.markDone(context, r.id); Outcome(tr(R.string.command_ex_done, r.text))
+            } ?: Outcome(tr(R.string.command_ex_there_s_no_reminder_to_mark), kind = Kind.FAILED)
             is Command.SnoozeReminder -> Reminders.last(context)?.let { r ->
                 val secs = c.seconds ?: Reminders.DEFAULT_SNOOZE_S
                 Reminders.snooze(context, r.id, r.text, secs)
-                Outcome("OK, I'll remind you again in ${Reminders.spokenDuration(secs)}.")
-            } ?: Outcome("There's no reminder to snooze.", kind = Kind.FAILED)
+                Outcome(tr(R.string.command_ex_ok_i_ll_remind_you_again, Reminders.spokenDuration(secs)))
+            } ?: Outcome(tr(R.string.command_ex_there_s_no_reminder_to_snooze), kind = Kind.FAILED)
             is Command.NearReminder -> nearReminder(c)
             is Command.ApproachReminder -> approachReminder(c)
             Command.Dismiss -> closed
             is Command.Unknown -> if (prefs.haVoice) homeAssistant(c.text) { unknown(c.text) } else unknown(c.text)
         }
     } catch (e: ActivityNotFoundException) {
-        Outcome("I couldn't find an app that can do that.", kind = Kind.FAILED)
+        Outcome(tr(R.string.command_ex_i_couldn_t_find_an_app), kind = Kind.FAILED)
     }
 
     private fun unknown(text: String) = if (prefs.fallbackSearch && text.split(' ').size >= 2) webSearch(text)
-        else Outcome("Sorry, I can't do that yet.", kind = Kind.FAILED)
+        else Outcome(tr(R.string.command_ex_sorry_i_can_t_do_that), kind = Kind.FAILED)
 
     /** Asks Home Assistant; if it doesn't understand (or can't be reached and it wasn't clearly for the house), [otherwise]. */
-    private fun homeAssistant(text: String, otherwise: () -> Outcome) = Outcome("One moment\u2026", speak = false, deferred = { done ->
+    private fun homeAssistant(text: String, otherwise: () -> Outcome) = Outcome(tr(R.string.command_ex_one_moment), speak = false, deferred = { done ->
         Thread {
             val reply = runCatching { HomeAssistant.ask(prefs, text) }.getOrElse { HomeAssistant.Reply.Failed("") }
             main.post {
@@ -171,7 +171,7 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
                     is HomeAssistant.Reply.Said -> Outcome(reply.speech, kind = if (reply.answer) Kind.ANSWER else Kind.DONE)
                     is HomeAssistant.Reply.Refused -> Outcome(reply.speech, kind = Kind.FAILED)
                     is HomeAssistant.Reply.Failed -> if (HomeAssistant.soundsLikeHome(text))
-                        Outcome(reply.why.ifEmpty { "I couldn't reach Home Assistant." }, kind = Kind.FAILED) else otherwise()
+                        Outcome(reply.why.ifEmpty { tr(R.string.command_ex_i_couldn_t_reach_home_assistant) }, kind = Kind.FAILED) else otherwise()
                     HomeAssistant.Reply.NotUnderstood -> otherwise()
                 })
             }
@@ -211,31 +211,31 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
     private fun setTimer(c: Command.SetTimer): Outcome {
         if (c.seconds <= 0) {
             start(clock(AlarmClock.ACTION_SET_TIMER))
-            return Outcome("How long?", speak = false, closeNow = true)
+            return Outcome(tr(R.string.command_ex_how_long), speak = false, closeNow = true)
         }
         start(clock(AlarmClock.ACTION_SET_TIMER)
             .putExtra(AlarmClock.EXTRA_LENGTH, c.seconds)
             .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
             .apply { c.label?.let { putExtra(AlarmClock.EXTRA_MESSAGE, it.replaceFirstChar(Char::uppercase)) } })
-        val what = c.label?.let { "${it.replaceFirstChar(Char::uppercase)} timer" } ?: "Timer"
-        return Outcome("$what set for ${Durations.describe(c.seconds)}.")
+        val what = c.label?.let { tr(R.string.named_timer, it.replaceFirstChar(Char::uppercase)) } ?: tr(R.string.timer)
+        return Outcome(tr(R.string.command_ex_set_for, what, Spoken.duration(c.seconds)))
     }
 
     private fun setAlarm(c: Command.SetAlarm): Outcome {
         if (c.hour == null || c.minute == null) {
             start(clock(AlarmClock.ACTION_SET_ALARM))
-            return Outcome("What time?", speak = false, closeNow = true)
+            return Outcome(tr(R.string.command_ex_what_time), speak = false, closeNow = true)
         }
-        val time0 = if (DateFormat.is24HourFormat(context)) "%02d:%02d".format(c.hour, c.minute) else TimeOfDay.format(c.hour, c.minute)
+        val time0 = Spoken.clock(c.hour, c.minute)
         if (c.day != null) {
             // Clock apps only take a time (the next one) or repeating days, so check the next one is the day asked for.
             val now = java.time.LocalDateTime.now()
             var next = now.toLocalDate().atTime(c.hour, c.minute)
             if (!next.isAfter(now)) next = next.plusDays(1)
             if (next.toLocalDate() != c.day) {
-                val dayName = c.day.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault())
-                return Outcome("I can only set an alarm for the next $time0, or one that repeats. " +
-                    "Say \u201cset an alarm for $time0 every $dayName\u201d, or ask me to remind you instead.", kind = Kind.FAILED)
+                val dayName = Spoken.weekday(c.day.dayOfWeek)
+                return Outcome(tr(R.string.command_ex_i_can_only_set_an_alarm, time0) +
+                    tr(R.string.command_ex_say_set_an_alarm_for_every, time0, dayName), kind = Kind.FAILED)
             }
         }
         val i = clock(AlarmClock.ACTION_SET_ALARM)
@@ -245,30 +245,25 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
         c.label?.let { i.putExtra(AlarmClock.EXTRA_MESSAGE, it.replaceFirstChar(Char::uppercase)) }
         if (c.days.isNotEmpty()) i.putIntegerArrayListExtra(AlarmClock.EXTRA_DAYS, ArrayList(c.days))
         start(i)
-        val time = if (DateFormat.is24HourFormat(context)) "%02d:%02d".format(c.hour, c.minute) else TimeOfDay.format(c.hour, c.minute)
-        return Outcome("Alarm set for $time${describeDays(c.days)}.")
+        val time = Spoken.clock(c.hour, c.minute)
+        return Outcome(tr(R.string.command_ex_alarm_set_for, time, describeDays(c.days)))
     }
 
     private fun describeDays(days: List<Int>): String {
         val weekdays = listOf(Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY, Calendar.THURSDAY, Calendar.FRIDAY)
-        val names = mapOf(
-            Calendar.SUNDAY to "Sunday", Calendar.MONDAY to "Monday", Calendar.TUESDAY to "Tuesday", Calendar.WEDNESDAY to "Wednesday",
-            Calendar.THURSDAY to "Thursday", Calendar.FRIDAY to "Friday", Calendar.SATURDAY to "Saturday",
-        )
+        fun name(d: Int) = Spoken.weekday(java.time.DayOfWeek.of(if (d == Calendar.SUNDAY) 7 else d - 1))
         return when {
             days.isEmpty() -> ""
-            days.size == 7 -> ", every day"
-            days.sorted() == weekdays -> ", every weekday"
-            days.sorted() == listOf(Calendar.SUNDAY, Calendar.SATURDAY) -> ", every weekend"
-            else -> ", every " + days.map { names.getValue(it) }.let {
-                if (it.size == 1) it[0] else it.dropLast(1).joinToString(", ") + " and " + it.last()
-            }
+            days.size == 7 -> tr(R.string.command_ex_every_day)
+            days.sorted() == weekdays -> tr(R.string.command_ex_every_weekday)
+            days.sorted() == listOf(Calendar.SUNDAY, Calendar.SATURDAY) -> tr(R.string.command_ex_every_weekend)
+            else -> tr(R.string.every_day_name, Spoken.list(days.map { name(it) }))
         }
     }
 
     private fun play(c: Command.PlayMedia): Outcome {
         val pkg = if (c.app != null) {
-            apps.musicPackageFor(c.app) ?: return Outcome("${c.app.split(' ').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }} isn't installed.", kind = Kind.FAILED)
+            apps.musicPackageFor(c.app) ?: return Outcome(tr(R.string.app_not_installed, c.app.split(' ').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }), kind = Kind.FAILED)
         } else prefs.musicApp.ifEmpty { null }
 
         val i = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).putExtra(SearchManager.QUERY, c.query)
@@ -288,15 +283,15 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
         pkg?.let { i.setPackage(it) }
 
         val appName = pkg?.let { apps.label(it) }
-        val what = if (c.query.isEmpty()) "music" else c.query
-        val playing = "Playing $what" + (appName?.let { " on $it" } ?: "") + "."
+        val what = if (c.query.isEmpty()) tr(R.string.music) else c.query
+        val playing = if (appName != null) tr(R.string.playing_on, what, appName) else tr(R.string.playing, what)
 
         fun viaIntent(): Outcome? {
             if (i.resolveActivity(context.packageManager) == null) {
                 val launch = pkg?.let { context.packageManager.getLaunchIntentForPackage(it) }
-                    ?: return Outcome("None of your apps accept voice music requests.", kind = Kind.FAILED)
+                    ?: return Outcome(tr(R.string.command_ex_none_of_your_apps_accept_voice), kind = Kind.FAILED)
                 start(launch)
-                return Outcome("$appName doesn't accept voice requests, so I opened it.")
+                return Outcome(tr(R.string.command_ex_doesn_t_accept_voice_requests_so, appName))
             }
             start(i)
             return null
@@ -311,7 +306,7 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
         if ((pkg == YouTubeMusicLookup.PACKAGE || pkg == YouTubeMusicLookup.NEWPIPE) && prefs.ytmLookup) {
             // YouTube Music autoplays watch links, but not search requests from other apps. NewPipe (no Google account
             // needed) opens the same links; set its "Preferred open action" to Background player to play hands-free.
-            return Outcome("Finding $what…", speak = false, deferred = { done ->
+            return Outcome(tr(R.string.finding, what), speak = false, deferred = { done ->
                 Thread {
                     val url = YouTubeMusicLookup.watchUrl(c)?.let { if (pkg == YouTubeMusicLookup.NEWPIPE) YouTubeMusicLookup.forNewPipe(it) else it }
                     main.post {
@@ -324,7 +319,7 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
             })
         }
         // Other apps: try the direct route first (starts playback in apps that otherwise only show search results).
-        return Outcome("Starting ${appName ?: "music"}…", speak = false, deferred = { done ->
+        return Outcome(tr(R.string.starting, appName ?: tr(R.string.music)), speak = false, deferred = { done ->
             direct { ok -> done(if (ok) closed else viaIntent() ?: closed) }
         })
     }
@@ -340,18 +335,18 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
         am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
         am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
         val msg = when (a) {
-            TransportAction.PLAY -> "Resuming."
-            TransportAction.PAUSE -> "Paused."
-            TransportAction.NEXT -> "Skipping."
-            TransportAction.PREVIOUS -> "Going back."
+            TransportAction.PLAY -> tr(R.string.command_ex_resuming)
+            TransportAction.PAUSE -> tr(R.string.command_ex_paused)
+            TransportAction.NEXT -> tr(R.string.command_ex_skipping)
+            TransportAction.PREVIOUS -> tr(R.string.command_ex_going_back)
         }
         return Outcome(msg, speak = false, closeNow = true)
     }
 
     private fun navigate(c: Command.Navigate): Outcome {
         val avoidNote = listOfNotNull(
-            c.avoid?.let { "what to avoid" }, c.via?.let { "the stop in ${c.via}" },
-        ).takeIf { it.isNotEmpty() }?.let { " (I couldn't pass on ${it.joinToString(" or ")}: add it in your maps app)" } ?: ""
+            c.avoid?.let { tr(R.string.command_ex_what_to_avoid) }, c.via?.let { tr(R.string.command_ex_the_stop_in, c.via) },
+        ).takeIf { it.isNotEmpty() }?.let { tr(R.string.command_ex_i_couldn_t_pass_on_add, it.joinToString(" or ")) } ?: ""
         val dest = when (c.destination.lowercase()) {
             "home", "my house", "my home", "the house" -> prefs.homeAddress.ifEmpty { "home" }
             "work", "my work", "the office", "my office", "my job" -> prefs.workAddress.ifEmpty { "work" }
@@ -384,8 +379,8 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
             else openUrl("https://www.google.com/maps/dir/?api=1&destination=$enc&travelmode=$mode")
         }
         val note = if ((dest == "home" && prefs.homeAddress.isEmpty()) || (dest == "work" && prefs.workAddress.isEmpty()))
-            " Tip: save your ${dest} address in Commander's settings." else ""
-        return Outcome("Getting directions to $dest.$note" + (if (!useGoogle) avoidNote else ""), speak = false, closeNow = true)
+            tr(R.string.command_ex_tip_save_your_address_in_commander, dest) else ""
+        return Outcome(tr(R.string.command_ex_getting_directions_to, dest, note) + (if (!useGoogle) avoidNote else ""), speak = false, closeNow = true)
     }
 
     companion object {

@@ -51,7 +51,7 @@ object PlaceWatch {
 
     /** Words for the settings list: "at a supermarket: buy eggs". */
     fun describe(o: JSONObject) = (if (o.getString("type") == "near") "at ${o.getString("label")}" else
-        "${app.errand.command.Durations.describe(o.getInt("seconds"))} from ${o.getString("label")}") + ": " + o.getString("text")
+        "${Spoken.duration(o.getInt("seconds"))} from ${o.getString("label")}") + ": " + o.getString("text")
 
     // ---------- Finding places ----------
 
@@ -178,7 +178,7 @@ object PlaceWatch {
 
     private fun notify(c: Context, o: JSONObject, title: String) {
         val nm = c.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Place reminders", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, tr(R.string.place_watc_place_reminders), NotificationManager.IMPORTANCE_HIGH))
         val id = o.getInt("id")
         val done = PendingIntent.getBroadcast(c, 200_000 + id,
             Intent(c, PlaceWatchReceiver::class.java).setAction(ACTION_DONE).putExtra("id", id), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -188,7 +188,7 @@ object PlaceWatch {
                 .setSmallIcon(R.drawable.ic_mic)
                 .setContentTitle(title)
                 .setContentText(text)
-                .setStyle(Notification.BigTextStyle().bigText("$text\n\nTap Done to stop this reminder; otherwise it comes back next time."))
+                .setStyle(Notification.BigTextStyle().bigText(tr(R.string.place_watc_tap_done_to_stop_this_reminder, text)))
                 .setCategory(Notification.CATEGORY_REMINDER)
                 .addAction(Notification.Action.Builder(null, "Done", done).build())
                 .build())
@@ -202,7 +202,7 @@ object PlaceWatch {
         if (now - o.optLong("lastFired") < REPEAT_GAP_MS) return // still there, or back within the hour
         update(c, id) { it.put("lastFired", now) }
         Log.i("Errand", "place reminder: at ${o.getString("label")}")
-        notify(c, o, "You're at ${o.getString("label")}")
+        notify(c, o, tr(R.string.place_watc_you_re_at, o.getString("label")))
     }
 
     /** Left the watched area: look up the nearest matches around where you are now. */
@@ -249,7 +249,7 @@ object PlaceWatch {
                 !near && secs <= limit -> {
                     update(c, o.getInt("id")) { it.put("near", true) }
                     Log.i("Errand", "place reminder: within ${o.getInt("seconds")} s of ${o.getString("label")}")
-                    notify(c, o, "About ${app.errand.command.Durations.describe(o.getInt("seconds"))} from ${o.getString("label")}")
+                    notify(c, o, tr(R.string.place_watc_about_from, Spoken.duration(o.getInt("seconds")), o.getString("label")))
                 }
                 // Well outside again (with some slack, so it doesn't flicker): ready for the next trip.
                 near && secs > limit * 1.3 + 300 -> update(c, o.getInt("id")) { it.put("near", false) }

@@ -92,6 +92,8 @@ object Units {
         m
     }
 
+    internal fun keys(): List<String> = table().map { it.first.key }
+
     fun unit(key: String): Unit? = table().firstOrNull { it.first.key == key }?.first
 
     /** A spoken unit ("kilometers", "degrees f", "a cup"), or null. "degrees" alone is returned as "degrees". */
@@ -108,20 +110,28 @@ object Units {
         return when (to.key) { "fahrenheit" -> c * 9 / 5 + 32; "kelvin" -> c + 273.15; else -> c }
     }
 
-    fun describe(amount: Double, unit: Unit): String {
-        val n = format(amount)
-        return "$n ${if (n == "1") unit.singular else unit.plural}"
+    /** "5 miles", or in [lang] ("fr", "it", "es") "5 miles"/"5 miglia"/"5 millas", with that language's decimal comma. */
+    fun describe(amount: Double, unit: Unit, lang: String = "en"): String {
+        val n = format(amount, lang)
+        val names = UnitNames.of(unit.key, lang) ?: (unit.singular to unit.plural)
+        // French uses the singular below two ("1,5 kilomètre"); the others only for exactly one.
+        val one = if (lang == "fr") kotlin.math.abs(amount) < 2 && n != "0" else n == "1"
+        return "$n ${if (one) names.first else names.second}"
     }
 
-    /** About four significant figures, no trailing zeros, thousands separated. */
-    fun format(v: Double): String {
+    /** The plural name of [unit] in [lang]. */
+    fun plural(unit: Unit, lang: String = "en"): String = UnitNames.of(unit.key, lang)?.second ?: unit.plural
+
+    /** About four significant figures, no trailing zeros, thousands separated ("86,400"; in French "86 400,5", Italian/Spanish "86.400,5"). */
+    fun format(v: Double, lang: String = "en"): String {
         if (v == 0.0) return "0"
         val bd = BigDecimal(v).round(MathContext(if (kotlin.math.abs(v) >= 10000) 7 else 4)).stripTrailingZeros()
         val plain = bd.toPlainString()
         val (whole, frac) = plain.split('.').let { it[0] to it.getOrNull(1) }
         val sign = if (whole.startsWith("-")) "-" else ""
-        val digits = whole.removePrefix("-").reversed().chunked(3).joinToString(",").reversed()
-        return sign + digits + (frac?.let { ".$it" } ?: "")
+        val (group, point) = when (lang) { "fr" -> "\u00A0" to ","; "it", "es" -> "." to ","; else -> "," to "." }
+        val digits = whole.removePrefix("-").reversed().chunked(3).joinToString(group).reversed()
+        return sign + digits + (frac?.let { point + it } ?: "")
     }
 
     // ---------- Currencies (the European Central Bank's list, as served by frankfurter.dev) ----------

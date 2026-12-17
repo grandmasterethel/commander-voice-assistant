@@ -1,5 +1,8 @@
 package app.errand.speech
 
+import app.errand.R
+import app.errand.tr
+
 import android.content.Context
 import android.util.Log
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
@@ -86,7 +89,7 @@ object ExtraModels {
 
     class Cancelled : IOException("Cancelled")
     /** The server refused: for VoxNexus, the token is wrong or the licence hasn't been accepted. */
-    class NotAllowed(message: String = "Hugging Face refused the download.") : IOException(message)
+    class NotAllowed(message: String = tr(R.string.extra_mode_hugging_face_refused_the_download)) : IOException(message)
 
     /** Tidies a pasted token: "Bearer hf_…", quotes, spaces and line breaks are common. */
     fun cleanToken(s: String?) = s.orEmpty().trim().removePrefix("Bearer ").trim().trim('"', '\'', '“', '”').replace(Regex("\\s"), "")
@@ -191,26 +194,26 @@ object ExtraModels {
      * belongs to and what it may do, and say which it is.
      */
     private fun explainRefusal(token: String?): String {
-        if (token.isNullOrBlank()) return "No token was entered."
+        if (token.isNullOrBlank()) return tr(R.string.extra_mode_no_token_was_entered)
         val c = runCatching {
             (URL("https://huggingface.co/api/whoami-v2").openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15_000; readTimeout = 15_000; setRequestProperty("Authorization", "Bearer $token")
             }
-        }.getOrNull() ?: return "Hugging Face refused the download."
+        }.getOrNull() ?: return tr(R.string.extra_mode_hugging_face_refused_the_download)
         return try {
-            if (c.responseCode == 401) return "Hugging Face doesn't recognise that token. Copy it again from huggingface.co/settings/tokens (it starts with hf_)."
+            if (c.responseCode == 401) return tr(R.string.extra_mode_hugging_face_doesn_t_recognise_that)
             val o = org.json.JSONObject(c.inputStream.bufferedReader().readText())
-            val user = o.optString("name", "your account")
+            val user = o.optString("name", tr(R.string.extra_mode_your_account))
             val auth = o.optJSONObject("auth")?.optJSONObject("accessToken")
             val role = auth?.optString("role").orEmpty()
             Log.i(TAG, "token belongs to $user, role $role")
-            if (role == "fineGrained") return "The token works (account: $user), but it's a fine-grained token, which can't read " +
-                "licence-gated models unless allowed. Either make a new token of type “Read” on huggingface.co/settings/tokens, " +
-                "or edit this one and tick “Read access to contents of all public gated repos you can access”. " +
-                "Also check you pressed “Agree and access” on the model page as $user."
-            "The token works (account: $user), but that account doesn't have access to VoxNexus yet. Open the model page while signed in as $user, fill in the form and press “Agree and access”, then try again."
+            if (role == "fineGrained") return tr(R.string.extra_mode_the_token_works_account_but_it, user) +
+                tr(R.string.extra_mode_licence_gated_models_unless_allowed_either) +
+                tr(R.string.extra_mode_or_edit_this_one_and_tick) +
+                tr(R.string.extra_mode_also_check_you_pressed_agree_and, user)
+            tr(R.string.extra_mode_the_token_works_account_but_that, user, user)
         } catch (e: Exception) {
-            "Hugging Face refused the download."
+            tr(R.string.extra_mode_hugging_face_refused_the_download)
         } finally { c.disconnect() }
     }
 

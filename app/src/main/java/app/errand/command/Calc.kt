@@ -25,6 +25,7 @@ object Calc {
     fun parse(text: String): String? {
         var s = text.replace(lead, "").replace(Regex("[?=]"), " ").trim()
         if (!Regex("\\d").containsMatchIn(s)) return null
+        s = spokenNumbers(s)
         words.forEach { (rx, rep) -> s = rx.replace(s, rep) }
         s = s.replace(Regex("\\s+"), " ").trim()
         if (!allowed.matches(s)) return null
@@ -32,6 +33,28 @@ object Calc {
         if (stripped.isNotEmpty()) return null
         if (!Regex("[+\\-*/^%]|sqrt").containsMatchIn(s)) return null
         return if (runCatching { eval(s) }.isSuccess) s else null
+    }
+
+    /**
+     * Joins what number words leave in pieces, before "and" can become "plus":
+     * "2 thousand 340" -> "2340", "17 and a half" -> "17.5", "17 point 5" -> "17.5".
+     */
+    internal fun spokenNumbers(text: String): String {
+        var s = text.replace(Regex("\\ba (thousand|million)\\b"), "1 $1")
+        for ((word, size) in listOf("thousand" to 1_000L, "million" to 1_000_000L)) {
+            s = Regex("\\b(\\d+) $word\\b(?:(?: and)? (\\d+)\\b(?! (?:thousand|million)\\b))?").replace(s) { m ->
+                val rest = m.groupValues[2].toLongOrNull()
+                if (rest != null && rest >= size) m.value  // "5 thousand and 3 thousand" stays a sum
+                else (m.groupValues[1].toLong() * size + (rest ?: 0)).toString()
+            }
+        }
+        s = Regex("\\b(\\d+) point ((?:\\d+ )*\\d+)\\b").replace(s) { m -> m.groupValues[1] + "." + m.groupValues[2].replace(" ", "") }
+        s = Regex("(?:^|(?<= ))point ((?:\\d )*\\d)\\b").replace(s) { m -> "0." + m.groupValues[1].replace(" ", "") }
+        val fractions = mapOf("a half" to 0.5, "a quarter" to 0.25, "3 quarters" to 0.75)
+        s = Regex("\\b(\\d+(?:\\.\\d+)?) and (a half|a quarter|3 quarters)\\b").replace(s) { m ->
+            format(m.groupValues[1].toDouble() + fractions.getValue(m.groupValues[2]))
+        }
+        return s
     }
 
     fun eval(expr: String): Double = Parser(tokenize(expr)).run { val v = sum(); require(pos == toks.size); v }

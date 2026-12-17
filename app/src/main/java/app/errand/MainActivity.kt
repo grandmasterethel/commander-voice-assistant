@@ -50,7 +50,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
             WakeWordService.start(requireContext())
         } else {
             findPreference<SwitchPreferenceCompat>(Prefs.WAKE_ENABLED)?.isChecked = false
-            Toast.makeText(requireContext(), "The wake word needs microphone access.", Toast.LENGTH_LONG).show()
+            Toast.makeText(requireContext(), tr(R.string.main_activ_the_wake_word_needs_microphone_access), Toast.LENGTH_LONG).show()
         }
     }
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { refresh() }
@@ -64,28 +64,28 @@ class SettingsFragment : PreferenceFragmentCompat() {
         val p = findPreference<ListPreference>(Prefs.EVENT_CALENDAR) ?: return
         val cals = if (Compat.granted(requireContext(), Manifest.permission.READ_CALENDAR)) writableCalendars(requireContext()) else emptyList()
         if (cals.isEmpty()) {
-            p.entries = arrayOf("First available calendar"); p.entryValues = arrayOf("")
+            p.entries = arrayOf(tr(R.string.main_activ_first_available_calendar)); p.entryValues = arrayOf("")
         } else {
             p.entries = cals.map { it.name }.toTypedArray(); p.entryValues = cals.map { it.id.toString() }.toTypedArray()
             if (p.value.isNullOrEmpty() || p.value !in p.entryValues) p.value = cals.first().id.toString()
         }
     }
     private val smsPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (!ok) Toast.makeText(requireContext(), "Without SMS permission, texts open for you to send. Signal and WhatsApp replies still work.", Toast.LENGTH_LONG).show()
+        if (!ok) Toast.makeText(requireContext(), tr(R.string.main_activ_without_sms_permission_texts_open_for), Toast.LENGTH_LONG).show()
     }
     private var chooseDevicesAfterPermission = false
     private val btPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (chooseDevicesAfterPermission) { chooseDevicesAfterPermission = false; chooseAnnounceDevices(); refresh(); return@registerForActivityResult }
         if (chooseWakeDevicesAfterPermission) { chooseWakeDevicesAfterPermission = false; chooseWakeDevices(); refresh(); return@registerForActivityResult }
         if (ok) app.errand.speech.BtAudio.init(requireContext())
-        else Toast.makeText(requireContext(), "Without it, the car's voice button may not reach Commander. Listening through the car still works.", Toast.LENGTH_LONG).show()
+        else Toast.makeText(requireContext(), tr(R.string.main_activ_without_it_the_car_s_voice), Toast.LENGTH_LONG).show()
         refresh()
     }
     private var placeToSave: String? = null
     private val locationPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         val place = placeToSave ?: return@registerForActivityResult
         if (r.values.any { it }) saveCurrentPlace(place)
-        else Toast.makeText(requireContext(), "Commander needs your location to save it.", Toast.LENGTH_LONG).show()
+        else Toast.makeText(requireContext(), tr(R.string.main_activ_commander_needs_your_location_to_save), Toast.LENGTH_LONG).show()
     }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
@@ -93,18 +93,18 @@ class SettingsFragment : PreferenceFragmentCompat() {
         setPreferencesFromResource(R.xml.preferences, rootKey)
         apps = AppResolver(requireContext())
 
-        fillApps(Prefs.MUSIC_APP, apps.musicApps(), "Ask each time / system default")
-        fillApps(Prefs.MAPS_APP, apps.mapsApps(), "Google Maps if installed")
-        fillApps(Prefs.CLOCK_APP, apps.clockApps(), "System default")
-        fillApps(Prefs.CAMERA_APP, apps.cameraApps(), "System default")
-        fillApps(Prefs.GALLERY_APP, apps.galleryApps(), "Google Photos if installed")
+        fillApps(Prefs.MUSIC_APP, apps.musicApps(), tr(R.string.main_activ_ask_each_time_system_default))
+        fillApps(Prefs.MAPS_APP, apps.mapsApps(), tr(R.string.main_activ_google_maps_if_installed))
+        fillApps(Prefs.CLOCK_APP, apps.clockApps(), tr(R.string.main_activ_system_default))
+        fillApps(Prefs.CAMERA_APP, apps.cameraApps(), tr(R.string.main_activ_system_default))
+        fillApps(Prefs.GALLERY_APP, apps.galleryApps(), tr(R.string.main_activ_google_photos_if_installed))
         fillApps(Prefs.VIDEO_APP, apps.videoApps(), "YouTube")
-        fillApps(Prefs.BROWSER_APP, apps.browserApps(), "System default")
-        fillApps(Prefs.CALENDAR_APP, apps.calendarApps(), "System default")
+        fillApps(Prefs.BROWSER_APP, apps.browserApps(), tr(R.string.main_activ_system_default))
+        fillApps(Prefs.CALENDAR_APP, apps.calendarApps(), tr(R.string.main_activ_system_default))
         fillNotesApps()
-        fillApps(Prefs.SMS_APP, apps.smsApps(), "Default SMS app")
+        fillApps(Prefs.SMS_APP, apps.smsApps(), tr(R.string.main_activ_default_sms_app))
         fillMessengerApps()
-        fillApps(Prefs.EMAIL_APP, apps.emailApps(), "System default")
+        fillApps(Prefs.EMAIL_APP, apps.emailApps(), tr(R.string.main_activ_system_default))
         click("setup_write_settings") {
             startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, android.net.Uri.parse("package:${requireContext().packageName}")))
         }
@@ -148,7 +148,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
             setOnBindEditTextListener { it.isSingleLine = false; it.minLines = 3 }
             summaryProvider = Preference.SummaryProvider<EditTextPreference> { p ->
                 val r = Prefs.parseRoutines(p.text.orEmpty())
-                if (r.isEmpty()) "None. Tap to add one" else r.keys.joinToString(" · ") { "\u201c$it\u201d" }
+                if (r.isEmpty()) tr(R.string.main_activ_none_tap_to_add_one) else r.keys.joinToString(" · ") { "\u201c$it\u201d" }
             }
         }
         setUpPrivacy()
@@ -173,11 +173,11 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 else -> {
                     // Not plugged in: warn first, and only switch on if they confirm.
                     AlertDialog.Builder(requireContext())
-                        .setTitle("Wake word uses a lot of battery")
-                        .setMessage("Listening for the wake word keeps the microphone and processor running all the time. " +
-                            "It isn't recommended unless the phone is plugged in, for example in the car or on a charger.\n\n" +
-                            "The power button or assistant gesture opens Commander without using extra battery.")
-                        .setPositiveButton("Turn on anyway") { _, _ -> (p as SwitchPreferenceCompat).isChecked = true; turnOn() }
+                        .setTitle(tr(R.string.main_activ_wake_word_uses_a_lot_of))
+                        .setMessage(tr(R.string.main_activ_listening_for_the_wake_word_keeps) +
+                            tr(R.string.main_activ_it_isn_t_recommended_unless_the) +
+                            tr(R.string.main_activ_the_power_button_or_assistant_gesture))
+                        .setPositiveButton(tr(R.string.main_activ_turn_on_anyway)) { _, _ -> (p as SwitchPreferenceCompat).isChecked = true; turnOn() }
                         .setNegativeButton(android.R.string.cancel, null)
                         .show()
                     false
@@ -190,17 +190,24 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
         findPreference<EditTextPreference>(Prefs.WAKE_PHRASE)?.setOnPreferenceChangeListener { _, value ->
             val ok = (value as String).trim().matches(Regex("[A-Za-z' ]{2,40}"))
-            if (!ok) Toast.makeText(requireContext(), "Use plain English words, e.g. “hey commander”.", Toast.LENGTH_LONG).show()
+            if (!ok) Toast.makeText(requireContext(), tr(R.string.main_activ_use_plain_english_words_e_g), Toast.LENGTH_LONG).show()
             else view?.post { if (WakeWordService.running) WakeWordService.start(requireContext()) }
             ok
         }
         findPreference<ListPreference>(Prefs.BUTTON_TRIGGER)?.setOnPreferenceChangeListener { _, value ->
             if (value != "off" && !accessibilityEnabled()) {
-                Toast.makeText(requireContext(), "Turn on “Commander button trigger” on the next screen.", Toast.LENGTH_LONG).show()
+                Toast.makeText(requireContext(), tr(R.string.main_activ_turn_on_commander_button_trigger_on), Toast.LENGTH_LONG).show()
                 startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             }
             true
         }
+        findPreference<ListPreference>("language")?.setOnPreferenceChangeListener { _, value ->
+            val tag = value as String
+            androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(
+                if (tag.isEmpty()) androidx.core.os.LocaleListCompat.getEmptyLocaleList() else androidx.core.os.LocaleListCompat.forLanguageTags(tag))
+            true
+        }
+        click("language_model") { languageModel() }
         click("extra_models") { ModelSettings.show(this) { refresh() } }
         click(Prefs.VOICE) { VoiceSettings.show(this) { refresh() } }
         click(Prefs.HOME_ASSISTANT) { HomeAssistantSettings.show(this) { refresh() } }
@@ -212,7 +219,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 }
             }
             if (value == "futo" && app.errand.speech.FutoListener.intent().resolveActivity(requireContext().packageManager) == null) {
-                Toast.makeText(requireContext(), "FUTO Voice Input isn't installed; Commander will use the phone's recognizer until it is.", Toast.LENGTH_LONG).show()
+                Toast.makeText(requireContext(), tr(R.string.main_activ_futo_voice_input_isn_t_installed), Toast.LENGTH_LONG).show()
             }
             true
         }
@@ -220,14 +227,40 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
     override fun onResume() { super.onResume(); refresh() }
 
+    private var modelProgress: Int? = null
+    private var modelError: String? = null
+
+    /** The offline speech model for the current language: download it, or offer to delete it. */
+    private fun languageModel() {
+        val ctx = requireContext()
+        val m = app.errand.speech.VoskLanguages.forLang(Lang.code) ?: return
+        if (BuildConfig.OFFLINE || modelProgress != null) return
+        if (app.errand.speech.VoskLanguages.installed(ctx, m.lang)) {
+            androidx.appcompat.app.AlertDialog.Builder(ctx).setMessage(tr(R.string.language_model_delete))
+                .setPositiveButton(android.R.string.ok) { _, _ -> app.errand.speech.VoskLanguages.delete(ctx, m.lang); refresh() }
+                .setNegativeButton(android.R.string.cancel, null).show()
+            return
+        }
+        modelProgress = 0; modelError = null; refresh()
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        Thread {
+            val r = runCatching {
+                app.errand.speech.VoskLanguages.download(ctx.applicationContext, m, { got, total ->
+                    if (total > 0) main.post { modelProgress = (got * 100 / total).toInt(); if (isAdded) refresh() }
+                }, { false })
+            }
+            main.post { modelProgress = null; modelError = r.exceptionOrNull()?.message; if (isAdded) refresh() }
+        }.start()
+    }
+
     private fun setUpPrivacy() {
         val pref = findPreference<ListPreference>(Prefs.PRIVACY) ?: return
         pref.summaryProvider = Preference.SummaryProvider<ListPreference> { p ->
-            if (BuildConfig.OFFLINE) "Offline build: Commander has no internet permission, so it can't go online at all"
+            if (BuildConfig.OFFLINE) tr(R.string.main_activ_offline_build_commander_has_no_internet)
             else when (Privacy.from(p.value)) {
-                Privacy.STANDARD -> "Standard. Uses Google services where they work best"
-                Privacy.NO_GOOGLE -> "No Google. Nothing goes to Google unless you choose a Google app yourself"
-                Privacy.OFFLINE -> "Offline. Commander makes no network requests and avoids Google"
+                Privacy.STANDARD -> tr(R.string.main_activ_standard_uses_google_services_where_they)
+                Privacy.NO_GOOGLE -> tr(R.string.main_activ_no_google_nothing_goes_to_google)
+                Privacy.OFFLINE -> tr(R.string.main_activ_offline_commander_makes_no_network_requests)
             }
         }
         if (BuildConfig.OFFLINE) {
@@ -248,11 +281,11 @@ class SettingsFragment : PreferenceFragmentCompat() {
             val changes = Privacy.apply(requireContext(), level)
             syncFromStorage()
             AlertDialog.Builder(requireContext())
-                .setTitle(when (level) { Privacy.STANDARD -> "Standard"; Privacy.NO_GOOGLE -> "No Google"; Privacy.OFFLINE -> "Offline" })
+                .setTitle(when (level) { Privacy.STANDARD -> "Standard"; Privacy.NO_GOOGLE -> tr(R.string.main_activ_no_google); Privacy.OFFLINE -> "Offline" })
                 .setMessage((listOf(when (level) {
-                    Privacy.STANDARD -> "Commander will use whatever works best, including Google services."
-                    Privacy.NO_GOOGLE -> "Commander won't send anything to Google: no Google speech recognition, search, maps or YouTube defaults. Any app you pick yourself is still used."
-                    Privacy.OFFLINE -> "Commander itself won't use the internet: no weather, dictionary or music lookups, and only offline speech recognition. Apps you open, such as a browser, can still go online. For a guarantee, use the Commander Offline build, which has no internet permission at all."
+                    Privacy.STANDARD -> tr(R.string.main_activ_commander_will_use_whatever_works_best)
+                    Privacy.NO_GOOGLE -> tr(R.string.main_activ_commander_won_t_send_anything_to)
+                    Privacy.OFFLINE -> tr(R.string.main_activ_commander_itself_won_t_use_the)
                 }) + (if (changes.size > 1) listOf("", "Changed:") + changes.filterNot { it.startsWith("Privacy:") }.map { "• $it" } else emptyList()))
                     .joinToString("\n"))
                 .setPositiveButton("OK", null)
@@ -287,42 +320,58 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
     private fun refresh() {
         val ctx = requireContext()
+        findPreference<ListPreference>("language")?.let { lp ->
+            val chosen = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales().takeIf { !it.isEmpty }?.get(0)?.language.orEmpty()
+            if (lp.value != chosen) lp.value = chosen
+        }
+        findPreference<Preference>("language_model")?.apply {
+            val m = app.errand.speech.VoskLanguages.forLang(Lang.code)
+            summary = when {
+                m == null -> tr(R.string.language_model_english)
+                BuildConfig.OFFLINE -> tr(R.string.language_model_offline_flavor)
+                modelProgress != null -> tr(R.string.language_model_downloading, modelProgress!!)
+                app.errand.speech.VoskLanguages.installed(ctx, m.lang) -> tr(R.string.language_model_ready) + " " + tr(R.string.language_wake_note)
+                modelError != null -> tr(R.string.language_model_failed, modelError!!)
+                else -> tr(R.string.language_model_get, m.mb) + " " + tr(R.string.language_wake_note)
+            }
+            isEnabled = m != null && !BuildConfig.OFFLINE
+        }
         val isAssistant = ctx.getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT)
         findPreference<Preference>("setup_assistant")?.summary =
-            if (isAssistant) "✓ Commander is your digital assistant" else "Not set. Tap, then choose Digital assistant app → Commander"
+            if (isAssistant) tr(R.string.main_activ_commander_is_your_digital_assistant) else tr(R.string.main_activ_not_set_tap_then_choose_digital)
         val mic = ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         findPreference<Preference>("setup_mic")?.apply {
-            summary = if (mic) "✓ Granted" else "Not granted. Tap to allow"
+            summary = if (mic) "✓ Granted" else tr(R.string.main_activ_not_granted_tap_to_allow)
             isEnabled = !mic
         }
         findPreference<Preference>("setup_accessibility")?.summary =
-            if (accessibilityEnabled()) "✓ On" else "Off. Needed for volume-key triggers"
+            if (accessibilityEnabled()) "✓ On" else tr(R.string.main_activ_off_needed_for_volume_key_triggers)
         findPreference<Preference>("setup_write_settings")?.summary =
-            if (Settings.System.canWrite(ctx)) "✓ Commander can change brightness and auto-rotate"
-            else "Tap and turn on \u201cModify system settings\u201d so Commander can change brightness and auto-rotate"
+            if (Settings.System.canWrite(ctx)) tr(R.string.main_activ_commander_can_change_brightness_and_auto)
+            else tr(R.string.main_activ_tap_and_turn_on_modify_system)
         findPreference<Preference>("setup_dnd")?.summary =
-            if (ctx.getSystemService(android.app.NotificationManager::class.java).isNotificationPolicyAccessGranted) "✓ Commander can switch silent mode and Do Not Disturb"
-            else "Tap and allow Commander so it can switch silent mode and Do Not Disturb"
+            if (ctx.getSystemService(android.app.NotificationManager::class.java).isNotificationPolicyAccessGranted) tr(R.string.main_activ_commander_can_switch_silent_mode_and)
+            else tr(R.string.main_activ_tap_and_allow_commander_so_it)
         for (place in listOf("home", "work")) findPreference<Preference>("place_$place")?.summary =
-            if (Places.savedFrom(ctx, place) == "address") "✓ Found from your $place address: " + Places.savedLabel(ctx, place).split(", ").take(3).joinToString(", ")
-            else if (Places.isSaved(ctx, place)) "✓ Saved from your location. Used for place reminders and journey times"
-            else "Not set. Type the $place address above, or tap to use where you are now (needed for “remind me when I get ${if (place == "home") "home" else "to work"}”)"
+            if (Places.savedFrom(ctx, place) == "address") tr(R.string.main_activ_found_from_your_address, place) + Places.savedLabel(ctx, place).split(", ").take(3).joinToString(", ")
+            else if (Places.isSaved(ctx, place)) tr(R.string.main_activ_saved_from_your_location_used_for)
+            else tr(R.string.main_activ_not_set_type_the_address_above, place, if (place == "home") "home" else "to work")
         findPreference<Preference>("announce_devices")?.summary = Prefs(ctx).announceDevices.let { d ->
-            if (d.isEmpty()) "Off. Tap to choose your car (or headphones): when a message arrives while it's connected, Commander asks \u201cShall I read it?\u201d"
-            else "While connected to ${d.joinToString(", ")}: \u201cNew message from Sam. Shall I read it?\u201d"
+            if (d.isEmpty()) tr(R.string.main_activ_off_tap_to_choose_your_car)
+            else tr(R.string.main_activ_while_connected_to_new_message_from, d.joinToString(", "))
         }
         findPreference<Preference>("setup_notifications")?.summary =
-            if (MediaListener.enabled(ctx)) "✓ Commander can read out your messages and notifications when you ask"
-            else "Tap and allow Commander, so you can say “read my messages”"
+            if (MediaListener.enabled(ctx)) tr(R.string.main_activ_commander_can_read_out_your_messages)
+            else tr(R.string.main_activ_tap_and_allow_commander_so_you)
         findPreference<Preference>("setup_bluetooth")?.summary =
             if (Compat.granted(ctx, Manifest.permission.BLUETOOTH_CONNECT))
-                "✓ The car's voice button can start Commander"
-            else "Tap to allow Nearby devices, so the voice button on your steering wheel can start Commander"
+                tr(R.string.main_activ_the_car_s_voice_button_can)
+            else tr(R.string.main_activ_tap_to_allow_nearby_devices_so)
         findPreference<Preference>("place_reminders")?.summary = RemindersScreen.summary(this)
         Prefs(ctx).let { pr ->
             findPreference<Preference>("wake_devices")?.apply {
                 isVisible = pr.wakeWhen == "bluetooth" || pr.wakeWhen == "either"
-                summary = pr.wakeDevices.ifEmpty { null }?.joinToString(", ") ?: "None chosen. Tap to choose your car"
+                summary = pr.wakeDevices.ifEmpty { null }?.joinToString(", ") ?: tr(R.string.main_activ_none_chosen_tap_to_choose_your)
             }
         }
         findPreference<Preference>("extra_models")?.apply { isVisible = !BuildConfig.OFFLINE; summary = ModelSettings.summary(this@SettingsFragment) }
@@ -334,8 +383,8 @@ class SettingsFragment : PreferenceFragmentCompat() {
         findPreference<Preference>("home_assistant_category")?.isVisible = !BuildConfig.OFFLINE
         findPreference<Preference>(Prefs.HOME_ASSISTANT)?.summary = HomeAssistantSettings.summary(this)
         findPreference<SwitchPreferenceCompat>(Prefs.WAKE_ENABLED)?.summary =
-            "Uses a lot of battery: the microphone and processor stay on. Best only when the phone is plugged in." +
-                if (!isAssistant) " Works best with Commander as the default assistant, so it can open over other apps." else ""
+            tr(R.string.main_activ_uses_a_lot_of_battery_the) +
+                if (!isAssistant) tr(R.string.main_activ_works_best_with_commander_as_the) else ""
     }
 
     private var chooseWakeDevicesAfterPermission = false
@@ -350,12 +399,12 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }.getOrDefault(emptyList())
         val names = (bonded + Announcer.connectedNames(ctx) + prefs.wakeDevices).distinct().sorted()
         if (names.isEmpty()) {
-            Toast.makeText(ctx, "No Bluetooth devices found. Pair your car first, or allow Nearby devices.", Toast.LENGTH_LONG).show()
+            Toast.makeText(ctx, tr(R.string.main_activ_no_bluetooth_devices_found_pair_your), Toast.LENGTH_LONG).show()
             return
         }
         val checked = names.map { it in prefs.wakeDevices }.toBooleanArray()
         AlertDialog.Builder(ctx)
-            .setTitle("Listen for the wake word while connected to")
+            .setTitle(tr(R.string.main_activ_listen_for_the_wake_word_while))
             .setMultiChoiceItems(names.toTypedArray(), checked) { _, i, on -> checked[i] = on }
             .setPositiveButton("OK") { _, _ ->
                 prefs.wakeDevices = names.filterIndexed { i, _ -> checked[i] }.toSet()
@@ -377,17 +426,17 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }.getOrDefault(emptyList())
         val names = (bonded + Announcer.connectedNames(ctx) + prefs.announceDevices).distinct().sorted()
         if (names.isEmpty()) {
-            Toast.makeText(ctx, "No Bluetooth devices found. Pair your car first, or allow Nearby devices.", Toast.LENGTH_LONG).show()
+            Toast.makeText(ctx, tr(R.string.main_activ_no_bluetooth_devices_found_pair_your), Toast.LENGTH_LONG).show()
             return
         }
         val checked = names.map { it in prefs.announceDevices }.toBooleanArray()
         AlertDialog.Builder(ctx)
-            .setTitle("Offer to read new messages while connected to")
+            .setTitle(tr(R.string.main_activ_offer_to_read_new_messages_while))
             .setMultiChoiceItems(names.toTypedArray(), checked) { _, i, on -> checked[i] = on }
             .setPositiveButton("OK") { _, _ ->
                 prefs.announceDevices = names.filterIndexed { i, _ -> checked[i] }.toSet()
                 if (prefs.announceDevices.isNotEmpty() && !MediaListener.enabled(ctx)) {
-                    Toast.makeText(ctx, "Also allow notification access for Commander, so it can see new messages.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(ctx, tr(R.string.main_activ_also_allow_notification_access_for_commander), Toast.LENGTH_LONG).show()
                     startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                 }
                 refresh()
@@ -399,7 +448,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
     /** Home or work as a point on the map, for "remind me when I get home" and journey times. */
     private fun choosePlace(place: String) {
         val ctx = requireContext()
-        val options = arrayOf("Use where I am now", "Look up the $place address")
+        val options = arrayOf(tr(R.string.main_activ_use_where_i_am_now), tr(R.string.main_activ_look_up_the_address, place))
         AlertDialog.Builder(ctx)
             .setTitle("${place.replaceFirstChar { it.uppercase() }} location")
             .setItems(options) { _, which ->
@@ -417,23 +466,23 @@ class SettingsFragment : PreferenceFragmentCompat() {
         val prefs = Prefs(ctx)
         val address = if (place == "home") prefs.homeAddress else prefs.workAddress
         if (address.isEmpty()) {
-            if (!quietIfEmpty) Toast.makeText(ctx, "Type the $place address first (just above).", Toast.LENGTH_LONG).show()
+            if (!quietIfEmpty) Toast.makeText(ctx, tr(R.string.main_activ_type_the_address_first_just_above, place), Toast.LENGTH_LONG).show()
             return
         }
         if (prefs.privacy.offline) {
-            Toast.makeText(ctx, "Looking up an address needs the internet, and your privacy level is Offline. Use “where I am now” instead.", Toast.LENGTH_LONG).show()
+            Toast.makeText(ctx, tr(R.string.main_activ_looking_up_an_address_needs_the), Toast.LENGTH_LONG).show()
             return
         }
-        Toast.makeText(ctx, "Looking up your $place address…", Toast.LENGTH_SHORT).show()
+        Toast.makeText(ctx, tr(R.string.main_activ_looking_up_your_address, place), Toast.LENGTH_SHORT).show()
         Thread {
             val found = runCatching { Places.lookUpAddress(ctx, place) }.getOrNull()
             view?.post {
                 if (!isAdded) return@post
                 AlertDialog.Builder(requireContext())
-                    .setTitle(if (found != null) "Found your $place" else "Couldn't find that address")
-                    .setMessage(found?.let { "$it\n\nIf that's wrong, add the town and postcode to the address, or stand there and choose “Use where I am now”." }
-                        ?: "OpenStreetMap didn't recognise “$address”. Try adding the town and postcode, or check the spelling. " +
-                            "Or, when you're there, choose “Use where I am now”.")
+                    .setTitle(if (found != null) tr(R.string.main_activ_found_your, place) else tr(R.string.main_activ_couldn_t_find_that_address))
+                    .setMessage(found?.let { tr(R.string.main_activ_if_that_s_wrong_add_the, it) }
+                        ?: tr(R.string.main_activ_openstreetmap_didn_t_recognise_try_adding, address) +
+                            tr(R.string.main_activ_or_when_you_re_there_choose))
                     .setPositiveButton(android.R.string.ok, null).show()
                 refresh()
             }
@@ -442,12 +491,12 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
     private fun saveCurrentPlace(place: String) {
         val ctx = requireContext().applicationContext
-        Toast.makeText(ctx, "Finding where you are…", Toast.LENGTH_SHORT).show()
+        Toast.makeText(ctx, tr(R.string.main_activ_finding_where_you_are), Toast.LENGTH_SHORT).show()
         Thread {
             val spot = Places.current(ctx, maxAgeMs = 60_000L, timeoutMs = 20_000L)
             view?.post {
-                if (spot == null) Toast.makeText(ctx, "Couldn't get your location. Is location turned on?", Toast.LENGTH_LONG).show()
-                else { Places.save(ctx, place, spot); Toast.makeText(ctx, "Saved this spot as $place.", Toast.LENGTH_SHORT).show() }
+                if (spot == null) Toast.makeText(ctx, tr(R.string.main_activ_couldn_t_get_your_location_is), Toast.LENGTH_LONG).show()
+                else { Places.save(ctx, place, spot); Toast.makeText(ctx, tr(R.string.main_activ_saved_this_spot_as, place), Toast.LENGTH_SHORT).show() }
                 refresh()
             }
         }.start()
@@ -480,11 +529,11 @@ class SettingsFragment : PreferenceFragmentCompat() {
     }
 
     /** Notes apps, plus "Other app…" to pick from every app that accepts text. */
-    private fun fillNotesApps() = fillWithOther(Prefs.NOTES_APP, apps.notesApps(), "Ask each time", "Save notes with")
+    private fun fillNotesApps() = fillWithOther(Prefs.NOTES_APP, apps.notesApps(), tr(R.string.main_activ_ask_each_time), tr(R.string.main_activ_save_notes_with))
 
     /** Known chat apps that are installed, plus "Other app…". */
     private fun fillMessengerApps() =
-        fillWithOther(Prefs.MESSENGER_APP, Messengers.installedApps(requireContext()), "Same as text messages (SMS)", "Send messages with")
+        fillWithOther(Prefs.MESSENGER_APP, Messengers.installedApps(requireContext()), tr(R.string.main_activ_same_as_text_messages_sms), tr(R.string.main_activ_send_messages_with))
 
     /** [list], plus the saved app if it isn't in it, plus "Other app…" to choose from every app that accepts text. */
     private fun fillWithOther(key: String, list: List<AppResolver.App>, defaultLabel: String, otherTitle: String) {
@@ -493,7 +542,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         val shown = if (saved.isEmpty() || list.any { it.pkg == saved }) list
             else list + listOfNotNull(apps.label(saved)?.let { AppResolver.App(saved, it) })
         fillApps(key, shown, defaultLabel)
-        pref.entries = pref.entries + "Other app…"
+        pref.entries = pref.entries + tr(R.string.main_activ_other_app)
         pref.entryValues = pref.entryValues + OTHER_APP
         pref.setOnPreferenceChangeListener { p, value ->
             if (value != OTHER_APP) return@setOnPreferenceChangeListener true
@@ -513,107 +562,9 @@ class SettingsFragment : PreferenceFragmentCompat() {
     /** Repeating place reminders: tap one to stop it. */
     private fun showHelp() {
         AlertDialog.Builder(requireContext())
-            .setTitle("Things you can say")
-            .setMessage(
-                """
-                Timers
-                  • Set a timer for 10 minutes
-                  • Set a pasta timer for 8 minutes
-                  • Remind me in 20 minutes to move the laundry
-                  • Cancel the timer · Show my timers
-
-                Alarms
-                  • Set an alarm for 6:30 am
-                  • Wake me up at 7 every weekday
-                  • Set an alarm for 45 minutes from now
-                  • Alarm at 8 called take medicine
-                  • Snooze · Cancel my alarm · Show my alarms
-
-                Music
-                  • Play some music
-                  • Play Radiohead on Spotify
-                  • Play Hey Jude by The Beatles
-                  • Play the album Rumours
-                  • Play my workout playlist on YouTube Music
-                  • Pause · Resume · Skip · Previous song
-
-                Navigation
-                  • Navigate to 1600 Amphitheatre Parkway
-                  • Take me home · Directions to work
-                  • How do I get to the library by foot
-                  • Map of Paris · Where is the Eiffel Tower
-                  • Nearest gas station · Coffee near me
-                  • How far is Boston · How long to get to work
-                  • Traffic to work
-
-                Phone
-                  • Turn on the flashlight · Flashlight off
-                  • Volume up · Set volume to 40% · Mute
-                  • Brightness down · Set brightness to 70%
-                  • Turn on Wi-Fi / Bluetooth / NFC
-                  • Put my phone on vibrate · Turn on Do Not Disturb
-                  • Take a picture · Take a selfie · Record a video
-                  • Take a screenshot · Lock the phone
-                  • Battery level
-
-                People
-                  • Call Mom · Call 555 123 4567
-                  • Text Sam I'm running late (your SMS app)
-                  • Message Alex saying on my way (your messenger)
-                  • Send a WhatsApp to Alex saying on my way
-                  • Send a Telegram message to Bob (I'll ask what it says)
-                  • Email Jo about dinner
-                  (Messages and emails open ready to send; you press send.)
-
-                Calendar, reminders and notes
-                  • Add dentist appointment tomorrow at 3 pm
-                  • What's on my calendar today
-                  • When's my next meeting · Where's my next meeting
-                  • Remind me to call the bank at 5 pm
-                  • Remind me tomorrow morning to water the plants
-                  • Remind me to call Mum when I get home
-                  • Remind me to buy eggs when I go to the supermarket
-                  • If I go near a CVS, remind me to get my prescription
-                  • Remind me to start dinner when I'm an hour from home
-                  • Remind me to buy milk when I leave work
-                  • Note to self: buy more coffee · Start a shopping list
-
-                Answers
-                  • What time is it · What's the date
-                  • What's the weather · Will it rain tomorrow
-                  • What's 15% of 80 · Square root of 144
-                  • Define serendipity · Synonyms for happy
-                  • Search for pizza recipes · Show me pictures of otters
-                  • How many cups in a litre · 5 miles in km
-                  • 30 degrees in Fahrenheit · 50 dollars in euros
-                  • Flip a coin · Roll two dice · Pick a number from 1 to 10
-
-                Messages and notifications
-                  • Read my messages · Any new messages on Signal
-                  • Read my notifications · Read my texts from Sam
-                  After reading a message: "Do you wish to reply?"
-                  Say yes, wait for the bing, say your message, then
-                  confirm with yes to send it (through the app's own reply button).
-                  (Needs notification access.)
-
-                Several at once
-                  • Turn on the flashlight and set a timer for 5 minutes
-                  • Take me home and then play some music
-                  • Routines: say “good morning”, or make your own in settings
-
-                In the car
-                  • With a Bluetooth car kit connected, Commander listens through
-                    the car's microphone and answers through its speakers.
-                  • The steering-wheel voice button can start it too.
-
-                Apps and web
-                  • Open Calculator · Open Wi-Fi settings
-                  • Go to wikipedia.org
-                  • Play videos of cats on YouTube
-                  • Show my photos from Paris
-                """.trimIndent(),
-            )
-            .setPositiveButton("OK", null)
+            .setTitle(tr(R.string.main_activ_things_you_can_say))
+            .setMessage(tr(R.string.help_text))
+            .setPositiveButton(android.R.string.ok, null)
             .show()
     }
 }

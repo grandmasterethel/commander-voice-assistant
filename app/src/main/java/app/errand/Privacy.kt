@@ -63,43 +63,43 @@ enum class Privacy { STANDARD, NO_GOOGLE, OFFLINE;
                 if (!needsChange) return
                 val alt = candidates.firstOrNull { !isGoogle(it.pkg) }
                 if (alt != null) setString(key, alt.pkg, "$title: ${alt.label}")
-                else changes += "$title: only Google apps are installed. Install another app to replace it"
+                else changes += tr(R.string.privacy_only_google_apps_are_installed_install, title)
             }
 
             when (level) {
                 STANDARD -> {
-                    setBool(Prefs.ONLINE_LOOKUPS, true, "Weather and dictionary answers: on")
-                    setBool(Prefs.FALLBACK_SEARCH, true, "Web search for unknown requests: on")
-                    setBool(Prefs.YTM_LOOKUP, true, "YouTube Music song lookup: on")
-                    setString(Prefs.RECOGNIZER, "auto", "Speech recognition: automatic")
+                    setBool(Prefs.ONLINE_LOOKUPS, true, tr(R.string.privacy_weather_and_dictionary_answers_on))
+                    setBool(Prefs.FALLBACK_SEARCH, true, tr(R.string.privacy_web_search_for_unknown_requests_on))
+                    setBool(Prefs.YTM_LOOKUP, true, tr(R.string.privacy_youtube_music_song_lookup_on))
+                    setString(Prefs.RECOGNIZER, "auto", tr(R.string.privacy_speech_recognition_automatic))
                 }
                 NO_GOOGLE, OFFLINE -> {
                     avoidGoogle(Prefs.MUSIC_APP, "Music", apps.musicApps(), null)
                     avoidGoogle(Prefs.MAPS_APP, "Navigation", apps.mapsApps(), Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=x")))
-                    avoidGoogle(Prefs.CLOCK_APP, "Timers and alarms", apps.clockApps(), Intent(android.provider.AlarmClock.ACTION_SET_TIMER))
+                    avoidGoogle(Prefs.CLOCK_APP, tr(R.string.privacy_timers_and_alarms), apps.clockApps(), Intent(android.provider.AlarmClock.ACTION_SET_TIMER))
                     avoidGoogle(Prefs.CAMERA_APP, "Camera", apps.cameraApps(), Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
                     avoidGoogle(Prefs.GALLERY_APP, "Photos", apps.galleryApps(), null)
                     avoidGoogle(Prefs.VIDEO_APP, "Videos", apps.videoApps(), null)
-                    avoidGoogle(Prefs.BROWSER_APP, "Web browser", apps.browserApps(), Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")))
+                    avoidGoogle(Prefs.BROWSER_APP, tr(R.string.privacy_web_browser), apps.browserApps(), Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")))
                     avoidGoogle(Prefs.CALENDAR_APP, "Calendar", apps.calendarApps(), Intent(Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI))
                     avoidGoogle(Prefs.NOTES_APP, "Notes", apps.notesApps(), null)
                     avoidGoogle(Prefs.EMAIL_APP, "Email", apps.emailApps(), Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")))
-                    if (sp.getString(Prefs.SEARCH_ENGINE, "google") == "google") setString(Prefs.SEARCH_ENGINE, "duckduckgo", "Search engine: DuckDuckGo")
-                    setBool(Prefs.YTM_LOOKUP, false, "YouTube Music song lookup: off")
+                    if (sp.getString(Prefs.SEARCH_ENGINE, "google") == "google") setString(Prefs.SEARCH_ENGINE, "duckduckgo", tr(R.string.privacy_search_engine_duckduckgo))
+                    setBool(Prefs.YTM_LOOKUP, false, tr(R.string.privacy_youtube_music_song_lookup_off))
                     if (sp.getString(Prefs.RECOGNIZER, "auto") == "auto" && onDeviceRecognizerIsGoogle(context) &&
                         pm.resolveActivity(app.errand.speech.FutoListener.intent(), 0) == null) {
-                        changes += "Speech recognition: Vosk, which is built in and offline (or install FUTO Voice Input for better accuracy)"
+                        changes += tr(R.string.privacy_speech_recognition_vosk_which_is_built)
                     }
                     if (level == OFFLINE) {
-                        setBool(Prefs.ONLINE_LOOKUPS, false, "Weather and dictionary answers: off (they need the internet)")
-                        setBool(Prefs.FALLBACK_SEARCH, false, "Web search for unknown requests: off")
-                    } else setBool(Prefs.ONLINE_LOOKUPS, true, "Weather and dictionary answers: on (open-meteo.com and dictionaryapi.dev, not Google)")
-                    ttsEngine(context, level)?.let { changes += "Spoken replies: ${apps.label(it) ?: it}" }
-                        ?: run { if (pm.queryIntentServices(Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE), 0).isNotEmpty()) changes += "Spoken replies: only Google's voice is installed. Install another (e.g. RHVoice or eSpeak), or turn off Speak replies" }
+                        setBool(Prefs.ONLINE_LOOKUPS, false, tr(R.string.privacy_weather_and_dictionary_answers_off_they))
+                        setBool(Prefs.FALLBACK_SEARCH, false, tr(R.string.privacy_web_search_for_unknown_requests_off))
+                    } else setBool(Prefs.ONLINE_LOOKUPS, true, tr(R.string.privacy_weather_and_dictionary_answers_on_open))
+                    ttsEngine(context, level)?.let { changes += tr(R.string.privacy_spoken_replies, apps.label(it) ?: it) }
+                        ?: run { if (pm.queryIntentServices(Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE), 0).isNotEmpty()) changes += tr(R.string.privacy_spoken_replies_only_google_s_voice) }
                 }
             }
             setString(Prefs.PRIVACY, level.name.lowercase(), when (level) {
-                STANDARD -> "Privacy: Standard"; NO_GOOGLE -> "Privacy: No Google"; OFFLINE -> "Privacy: Offline"
+                STANDARD -> tr(R.string.privacy_privacy_standard); NO_GOOGLE -> tr(R.string.privacy_privacy_no_google); OFFLINE -> tr(R.string.privacy_privacy_offline)
             })
             return changes.distinct()
         }

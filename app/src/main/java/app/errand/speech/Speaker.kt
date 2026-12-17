@@ -37,7 +37,7 @@ object Speaker : TextToSpeech.OnInitListener {
     override fun onInit(status: Int) {
         ready = status == TextToSpeech.SUCCESS
         if (!ready) return
-        tts?.language = Locale.getDefault()
+        tts?.language = app.errand.Lang.speechLocale
         tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(id: String?) { speaking = true }
             override fun onDone(id: String?) { finished() }

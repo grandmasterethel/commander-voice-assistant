@@ -16,7 +16,7 @@ import java.time.ZoneId
 object RemindersScreen {
 
     fun summary(f: Fragment): String = Reminders.entries(f.requireContext()).size.let { n ->
-        when (n) { 0 -> "None. Say “remind me to…” to add one"; 1 -> "1 reminder. Tap to see, change or delete it"; else -> "$n reminders. Tap to see, change or delete them" }
+        when (n) { 0 -> tr(R.string.reminders__none_say_remind_me_to_to); 1 -> tr(R.string.reminders__reminder_tap_to_see_change_or); else -> tr(R.string.reminders__reminders_tap_to_see_change_or, n) }
     }
 
     fun show(f: Fragment, onChanged: () -> Unit) {
@@ -25,8 +25,8 @@ object RemindersScreen {
         val list = Reminders.entries(ctx)
         if (list.isEmpty()) {
             AlertDialog.Builder(ctx).setTitle("Reminders")
-                .setMessage("None yet. Try “remind me to call Dave at 5 pm”, “remind me when I get home to feed the cat” or " +
-                    "“remind me to buy eggs when I go to the supermarket”.")
+                .setMessage(tr(R.string.reminders__none_yet_try_remind_me_to) +
+                    tr(R.string.reminders__remind_me_to_buy_eggs_when))
                 .setPositiveButton(android.R.string.ok, null).show()
             return
         }
@@ -48,7 +48,7 @@ object RemindersScreen {
 
     private fun chooseChange(f: Fragment, e: Reminders.Entry, back: () -> Unit) {
         AlertDialog.Builder(f.requireContext()).setTitle("Change")
-            .setItems(arrayOf("The wording", "The time")) { _, i -> if (i == 0) reword(f, e, back) else retime(f, e, back) }
+            .setItems(arrayOf(tr(R.string.reminders__the_wording), tr(R.string.reminders__the_time))) { _, i -> if (i == 0) reword(f, e, back) else retime(f, e, back) }
             .setNegativeButton(android.R.string.cancel) { _, _ -> back() }.show()
     }
 
@@ -59,7 +59,7 @@ object RemindersScreen {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
         }
         val pad = (20 * ctx.resources.displayMetrics.density).toInt()
-        AlertDialog.Builder(ctx).setTitle("Remind me to…")
+        AlertDialog.Builder(ctx).setTitle(tr(R.string.reminders__remind_me_to))
             .setView(LinearLayout(ctx).apply { setPadding(pad, pad / 2, pad, 0); addView(input) })
             .setPositiveButton("Save") { _, _ ->
                 val t = input.text.toString().trim()
@@ -75,7 +75,7 @@ object RemindersScreen {
         DatePickerDialog(ctx, { _, y, m, d ->
             TimePickerDialog(ctx, { _, h, min ->
                 val at = LocalDateTime.of(y, m + 1, d, h, min).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-                if (at <= System.currentTimeMillis()) Toast.makeText(ctx, "That time has already passed.", Toast.LENGTH_LONG).show()
+                if (at <= System.currentTimeMillis()) Toast.makeText(ctx, tr(R.string.calendar_that_time_has_already_passed), Toast.LENGTH_LONG).show()
                 else Reminders.edit(ctx, e, e.text, at)
                 back()
             }, now.hour, now.minute, android.text.format.DateFormat.is24HourFormat(ctx)).show()

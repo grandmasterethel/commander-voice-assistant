@@ -21,41 +21,41 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 internal fun CommandExecutor.tellTime(place: String? = null): Outcome {
-    if (place == null) return Outcome("It's ${timeText(LocalDateTime.now())}.", kind = Kind.ANSWER)
+    if (place == null) return Outcome(tr(R.string.info_it_s, timeText(LocalDateTime.now())), kind = Kind.ANSWER)
     val name = app.errand.command.TimeZones.spoken(place)
     fun answer(zone: java.time.ZoneId, label: String): Outcome {
         val there = java.time.ZonedDateTime.now(zone)
         val day = when (java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), there.toLocalDate())) {
-            1L -> " tomorrow"; -1L -> " yesterday"; else -> ""
+            1L -> " " + tr(R.string.day_tomorrow); -1L -> " " + tr(R.string.day_yesterday); else -> ""
         }
-        return Outcome("In $label it's ${timeText(there.toLocalDateTime())}$day.", kind = Kind.ANSWER)
+        return Outcome(tr(R.string.info_in_it_s, label, timeText(there.toLocalDateTime()), day), kind = Kind.ANSWER)
     }
     app.errand.command.TimeZones.zoneFor(place)?.let { return answer(it, name) }
-    if (!prefs.onlineLookups) return Outcome("I don't know the time zone for $name.", kind = Kind.FAILED)
+    if (!prefs.onlineLookups) return Outcome(tr(R.string.info_i_don_t_know_the_time, name), kind = Kind.FAILED)
     return background {
-        val body = Net.get("https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=${Uri.encode(place)}")
+        val body = Net.get("https://geocoding-api.open-meteo.com/v1/search?count=1&language=${Lang.code}&name=${Uri.encode(place)}")
         val r = body?.let { runCatching { JSONObject(it).optJSONArray("results")?.optJSONObject(0) }.getOrNull() }
         val zone = r?.optString("timezone")?.let { runCatching { java.time.ZoneId.of(it) }.getOrNull() }
-        if (zone == null) Outcome("I don't know the time zone for $name.", kind = Kind.FAILED)
+        if (zone == null) Outcome(tr(R.string.info_i_don_t_know_the_time, name), kind = Kind.FAILED)
         else answer(zone, r.optString("name").ifEmpty { name })
     }
 }
 
 internal fun CommandExecutor.tellDate(c: Command.TellDate = Command.TellDate()): Outcome {
-    val full = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
+    val full = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(Lang.speechLocale)
     if (c.place != null) {
         val zone = app.errand.command.TimeZones.zoneFor(c.place)
-            ?: return Outcome("I don't know the time zone for ${app.errand.command.TimeZones.spoken(c.place)}.", kind = Kind.FAILED)
+            ?: return Outcome(tr(R.string.info_i_don_t_know_the_time, app.errand.command.TimeZones.spoken(c.place)), kind = Kind.FAILED)
         val there = java.time.ZonedDateTime.now(zone).toLocalDate()
-        return Outcome("In ${app.errand.command.TimeZones.spoken(c.place)} it's ${there.format(full)}.", kind = Kind.ANSWER)
+        return Outcome(tr(R.string.info_in_it_s_2, app.errand.command.TimeZones.spoken(c.place), there.format(full)), kind = Kind.ANSWER)
     }
-    val d = c.date ?: return Outcome("Today is ${LocalDate.now().format(full)}.", kind = Kind.ANSWER)
-    val label = when (d) {
-        LocalDate.now().plusDays(1) -> "Tomorrow is"
-        LocalDate.now().minusDays(1) -> "Yesterday was"
-        else -> if (d.isBefore(LocalDate.now())) "That was" else "That's"
-    }
-    return Outcome("$label ${d.format(full)}.", kind = Kind.ANSWER)
+    val d = c.date ?: return Outcome(tr(R.string.info_today_is, LocalDate.now().format(full)), kind = Kind.ANSWER)
+    val text = d.format(full)
+    return Outcome(when (d) {
+        LocalDate.now().plusDays(1) -> tr(R.string.info_tomorrow_is, text)
+        LocalDate.now().minusDays(1) -> tr(R.string.info_yesterday_was, text)
+        else -> if (d.isBefore(LocalDate.now())) tr(R.string.info_that_was, text) else tr(R.string.info_that_is, text)
+    }, kind = Kind.ANSWER)
 }
 
 internal fun CommandExecutor.battery(other: String? = null): Outcome {
@@ -66,16 +66,16 @@ internal fun CommandExecutor.battery(other: String? = null): Outcome {
     val charging = bm.isCharging || status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
     val left = if (charging) runCatching { bm.computeChargeTimeRemaining() }.getOrDefault(-1L) else -1L
     val tail = when {
-        charging && left > 0 -> ", charging. Full in about ${app.errand.command.Durations.describe(((left / 60000) * 60).toInt().coerceAtLeast(60))}"
-        charging -> ", charging"
+        charging && left > 0 -> tr(R.string.info_charging_full_in_about, Spoken.duration(((left / 60000) * 60).toInt().coerceAtLeast(60)))
+        charging -> tr(R.string.info_charging)
         else -> ""
     }
-    if (other != null) return Outcome("I can only check this phone's battery, not your $other. The phone is at $pct percent$tail.", kind = Kind.ANSWER)
-    return Outcome("Battery is at $pct percent$tail.", kind = Kind.ANSWER)
+    if (other != null) return Outcome(tr(R.string.info_i_can_only_check_this_phone, other, pct, tail), kind = Kind.ANSWER)
+    return Outcome(tr(R.string.info_battery_is_at_percent, pct, tail), kind = Kind.ANSWER)
 }
 
 internal fun CommandExecutor.calculate(c: Command.Calculate): Outcome {
-    val v = runCatching { Calc.eval(c.expression) }.getOrNull() ?: return Outcome("I couldn't work that out.", kind = Kind.FAILED)
+    val v = runCatching { Calc.eval(c.expression) }.getOrNull() ?: return Outcome(tr(R.string.info_i_couldn_t_work_that_out), kind = Kind.FAILED)
     val shown = c.expression.replace("%of", "% of").replace("sqrt", "√").replace("*", "×").replace("/", "÷").replace(Regex("\\s+"), " ")
     return Outcome("$shown = ${Calc.format(v)}", kind = Kind.ANSWER)
 }
@@ -93,7 +93,7 @@ private val engines = mapOf(
 
 internal fun CommandExecutor.openUrl(url: String): Outcome {
     start(preferring(prefs.browserApp, Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)))
-    return Outcome("Opening ${Uri.parse(url).host?.removePrefix("www.") ?: url}.", speak = false, closeNow = true)
+    return Outcome(tr(R.string.apps_opening, Uri.parse(url).host?.removePrefix("www.") ?: url), speak = false, closeNow = true)
 }
 
 internal fun CommandExecutor.webSearch(query: String): Outcome {
@@ -101,11 +101,11 @@ internal fun CommandExecutor.webSearch(query: String): Outcome {
     if (engine == "google" && prefs.browserApp.isEmpty() && !prefs.privacy.noGoogle) {
         val i = Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, query)
         if (i.resolveActivity(context.packageManager) != null) {
-            start(i); return Outcome("Searching for $query.", speak = false, closeNow = true)
+            start(i); return Outcome(tr(R.string.apps_searching_for, query), speak = false, closeNow = true)
         }
     }
     openUrl((engines[engine] ?: engines.getValue("google")) + Uri.encode(query))
-    return Outcome("Searching for $query.", speak = false, closeNow = true)
+    return Outcome(tr(R.string.apps_searching_for, query), speak = false, closeNow = true)
 }
 
 internal fun CommandExecutor.imageSearch(query: String): Outcome {
@@ -116,14 +116,14 @@ internal fun CommandExecutor.imageSearch(query: String): Outcome {
         else -> "https://www.google.com/search?tbm=isch&q="
     } + Uri.encode(query)
     openUrl(url)
-    return Outcome("Here are pictures of $query.", speak = false, closeNow = true)
+    return Outcome(tr(R.string.info_here_are_pictures_of, query), speak = false, closeNow = true)
 }
 
 // ---------- Dictionary ----------
 
 internal fun CommandExecutor.define(c: Command.Define): Outcome {
-    val fallback = { webSearch(if (c.synonyms) "synonyms for ${c.word}" else "define ${c.word}") }
-    if (prefs.privacy.offline) return Outcome("Looking up words needs the internet, and Commander is in offline mode.", kind = Kind.FAILED)
+    val fallback = { webSearch(if (c.synonyms) tr(R.string.info_synonyms_for, c.word) else "define ${c.word}") }
+    if (prefs.privacy.offline) return Outcome(tr(R.string.info_looking_up_words_needs_the_internet), kind = Kind.FAILED)
     if (!prefs.onlineLookups) return fallback()
     return background {
         val body = Net.get("https://api.dictionaryapi.dev/api/v2/entries/en/${Uri.encode(c.word)}") ?: return@background fallback()
@@ -138,7 +138,7 @@ internal fun CommandExecutor.define(c: Command.Define): Outcome {
                 for (j in 0 until defs.length()) defs.getJSONObject(j).optJSONArray("synonyms")?.let { a -> for (k in 0 until a.length()) syn += a.getString(k) }
             }
             if (syn.isEmpty()) return@background fallback()
-            Outcome("Synonyms for ${c.word}: ${syn.take(6).joinToString(", ")}.", kind = Kind.ANSWER)
+            Outcome(tr(R.string.info_synonyms_for_2, c.word, syn.take(6).joinToString(", ")), kind = Kind.ANSWER)
         } else {
             val m = meanings.getJSONObject(0)
             val def = m.getJSONArray("definitions").getJSONObject(0).getString("definition")
@@ -150,12 +150,12 @@ internal fun CommandExecutor.define(c: Command.Define): Outcome {
 // ---------- Weather (Open-Meteo, no account needed) ----------
 
 private fun wmo(code: Int) = when (code) {
-    0 -> "clear"; 1 -> "mostly clear"; 2 -> "partly cloudy"; 3 -> "overcast"
-    45, 48 -> "foggy"; 51, 53, 55 -> "drizzly"; 56, 57 -> "freezing drizzle"
-    61 -> "light rain"; 63 -> "rain"; 65 -> "heavy rain"; 66, 67 -> "freezing rain"
-    71 -> "light snow"; 73 -> "snow"; 75 -> "heavy snow"; 77 -> "snow grains"
-    80, 81 -> "rain showers"; 82 -> "heavy showers"; 85, 86 -> "snow showers"
-    95 -> "thunderstorms"; 96, 99 -> "thunderstorms with hail"; else -> "mixed conditions"
+    0 -> tr(R.string.wx_clear); 1 -> tr(R.string.info_mostly_clear); 2 -> tr(R.string.info_partly_cloudy); 3 -> tr(R.string.wx_overcast)
+    45, 48 -> tr(R.string.wx_foggy); 51, 53, 55 -> tr(R.string.wx_drizzly); 56, 57 -> tr(R.string.info_freezing_drizzle)
+    61 -> tr(R.string.info_light_rain); 63 -> tr(R.string.wx_rain); 65 -> tr(R.string.info_heavy_rain); 66, 67 -> tr(R.string.info_freezing_rain)
+    71 -> tr(R.string.info_light_snow); 73 -> tr(R.string.wx_snow); 75 -> tr(R.string.info_heavy_snow); 77 -> tr(R.string.info_snow_grains)
+    80, 81 -> tr(R.string.info_rain_showers); 82 -> tr(R.string.info_heavy_showers); 85, 86 -> tr(R.string.info_snow_showers)
+    95 -> tr(R.string.wx_thunderstorms); 96, 99 -> tr(R.string.info_thunderstorms_with_hail); else -> tr(R.string.info_mixed_conditions)
 }
 
 private data class Place(val lat: Double, val lon: Double, val name: String?)
@@ -174,26 +174,30 @@ private fun CommandExecutor.hasSavedHome() =
     PreferenceManager.getDefaultSharedPreferences(context).let { it.getString(Prefs.HOME_ADDRESS, "")!!.isNotBlank() || it.contains("place_home") }
 
 private fun geocode(name: String): Place? {
-    val body = Net.get("https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=${Uri.encode(name)}") ?: return null
+    val body = Net.get("https://geocoding-api.open-meteo.com/v1/search?count=1&language=${Lang.code}&name=${Uri.encode(name)}") ?: return null
     val r = JSONObject(body).optJSONArray("results")?.optJSONObject(0) ?: return null
     return Place(r.getDouble("latitude"), r.getDouble("longitude"), r.optString("name", name))
 }
 
 internal fun CommandExecutor.weather(c: Command.Weather): Outcome {
-    val day = when (c.dayOffset) { 0 -> "today"; 1 -> "tomorrow"; else -> dayText(LocalDate.now().plusDays(c.dayOffset.toLong())).removePrefix("on ") }
-    val fallback = { webSearch(listOfNotNull("weather", c.place, day.takeIf { c.dayOffset > 0 }).joinToString(" ")) }
-    if (prefs.privacy.offline) return Outcome("Weather needs the internet, and Commander is in offline mode.", kind = Kind.FAILED)
-    if (c.dayOffset < 0) return Outcome("I can only tell you the forecast, not past weather.", kind = Kind.FAILED)
+    val date = LocalDate.now().plusDays(c.dayOffset.coerceAtLeast(0).toLong())
+    val day = dayText(date)
+    // The day as a heading: "Today", "Friday", "December 18".
+    val dayName = when (c.dayOffset) { 0 -> tr(R.string.day_today); 1 -> tr(R.string.day_tomorrow)
+        in 2..6 -> Spoken.weekday(date.dayOfWeek); else -> date.format(java.time.format.DateTimeFormatter.ofPattern(tr(R.string.day_date_pattern), Lang.speechLocale)) }
+    val fallback = { webSearch(listOfNotNull(tr(R.string.wx_search), c.place, dayName.takeIf { c.dayOffset > 0 }).joinToString(" ")) }
+    if (prefs.privacy.offline) return Outcome(tr(R.string.info_weather_needs_the_internet_and_commander), kind = Kind.FAILED)
+    if (c.dayOffset < 0) return Outcome(tr(R.string.info_i_can_only_tell_you_the), kind = Kind.FAILED)
     if (!prefs.onlineLookups) return fallback()
     if (c.place == null && !has(Manifest.permission.ACCESS_COARSE_LOCATION) && !hasSavedHome())
-        return Outcome("To tell you the local weather I need your approximate location.", permissions = listOf(Manifest.permission.ACCESS_COARSE_LOCATION))
+        return Outcome(tr(R.string.info_to_tell_you_the_local_weather), permissions = listOf(Manifest.permission.ACCESS_COARSE_LOCATION))
     return background {
         val saved = c.place?.lowercase()?.let { p ->
             when (p) { "home", "my house", "the house" -> "home"; "work", "the office", "my office", "my work" -> "work"; else -> null }
         }
         val place = (when {
             saved != null -> Places.saved(context, saved, allowLookup = prefs.onlineLookups)?.let { Place(it.lat, it.lon, saved) }
-                ?: return@background Outcome("I don't know where $saved is yet. Set your $saved location in Commander's settings.", kind = Kind.FAILED)
+                ?: return@background Outcome(tr(R.string.info_i_don_t_know_where_is, saved, saved), kind = Kind.FAILED)
             c.place != null -> geocode(c.place)
             else -> here()
         }) ?: return@background fallback()
@@ -209,23 +213,22 @@ internal fun CommandExecutor.weather(c: Command.Weather): Outcome {
         val code = d.getJSONArray("weather_code").getInt(i)
         val rain = d.getJSONArray("precipitation_probability_max").optInt(i, -1)
         val snow = d.getJSONArray("snowfall_sum").optDouble(i, 0.0)
-        val where = place.name?.let { if (it == "home" || it == "work") " at $it" else " in $it" } ?: ""
+        val where = place.name?.let { when (it) { "home" -> tr(R.string.wx_at_home); "work" -> tr(R.string.wx_at_work); else -> tr(R.string.wx_in_place, it) } } ?: ""
         val deg = "°"
         if (c.week) {
             // The week ahead: the range of highs, and which days rain is likely.
             val days = (1..7).filter { it < d.getJSONArray("time").length() }
             val highs = days.map { d.getJSONArray("temperature_2m_max").getDouble(it).roundToInt() }
             val wet = days.filter { d.getJSONArray("precipitation_probability_max").optInt(it, 0) >= 50 }
-                .map { LocalDate.now().plusDays(it.toLong()).dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, Locale.getDefault()) }
-            val rainText = when { wet.isEmpty() -> "little chance of rain"; wet.size == 1 -> "rain likely on ${wet[0]}"
-                else -> "rain likely on " + wet.dropLast(1).joinToString(", ") + " and " + wet.last() }
-            return@background Outcome("The week ahead$where: highs from ${highs.min()}$deg to ${highs.max()}$deg, $rainText.", kind = Kind.ANSWER)
+                .map { Spoken.weekday(LocalDate.now().plusDays(it.toLong()).dayOfWeek) }
+            val rainText = if (wet.isEmpty()) tr(R.string.info_little_chance_of_rain) else tr(R.string.info_rain_likely_on, Spoken.list(wet))
+            return@background Outcome(tr(R.string.info_the_week_ahead_highs_from_to, where, highs.min(), deg, highs.max(), deg, rainText), kind = Kind.ANSWER)
         }
-        val summary = "$day${if (c.dayOffset == 0) "" else where}: ${wmo(code)}, high $hi$deg, low $lo$deg" + (if (rain > 0) ", $rain% chance of rain" else "") + "."
-        val now = if (c.dayOffset == 0) j.optJSONObject("current")?.let { "It's ${it.getDouble("temperature_2m").roundToInt()}$deg and ${wmo(it.getInt("weather_code"))}$where right now. " } ?: "" else ""
+        val summary = tr(R.string.wx_summary, dayName + (if (c.dayOffset == 0) "" else where), wmo(code), "$hi$deg", "$lo$deg") + (if (rain > 0) tr(R.string.info_chance_of_rain, rain) else "") + "."
+        val now = if (c.dayOffset == 0) j.optJSONObject("current")?.let { tr(R.string.info_it_s_and_right_now, it.getDouble("temperature_2m").roundToInt(), deg, wmo(it.getInt("weather_code")), where) } ?: "" else ""
         val answer = when (c.question) {
-            WeatherQuestion.RAIN -> if (rain >= 40 || code in 51..67 || code in 80..82 || code >= 95) "Yes, rain is likely $day ($rain% chance)$where. " else "Rain is unlikely $day$where${if (rain >= 0) " ($rain% chance)" else ""}. "
-            WeatherQuestion.SNOW -> if (snow > 0 || code in 71..77 || code in 85..86) "Yes, snow is expected $day$where. " else "No snow expected $day$where. "
+            WeatherQuestion.RAIN -> if (rain >= 40 || code in 51..67 || code in 80..82 || code >= 95) tr(R.string.info_yes_rain_is_likely_chance, day, rain, where) else tr(R.string.info_rain_is_unlikely, day, where, if (rain >= 0) tr(R.string.wx_chance_paren, rain) else "")
+            WeatherQuestion.SNOW -> if (snow > 0 || code in 71..77 || code in 85..86) tr(R.string.info_yes_snow_is_expected, day, where) else tr(R.string.info_no_snow_expected, day, where)
             WeatherQuestion.HOT, WeatherQuestion.COLD -> ""
             WeatherQuestion.GENERAL -> ""
         }

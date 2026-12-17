@@ -15,20 +15,20 @@ object HomeAssistantSettings {
 
     fun summary(f: Fragment): String {
         val p = Prefs(f.requireContext())
-        if (p.privacy.offline) return "Off at the Offline privacy level, which makes no network requests"
-        if (!p.haConnected) return "Control your lights and devices by voice, and hear your Home Assistant alerts"
+        if (p.privacy.offline) return tr(R.string.home_assis_off_at_the_offline_privacy_level)
+        if (!p.haConnected) return tr(R.string.home_assis_control_your_lights_and_devices_by)
         val uses = listOfNotNull(
-            "voice control".takeIf { p.haVoice },
-            "alerts read aloud".takeIf { p.haAlerts },
-        ).ifEmpty { listOf("nothing turned on") }
-        return "✓ Connected to ${p.haAddresses.first()}: ${uses.joinToString(" and ")}"
+            tr(R.string.home_assis_voice_control).takeIf { p.haVoice },
+            tr(R.string.home_assis_alerts_read_aloud).takeIf { p.haAlerts },
+        ).ifEmpty { listOf(tr(R.string.home_assis_nothing_turned_on)) }
+        return tr(R.string.home_assis_connected_to, p.haAddresses.first(), uses.joinToString(" and "))
     }
 
     fun show(f: Fragment, onChanged: () -> Unit) {
         val p = Prefs(f.requireContext())
         if (p.privacy.offline) {
             AlertDialog.Builder(f.requireContext())
-                .setMessage("At the Offline privacy level Commander makes no network requests, so it can't talk to Home Assistant. Choose Standard or No Google to connect.")
+                .setMessage(tr(R.string.home_assis_at_the_offline_privacy_level_commander))
                 .setPositiveButton("OK", null).show()
             return
         }
@@ -40,21 +40,21 @@ object HomeAssistantSettings {
         val sp = PreferenceManager.getDefaultSharedPreferences(ctx)
         val p = Prefs(ctx)
         val names = arrayOf(
-            "Control your home by voice: requests Commander doesn't know go to Home Assistant's Assist",
-            "Read out Home Assistant alerts while connected to the devices chosen under “Announce new messages”",
+            tr(R.string.home_assis_control_your_home_by_voice_requests),
+            tr(R.string.home_assis_read_out_home_assistant_alerts_while),
         )
         val on = booleanArrayOf(p.haVoice, p.haAlerts)
         AlertDialog.Builder(ctx)
-            .setTitle("Home Assistant: ${p.haAddresses.first()}")
+            .setTitle(tr(R.string.home_assis_home_assistant, p.haAddresses.first()))
             .setMultiChoiceItems(names, on) { _, i, checked -> on[i] = checked }
             .setPositiveButton("Done") { _, _ ->
                 sp.edit { putBoolean(Prefs.HA_VOICE, on[0]); putBoolean(Prefs.HA_ALERTS, on[1]) }
                 if (on[1] && (Prefs(ctx).announceDevices.isEmpty() || !MediaListener.enabled(ctx)))
-                    toast(f, "For alerts, allow notification access (“Read notifications aloud”) and choose your car under “Announce new messages”.")
+                    toast(f, tr(R.string.home_assis_for_alerts_allow_notification_access_read))
                 onChanged()
             }
             .setNeutralButton("Disconnect") { _, _ ->
-                AlertDialog.Builder(ctx).setMessage("Disconnect from Home Assistant? Commander forgets the address and token.")
+                AlertDialog.Builder(ctx).setMessage(tr(R.string.home_assis_disconnect_from_home_assistant_commander_forgets))
                     .setPositiveButton("Disconnect") { _, _ ->
                         sp.edit { remove(Prefs.HA_URL); remove(Prefs.HA_URL2); remove(Prefs.HA_TOKEN) }
                         onChanged()
@@ -73,29 +73,29 @@ object HomeAssistantSettings {
             inputType = if (secret) InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
                 else InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
         }
-        val url = field("Address, e.g. http://homeassistant.local:8123", sp.getString(Prefs.HA_URL, "")!!)
-        val url2 = field("Second address (optional)", sp.getString(Prefs.HA_URL2, "")!!)
-        val token = field("Long-lived access token", sp.getString(Prefs.HA_TOKEN, "")!!, secret = true)
+        val url = field(tr(R.string.home_assis_address_e_g_http_homeassistant_local), sp.getString(Prefs.HA_URL, "")!!)
+        val url2 = field(tr(R.string.home_assis_second_address_optional), sp.getString(Prefs.HA_URL2, "")!!)
+        val token = field(tr(R.string.home_assis_long_lived_access_token), sp.getString(Prefs.HA_TOKEN, "")!!, secret = true)
         val help = TextView(ctx).apply {
-            text = "The address you use to open Home Assistant. If you have one for home and one for away (such as Tailscale), add both: Commander tries the second when the first doesn't answer.\n\n" +
-                "For the token, open Home Assistant, tap your name (bottom left) → Security → Long-lived access tokens → Create token, then copy it here. " +
-                "It stays on this phone and is only sent to your Home Assistant."
+            text = tr(R.string.home_assis_the_address_you_use_to_open) +
+                tr(R.string.home_assis_for_the_token_open_home_assistant) +
+                tr(R.string.home_assis_it_stays_on_this_phone_and)
         }
         val box = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL; setPadding(pad, pad / 2, pad, 0)
             addView(url); addView(url2); addView(token); addView(help)
         }
         AlertDialog.Builder(ctx)
-            .setTitle("Connect to Home Assistant")
+            .setTitle(tr(R.string.home_assis_connect_to_home_assistant))
             .setView(android.widget.ScrollView(ctx).apply { addView(box) })
             .setPositiveButton("Connect") { _, _ ->
                 val a = HomeAssistant.normalise(url.text.toString())
                 val b = url2.text.toString().takeIf { it.isNotBlank() }?.let { HomeAssistant.normalise(it) ?: "" }
                 val t = token.text.toString().trim()
                 when {
-                    a == null -> toast(f, "That address doesn't look right.")
-                    b == "" -> toast(f, "The second address doesn't look right.")
-                    t.isEmpty() -> toast(f, "Paste a long-lived access token from Home Assistant.")
+                    a == null -> toast(f, tr(R.string.home_assis_that_address_doesn_t_look_right))
+                    b == "" -> toast(f, tr(R.string.home_assis_the_second_address_doesn_t_look))
+                    t.isEmpty() -> toast(f, tr(R.string.home_assis_paste_a_long_lived_access_token))
                     else -> test(f, listOfNotNull(a, b), t, onChanged)
                 }
             }
@@ -111,7 +111,7 @@ object HomeAssistantSettings {
             f.activity?.runOnUiThread {
                 if (!f.isAdded) return@runOnUiThread
                 if (problem != null) {
-                    AlertDialog.Builder(f.requireContext()).setTitle("Couldn't connect").setMessage(problem)
+                    AlertDialog.Builder(f.requireContext()).setTitle(tr(R.string.home_assis_couldn_t_connect)).setMessage(problem)
                         .setPositiveButton("OK", null).show()
                     return@runOnUiThread
                 }
@@ -120,7 +120,7 @@ object HomeAssistantSettings {
                     putString(Prefs.HA_TOKEN, token)
                 }
                 onChanged()
-                toast(f, "Connected to Home Assistant. Try “turn on the kitchen light”.")
+                toast(f, tr(R.string.home_assis_connected_to_home_assistant_try_turn))
                 manage(f, onChanged)
             }
         }.start()

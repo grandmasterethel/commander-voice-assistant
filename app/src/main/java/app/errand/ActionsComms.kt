@@ -51,8 +51,8 @@ private fun spokenNumber(s: String): String? {
  */
 private fun choosePerson(spoken: String, matches: List<Person>, then: (Person) -> Outcome): Outcome {
     val names = matches.map { it.name }
-    val question = if (matches.size <= 3) "Which ${cap(spoken)}: ${names.dropLast(1).joinToString(", ")} or ${names.last()}?"
-        else "I found ${matches.size} contacts called ${cap(spoken)}. Which one? Say the full name."
+    val question = if (matches.size <= 3) tr(R.string.comms_which_or, cap(spoken), names.dropLast(1).joinToString(", "), names.last())
+        else tr(R.string.comms_i_found_contacts_called_which_one, matches.size, cap(spoken))
     return Outcome(question, kind = Kind.ANSWER, ask = CommandExecutor.Ask.Choose(names) { i -> then(matches[i]) })
 }
 
@@ -60,10 +60,10 @@ private fun cap(s: String) = s.split(' ').joinToString(" ") { w -> w.replaceFirs
 
 internal fun CommandExecutor.call(c: Command.Call): Outcome {
     spokenNumber(c.who)?.let { return dial(it, c.who) }
-    if (!has(Manifest.permission.READ_CONTACTS)) return Outcome("I need to see your contacts to call people by name.", permissions = listOf(Manifest.permission.READ_CONTACTS))
+    if (!has(Manifest.permission.READ_CONTACTS)) return Outcome(tr(R.string.comms_i_need_to_see_your_contacts), permissions = listOf(Manifest.permission.READ_CONTACTS))
     val matches = Fuzzy.top(c.who, people("phone")) { it.name }
     return when (matches.size) {
-        0 -> Outcome("I couldn't find ${c.who} in your contacts.", kind = Kind.FAILED)
+        0 -> Outcome(tr(R.string.comms_i_couldn_t_find_in_your, c.who), kind = Kind.FAILED)
         1 -> dial(matches[0].number!!, matches[0].name)
         else -> choosePerson(c.who, matches) { p -> dial(p.number!!, p.name) }
     }
@@ -71,10 +71,10 @@ internal fun CommandExecutor.call(c: Command.Call): Outcome {
 
 private fun CommandExecutor.dial(number: String, name: String): Outcome {
     if (prefs.callDirect) {
-        if (!has(Manifest.permission.CALL_PHONE)) return Outcome("Allow phone calls so I can dial for you.", permissions = listOf(Manifest.permission.CALL_PHONE))
+        if (!has(Manifest.permission.CALL_PHONE)) return Outcome(tr(R.string.comms_allow_phone_calls_so_i_can), permissions = listOf(Manifest.permission.CALL_PHONE))
         start(Intent(Intent.ACTION_CALL, Uri.fromParts("tel", number, null)))
     } else start(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)))
-    return Outcome("Calling $name.", speak = false, closeNow = true)
+    return Outcome(tr(R.string.comms_calling, name), speak = false, closeNow = true)
 }
 
 /** Where a message goes: the SMS app, or a chat app ([messenger] null for an "Other app" choice). */
@@ -86,11 +86,11 @@ private class Target(val pkg: String?, val label: String, val sms: Boolean, val 
 
 /** "sms" → the SMS app; null → the chosen messenger (or SMS if none); a key → that chat app if installed. */
 private fun CommandExecutor.target(app: String?): Target? {
-    fun smsTarget() = Target(prefs.smsApp.ifEmpty { null } ?: Telephony.Sms.getDefaultSmsPackage(context), "your messages app", true, null)
+    fun smsTarget() = Target(prefs.smsApp.ifEmpty { null } ?: Telephony.Sms.getDefaultSmsPackage(context), tr(R.string.comms_your_messages_app), true, null)
     return when (app) {
         "sms" -> smsTarget()
         null -> prefs.messengerApp.takeIf { it.isNotEmpty() && apps.isInstalled(it) }
-            ?.let { p -> Target(p, Messengers.byPackage(p)?.label ?: apps.label(p) ?: "the app", false, Messengers.byPackage(p)) }
+            ?.let { p -> Target(p, Messengers.byPackage(p)?.label ?: apps.label(p) ?: tr(R.string.comms_the_app), false, Messengers.byPackage(p)) }
             ?: smsTarget()
         else -> Messengers.byKey(app)?.let { m -> Messengers.installedPackage(context, m, prefs.messengerApp)?.let { Target(it, m.label, false, m) } }
     }
@@ -98,13 +98,13 @@ private fun CommandExecutor.target(app: String?): Target? {
 
 internal fun CommandExecutor.text(c: Command.Text): Outcome {
     val target = target(c.app)
-        ?: return Outcome("${Messengers.byKey(c.app.orEmpty())?.label ?: "That app"} isn't installed.", kind = Kind.FAILED)
+        ?: return Outcome(tr(R.string.app_not_installed, Messengers.byKey(c.app.orEmpty())?.label ?: tr(R.string.that_app)), kind = Kind.FAILED)
     var who = c.who
     var body = c.body
     val canSeeContacts = has(Manifest.permission.READ_CONTACTS)
     val needsContacts = target.needsNumber && ((who != null && spokenNumber(who) == null) || c.combined != null)
     if (needsContacts && !canSeeContacts)
-        return Outcome("I need to see your contacts to message people by name.", permissions = listOf(Manifest.permission.READ_CONTACTS))
+        return Outcome(tr(R.string.comms_i_need_to_see_your_contacts_2), permissions = listOf(Manifest.permission.READ_CONTACTS))
     val contacts by lazy { if (canSeeContacts) people("phone") else emptyList() }
     var matches: List<Person> = emptyList()
     if (c.combined != null) {
@@ -123,10 +123,10 @@ internal fun CommandExecutor.text(c: Command.Text): Outcome {
     /** Carries on once the person is known (null: no contact match, e.g. a chat app that only needs a name). */
     fun proceed(p: Person?): Outcome {
         val number = spokenNum ?: p?.number
-        if (number == null && target.needsNumber) return Outcome("I couldn't find ${who ?: "them"} in your contacts.", kind = Kind.FAILED)
-        val name = p?.name ?: who ?: number ?: "them"
+        if (number == null && target.needsNumber) return Outcome(tr(R.string.comms_i_couldn_t_find_in_your, who ?: tr(R.string.them)), kind = Kind.FAILED)
+        val name = p?.name ?: who ?: number ?: tr(R.string.them)
         // No message yet: ask for it, then carry on as if it had been said.
-        if (message.isNullOrBlank()) return Outcome("What's the message?", kind = Kind.ANSWER,
+        if (message.isNullOrBlank()) return Outcome(tr(R.string.comms_what_s_the_message), kind = Kind.ANSWER,
             ask = CommandExecutor.Ask.Dictate { text -> compose(target, number, name, text) })
         return compose(target, number, name, message)
     }
@@ -137,9 +137,9 @@ internal fun CommandExecutor.text(c: Command.Text): Outcome {
 /** With "Send messages for me" on: read the message back, and send it on yes. Otherwise open it ready to send. */
 private fun CommandExecutor.compose(t: Target, number: String?, name: String, body: String): Outcome {
     if (!prefs.autoSend) return openMessage(t, number, name, body)
-    return Outcome("I got \u201c$body\u201d. Send it to $name?", kind = Kind.ANSWER, ask = CommandExecutor.Ask.YesNo(
+    return Outcome(tr(R.string.comms_i_got_send_it_to, body, name), kind = Kind.ANSWER, ask = CommandExecutor.Ask.YesNo(
         onYes = { sendMessage(t, number, name, body) },
-        onNo = { Outcome("OK, I won't send it.") },
+        onNo = { Outcome(tr(R.string.comms_ok_i_won_t_send_it)) },
     ))
 }
 
@@ -150,10 +150,10 @@ private fun CommandExecutor.compose(t: Target, number: String?, name: String, bo
 private fun CommandExecutor.sendMessage(t: Target, number: String?, name: String, body: String): Outcome =
     if (t.sms) {
         number?.let { sendSms(it, name, body) } ?: openMessage(t, number, name, body,
-            if (has(Manifest.permission.SEND_SMS)) null else "To send texts for you, I need permission to send SMS.")
+            if (has(Manifest.permission.SEND_SMS)) null else tr(R.string.comms_to_send_texts_for_you_i))
     } else {
         t.pkg?.let { replyByNotification(it, name, body) }
-            ?: openMessage(t, number, name, body, "${t.label} only lets me send a reply to a message from $name.")
+            ?: openMessage(t, number, name, body, tr(R.string.comms_only_lets_me_send_a_reply, t.label, name))
     }
 
 /** Sends an SMS from the default SIM. A failure later is reported by [SmsSentReceiver]. Null if it can't be sent. */
@@ -168,7 +168,7 @@ private fun CommandExecutor.sendSms(number: String, name: String, body: String):
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         sms.sendMultipartTextMessage(number, null, parts, ArrayList(parts.map { sent }), null)
         android.util.Log.i("Errand", "sms sent (${parts.size} part(s))")
-        Outcome("Sent to $name.")
+        Outcome(tr(R.string.comms_sent_to, name))
     } catch (e: Exception) {
         android.util.Log.w("Errand", "sms failed: $e")
         null
@@ -187,26 +187,26 @@ private fun CommandExecutor.openMessage(t: Target, number: String?, name: String
         if (note == null) Outcome(msg, speak = !quiet, closeNow = true) else Outcome("$note $msg", closeNow = true)
     val share = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, body).setPackage(t.pkg)
     fun shareOrCopy(): Outcome = when {
-        start(share) -> done("Pick $name in ${t.label}, then send. Your message is filled in.")
+        start(share) -> done(tr(R.string.comms_pick_in_then_send_your_message, name, t.label))
         t.pkg != null && context.packageManager.getLaunchIntentForPackage(t.pkg)?.let { start(it) } == true ->
-            { copy(body); done("I've copied your message. Find $name in ${t.label}, paste it and send.") }
-        else -> Outcome("I couldn't open ${t.label}.", kind = Kind.FAILED)
+            { copy(body); done(tr(R.string.comms_i_ve_copied_your_message_find, name, t.label)) }
+        else -> Outcome(tr(R.string.couldnt_open, t.label), kind = Kind.FAILED)
     }
     if (t.sms) {
         val i = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${number.orEmpty()}")).putExtra("sms_body", body)
-        if (!start(Intent(i).setPackage(t.pkg)) && !start(i)) return Outcome("I couldn't find an app to send texts.", kind = Kind.FAILED)
-        return done("Your message to $name is ready. Tap send when it looks right.", quiet = true)
+        if (!start(Intent(i).setPackage(t.pkg)) && !start(i)) return Outcome(tr(R.string.comms_i_couldn_t_find_an_app), kind = Kind.FAILED)
+        return done(tr(R.string.comms_your_message_to_is_ready_tap, name), quiet = true)
     }
     return when (t.link) {
         Messengers.Link.WHATSAPP -> {
             val i = Intent(Intent.ACTION_VIEW, Uri.parse("https://api.whatsapp.com/send?phone=${e164.orEmpty().removePrefix("+")}&text=${Uri.encode(body)}")).setPackage(t.pkg)
-            if (start(i)) done("Your message to $name is ready. Tap send when it looks right.", quiet = true) else shareOrCopy()
+            if (start(i)) done(tr(R.string.comms_your_message_to_is_ready_tap, name), quiet = true) else shareOrCopy()
         }
         Messengers.Link.SIGNAL, Messengers.Link.TELEGRAM -> {
             val uri = if (t.link == Messengers.Link.SIGNAL) "https://signal.me/#p/$e164" else "tg://resolve?phone=${e164.orEmpty().removePrefix("+")}"
             if (start(Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(t.pkg))) {
                 copy(body)
-                done("${t.label} opens without the message filled in, so I've copied it. Paste it into the chat with $name and send.")
+                done(tr(R.string.comms_opens_without_the_message_filled_in, t.label, name))
             } else shareOrCopy()
         }
         Messengers.Link.SHARE -> shareOrCopy()
@@ -224,10 +224,10 @@ internal fun CommandExecutor.email(c: Command.Email): Outcome {
     if (who != null) {
         val spokenAddr = who.lowercase().replace(" at ", "@").replace(" dot ", ".").replace(" ", "")
         address = if (Regex("^[\\w.+-]+@[\\w-]+\\.[\\w.]+$").matches(spokenAddr)) spokenAddr else {
-            if (!has(Manifest.permission.READ_CONTACTS)) return Outcome("I need to see your contacts to email people by name.", permissions = listOf(Manifest.permission.READ_CONTACTS))
+            if (!has(Manifest.permission.READ_CONTACTS)) return Outcome(tr(R.string.comms_i_need_to_see_your_contacts_3), permissions = listOf(Manifest.permission.READ_CONTACTS))
             val matches = Fuzzy.top(who, people("email")) { it.name }
             when (matches.size) {
-                0 -> return Outcome("I couldn't find an email address for $who.", kind = Kind.FAILED)
+                0 -> return Outcome(tr(R.string.comms_i_couldn_t_find_an_email, who), kind = Kind.FAILED)
                 1 -> matches[0].email!!
                 else -> return choosePerson(who, matches) { p -> email(c.copy(who = p.email)) }
             }
@@ -237,5 +237,5 @@ internal fun CommandExecutor.email(c: Command.Email): Outcome {
     val i = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$address" + if (q.isNotEmpty()) "?$q" else ""))
         .apply { c.subject?.let { putExtra(Intent.EXTRA_SUBJECT, it) }; c.body?.let { putExtra(Intent.EXTRA_TEXT, it) } }
     start(preferring(prefs.emailApp, i))
-    return Outcome("Your email is ready to review.", speak = false, closeNow = true)
+    return Outcome(tr(R.string.comms_your_email_is_ready_to_review), speak = false, closeNow = true)
 }

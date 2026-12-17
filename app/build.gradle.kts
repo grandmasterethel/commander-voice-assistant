@@ -21,8 +21,8 @@ android {
         applicationId = "io.github.grandmasterethel.commander"
         minSdk = 30
         targetSdk = 37
-        versionCode = 108
-        versionName = "1.0.8"
+        versionCode = 109
+        versionName = "1.0.9"
     }
 
     // One APK per processor type, so phones (arm64) don't carry the 32-bit libraries that older devices

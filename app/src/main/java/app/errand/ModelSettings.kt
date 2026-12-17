@@ -17,8 +17,8 @@ object ModelSettings {
 
     fun summary(f: Fragment): String {
         val have = ExtraModels.all.filter { ExtraModels.installed(f.requireContext(), it) }
-        return if (have.isEmpty()) "Optional extra recognizers you can download: VoxNexus, Kroko and NeMo (live words) and Parakeet (whole sentence)"
-        else "Downloaded: " + have.joinToString(", ") { it.name } + ". Tap to manage"
+        return if (have.isEmpty()) tr(R.string.modelset_optional_extra_recognizers_you_can_download)
+        else "Downloaded: " + have.joinToString(", ") { it.name } + tr(R.string.modelset_tap_to_manage)
     }
 
     /** The list of models: tap one to download, use or delete it. */
@@ -28,7 +28,7 @@ object ModelSettings {
             m.name + if (ExtraModels.installed(ctx, m)) " ✓ downloaded" else " (${m.downloadMb} MB)"
         }
         AlertDialog.Builder(ctx)
-            .setTitle("Extra speech models")
+            .setTitle(tr(R.string.modelset_extra_speech_models))
             .setItems(labels.toTypedArray()) { _, i -> manage(f, ExtraModels.all[i], onChanged) }
             .setNegativeButton("Close", null)
             .show()
@@ -41,7 +41,7 @@ object ModelSettings {
             AlertDialog.Builder(ctx)
                 .setTitle(m.name)
                 .setMessage(about(m))
-                .setPositiveButton("Use it") { _, _ -> use(f, m); onChanged() }
+                .setPositiveButton(tr(R.string.modelset_use_it)) { _, _ -> use(f, m); onChanged() }
                 .setNeutralButton("Delete") { _, _ ->
                     ExtraModels.delete(ctx, m)
                     val sp = PreferenceManager.getDefaultSharedPreferences(ctx)
@@ -54,14 +54,14 @@ object ModelSettings {
             return
         }
         when {
-            BuildConfig.OFFLINE -> { toast(f, "Downloads need the full version of Commander: this one has no internet access."); return }
-            Prefs(ctx).privacy.offline -> { toast(f, "Your privacy level is Offline. Change it to download models."); return }
+            BuildConfig.OFFLINE -> { toast(f, tr(R.string.modelset_downloads_need_the_full_version_of)); return }
+            Prefs(ctx).privacy.offline -> { toast(f, tr(R.string.modelset_your_privacy_level_is_offline_change)); return }
         }
         AlertDialog.Builder(ctx)
-            .setTitle("Download ${m.name}?")
-            .setMessage(about(m) + "\n\nDownload: about ${m.downloadMb} MB. Wi-Fi recommended.")
+            .setTitle(tr(R.string.modelset_download, m.name))
+            .setMessage(about(m) + tr(R.string.modelset_download_about_mb_wi_fi_recommended, m.downloadMb))
             .setPositiveButton(if (m.needsToken) "Next" else "Download") { _, _ -> if (m.needsToken) askToken(f, m, onChanged) else download(f, m, null, onChanged) }
-            .setNeutralButton("Model page") { _, _ -> open(f, m.pageUrl) }
+            .setNeutralButton(tr(R.string.modelset_model_page)) { _, _ -> open(f, m.pageUrl) }
             .setNegativeButton("Cancel", null)
             .show()
     }
@@ -69,25 +69,25 @@ object ModelSettings {
 
     private fun about(m: ExtraModels.Model) = when (m.id) {
         ExtraModels.PARAKEET.id ->
-            "NVIDIA's Parakeet: very accurate English recognition, running on the phone.\n\n" +
-                "⚠ It works on the whole sentence: no words appear while you speak; they come all at once after you stop.\n\n" +
-                "⚠ Commander decides you've stopped when it goes quiet. With a lot of background noise (a loud car, wind, music) " +
-                "it may keep listening until its ${SherpaListener.MAX_OFFLINE_MS / 1000}-second limit.\n\n" +
-                "Needs more memory than the others, so it may be slow or fail on older devices. Licence: CC BY 4.0 (NVIDIA)."
+            tr(R.string.modelset_nvidia_s_parakeet_very_accurate_english) +
+                tr(R.string.modelset_it_works_on_the_whole_sentence) +
+                tr(R.string.modelset_commander_decides_you_ve_stopped_when) +
+                tr(R.string.modelset_it_may_keep_listening_until_its, SherpaListener.MAX_OFFLINE_MS / 1000) +
+                tr(R.string.modelset_needs_more_memory_than_the_others)
         ExtraModels.KROKO.id ->
-            "Kroko, by Banafo: a small, fast English model that shows words as you speak. Built for low-power devices, " +
-                "so it's a good choice for older phones and smart displays.\n\n" +
-                "Open source: CC BY-SA 4.0 (Banafo's community model). No account needed."
+            tr(R.string.modelset_kroko_by_banafo_a_small_fast) +
+                tr(R.string.modelset_so_it_s_a_good_choice) +
+                tr(R.string.modelset_open_source_cc_by_sa_banafo)
         ExtraModels.NEMO_STREAMING.id ->
-            "NVIDIA's streaming FastConformer: English recognition that shows words as you speak, trained on a large mix of everyday speech.\n\n" +
-                "Bigger than Kroko, so it needs more memory and may lag on older devices.\n\n" +
-                "Open: CC BY 4.0 (NVIDIA). No account needed."
+            tr(R.string.modelset_nvidia_s_streaming_fastconformer_english_recognition) +
+                tr(R.string.modelset_bigger_than_kroko_so_it_needs) +
+                tr(R.string.modelset_open_cc_by_nvidia_no_account)
         else ->
-            "A small, fast English model that shows words as you speak, like the built-in offline one, but aims to be more accurate.\n\n" +
-                "It's new, and its accuracy claims haven't been checked independently yet.\n\n" +
-                "Licence: free for personal use (VoxNexus ASR Community License). Powered by VoxNexus.\n\n" +
-                "To download it you need a free Hugging Face account: open the model page, sign in, and accept the licence. " +
-                "Then create an access token (Settings → Access Tokens, type “Read”)."
+            tr(R.string.modelset_a_small_fast_english_model_that) +
+                tr(R.string.modelset_it_s_new_and_its_accuracy) +
+                tr(R.string.modelset_licence_free_for_personal_use_voxnexus) +
+                tr(R.string.modelset_to_download_it_you_need_a) +
+                tr(R.string.modelset_then_create_an_access_token_settings)
     }
 
     private fun askToken(f: Fragment, m: ExtraModels.Model, onChanged: () -> Unit) {
@@ -103,12 +103,12 @@ object ModelSettings {
             addView(input, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
         AlertDialog.Builder(ctx)
-            .setTitle("Hugging Face access token")
-            .setMessage("Paste a “Read” token from huggingface.co/settings/tokens, from the account that accepted the licence. " +
-                "It's used only for this download and isn't saved.")
+            .setTitle(tr(R.string.modelset_hugging_face_access_token))
+            .setMessage(tr(R.string.modelset_paste_a_read_token_from_huggingface) +
+                tr(R.string.modelset_it_s_used_only_for_this))
             .setView(box)
             .setPositiveButton("Download") { _, _ -> download(f, m, ExtraModels.cleanToken(input.text.toString()), onChanged) }
-            .setNeutralButton("Get a token") { _, _ -> open(f, "https://huggingface.co/settings/tokens") }
+            .setNeutralButton(tr(R.string.modelset_get_a_token)) { _, _ -> open(f, "https://huggingface.co/settings/tokens") }
             .setNegativeButton("Cancel", null)
             .show()
     }
@@ -132,20 +132,20 @@ object ModelSettings {
                     }
                 }, { cancelled.get() })
                 null
-            } catch (_: ExtraModels.Cancelled) { "Download cancelled."
+            } catch (_: ExtraModels.Cancelled) { tr(R.string.modelset_download_cancelled)
             } catch (e: ExtraModels.NotAllowed) {
                 e.message
-            } catch (e: Exception) { "Download failed: ${e.message ?: "no connection?"}" }
+            } catch (e: Exception) { tr(R.string.modelset_download_failed, e.message ?: "no connection?") }
             main.post {
                 runCatching { dialog.dismiss() }
                 if (error != null) {
                     if (f.isAdded) AlertDialog.Builder(activity).setTitle("${m.name} didn't download").setMessage(error)
-                        .setPositiveButton("OK", null).apply { if (m.needsToken) setNeutralButton("Model page") { _, _ -> open(f, m.pageUrl) } }.show()
+                        .setPositiveButton("OK", null).apply { if (m.needsToken) setNeutralButton(tr(R.string.modelset_model_page)) { _, _ -> open(f, m.pageUrl) } }.show()
                     else Toast.makeText(ctx, error, Toast.LENGTH_LONG).show()
                     return@post
                 }
                 PreferenceManager.getDefaultSharedPreferences(ctx).edit().putString(Prefs.RECOGNIZER, m.id).apply()
-                Toast.makeText(ctx, "${m.name} is ready and now used for speech recognition.", Toast.LENGTH_LONG).show()
+                Toast.makeText(ctx, tr(R.string.modelset_is_ready_and_now_used_for, m.name), Toast.LENGTH_LONG).show()
                 if (f.isAdded) onChanged()
             }
         }.start()
@@ -153,7 +153,7 @@ object ModelSettings {
 
     private fun use(f: Fragment, m: ExtraModels.Model) {
         PreferenceManager.getDefaultSharedPreferences(f.requireContext()).edit().putString(Prefs.RECOGNIZER, m.id).apply()
-        toast(f, "Using ${m.name} for speech recognition.")
+        toast(f, tr(R.string.modelset_using_for_speech_recognition, m.name))
     }
 
     internal fun open(f: Fragment, url: String) { runCatching { f.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }

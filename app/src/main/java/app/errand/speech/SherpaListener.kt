@@ -1,5 +1,8 @@
 package app.errand.speech
 
+import app.errand.R
+import app.errand.tr
+
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -41,13 +44,13 @@ class SherpaListener(
 
     override fun start() {
         if (!ExtraModels.installed(context, model)) {
-            cb.onError("${model.name} isn't downloaded. Get it in Settings, under Speech recognition.", true); return
+            cb.onError(tr(R.string.sherpa_lis_isn_t_downloaded_get_it_in, model.name), true); return
         }
         val prefs = app.errand.Prefs(context)
         try {
             MicHub.acquire(prefs.micGain, prefs.micSource); micHeld = true
         } catch (e: Exception) {
-            cb.onError(e.message ?: "Couldn't open the microphone", true); return
+            cb.onError(e.message ?: tr(R.string.sherpa_lis_couldn_t_open_the_microphone), true); return
         }
         val replay = MicHub.takeWakeReplay()
         worker = Thread({ run(replay) }, "Sherpa-${model.id}").also { it.start() }
@@ -94,7 +97,7 @@ class SherpaListener(
                 val text = rec.getResult(stream).text.trim()
                 if (text != last && text.isNotEmpty()) { last = text; main.post { if (!finished) cb.onPartial(text) } }
                 if (rec.isEndpoint(stream) || heardMs >= MAX_STREAMING_MS) {
-                    if (text.isEmpty() && heardMs < MAX_STREAMING_MS) { fail("I didn't catch that.", false); return }
+                    if (text.isEmpty() && heardMs < MAX_STREAMING_MS) { fail(tr(R.string.futo_liste_i_didn_t_catch_that), false); return }
                     // Flush the model's lookahead so the last word is complete.
                     stream.acceptWaveform(FloatArray(MicHub.RATE), MicHub.RATE)
                     stream.inputFinished()
@@ -122,7 +125,7 @@ class SherpaListener(
             floor = if (floor < 0) rms else minOf(rms, floor * 1.02 + 1)
             val speech = rms > maxOf(floor * 3, 350.0)
             if (speech) { started = true; silenceMs = 0 } else if (started) silenceMs += MicHub.CHUNK_MS
-            if (!started && heardMs >= NO_SPEECH_MS) { fail("I didn't catch that.", false); return }
+            if (!started && heardMs >= NO_SPEECH_MS) { fail(tr(R.string.futo_liste_i_didn_t_catch_that), false); return }
             if (started && silenceMs >= endPause || heardMs >= MAX_OFFLINE_MS) break
         }
         main.post { if (!finished) cb.onPartial("…") }
@@ -134,7 +137,7 @@ class SherpaListener(
             stream.acceptWaveform(floats(all), MicHub.RATE)
             rec.decode(stream)
             val text = rec.getResult(stream).text.trim()
-            if (text.isEmpty()) fail("I didn't catch that.", false) else succeed(text)
+            if (text.isEmpty()) fail(tr(R.string.futo_liste_i_didn_t_catch_that), false) else succeed(text)
         } finally { stream.release() }
     }
 

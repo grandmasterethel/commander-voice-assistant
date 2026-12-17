@@ -40,6 +40,12 @@ class MoreCommandsTest {
         assertEquals("37.78", Units.format(Units.convert(100.0, Units.unit("fahrenheit")!!, Units.unit("celsius")!!)!!))
         assertEquals("86,400", Units.format(86400.0))
         assertEquals("1 mile", Units.describe(1.0, Units.unit("mile")!!))
+        assertEquals("5 miglia", Units.describe(5.0, Units.unit("mile")!!, "it"))
+        assertEquals("8,047 kilómetros", Units.describe(8.04672, Units.unit("kilometre")!!, "es"))
+        assertEquals("1,5 kilomètre", Units.describe(1.5, Units.unit("kilometre")!!, "fr"))
+        assertEquals("86\u00A0400", Units.format(86400.0, "fr"))
+        assertEquals("86.400", Units.format(86400.0, "it"))
+        for (lang in listOf("fr", "it", "es")) for (key in Units.keys()) assertTrue("$lang $key", UnitNames.of(key, lang) != null)
     }
 
     // ---- currency ----
