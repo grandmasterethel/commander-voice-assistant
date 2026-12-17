@@ -29,7 +29,7 @@ object Speaker : TextToSpeech.OnInitListener {
         prefs = app.errand.Prefs(context.applicationContext)
         appContext = context.applicationContext
         if (tts != null && engine == enginePkg) return
-        tts?.shutdown(); ready = false
+        tts?.shutdown(); ready = false; spokenLocale = null
         engine = enginePkg
         tts = if (enginePkg != null) TextToSpeech(context.applicationContext, this, enginePkg) else TextToSpeech(context.applicationContext, this)
     }
@@ -38,6 +38,7 @@ object Speaker : TextToSpeech.OnInitListener {
         ready = status == TextToSpeech.SUCCESS
         if (!ready) return
         tts?.language = app.errand.Lang.speechLocale
+        spokenLocale = app.errand.Lang.speechLocale
         tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(id: String?) { speaking = true }
             override fun onDone(id: String?) { finished() }
@@ -50,6 +51,8 @@ object Speaker : TextToSpeech.OnInitListener {
     }
 
     private var onDone: (() -> Unit)? = null
+    /** The language the phone's voice was last set to. */
+    private var spokenLocale: java.util.Locale? = null
 
     private fun finished() {
         speaking = false; OtherAudio.speaking(false); OtherAudio.release("speech")
@@ -74,7 +77,8 @@ object Speaker : TextToSpeech.OnInitListener {
         val id = ++utterance
         // Over a Bluetooth car kit, replies go out on the call audio path so the car plays them.
         val usage = if (BtAudio.active) AudioAttributes.USAGE_VOICE_COMMUNICATION else AudioAttributes.USAGE_ASSISTANT
-        val v = voice()
+        // A downloaded voice speaks one language: after a switch to another, the phone's own voice reads the reply.
+        val v = voice()?.takeIf { Voices.languageOf(it).let { l -> l == null || l == app.errand.Lang.code } }
         if (v != null) {
             tts?.stop()
             appContext?.let { OtherAudio.acquire(it, "speech") }; OtherAudio.speaking(true)
@@ -91,6 +95,9 @@ object Speaker : TextToSpeech.OnInitListener {
 
     private fun systemSay(text: String) {
         if (!ready) { queued = text; return }
+        // Follow Commander's language: it can change while the speech engine stays loaded.
+        val want = app.errand.Lang.speechLocale
+        if (want != spokenLocale) { tts?.language = want; spokenLocale = want }
         appContext?.let { OtherAudio.acquire(it, "speech") }; OtherAudio.speaking(true)
         tts?.setAudioAttributes(AudioAttributes.Builder()
             .setUsage(if (BtAudio.active) AudioAttributes.USAGE_VOICE_COMMUNICATION else AudioAttributes.USAGE_ASSISTANT)

@@ -79,7 +79,7 @@ object Italian : Language("it") {
         w("mezz'ora|mezz ora|mezzora|1 mezz'ora") { "30 minutes" }, w("(?:1 )?quarto d'ora|(?:1 )?quarto d ora") { "15 minutes" },
         w("tre quarti d'ora|3 quarti d'ora") { "45 minutes" },
         w("(\\d+) or[ae] e mezz[ao]") { m -> "${m.groupValues[1].toInt() * 60 + 30} minutes" },
-        w("(?:tra|fra|entro) (\\d+)", "in $1"), w("per (\\d+) (or[ae]|minut[oi])", "for $1 $2"),
+        w("(?:tra|fra|entro) (\\d+)", "in $1"), w("per un'? ?ora", "for 1 hour"), w("per mezz'? ?ora", "for 30 minutes"), w("per (\\d+) or[ae]", "for $1 hours"), w("per (\\d+) minut[oi]", "for $1 minutes"),
         // Days.
         w("dopodomani") { "in 2 days" }, w("oggi pomeriggio|questo pomeriggio") { "this afternoon" }, w("oggi") { "today" },
         w("domattina|domani mattina") { "tomorrow morning" }, w("domani sera") { "tomorrow evening" }, w("domani") { "tomorrow" }, w("ieri") { "yesterday" },
@@ -217,7 +217,7 @@ object Italian : Language("it") {
         "ettari|ettaro" to "hectares", "metri quadri|metri quadrati" to "square metres",
     )
     private fun unitEn(s: String): String {
-        var t = " " + numbers(s).replace(Regex("(\\d+),(\\d+)"), "$1.$2") + " "
+        var t = " " + spokenDecimals(numbers(s).replace(Regex("(\\d+),(\\d+)"), "$1.$2"), "virgola|punto", "e mezzo|e mezza", "e un quarto") + " "
         units.entries.sortedByDescending { it.key.length }.forEach { (k, v) -> t = t.replace(Regex(" (?:di |d')?(?:$k) "), " $v ") }
         return t.trim()
     }
@@ -270,7 +270,7 @@ object Italian : Language("it") {
         r("(?:cosa|che cosa|che) (?:ho|c'è|abbiamo)(?: in programma| in agenda| nel calendario| sul calendario| da fare| di impegni)?(.*)|(?:i miei impegni|la mia agenda|il mio programma|gli impegni)(?: (?:di|per))?(.*)") { m ->
             val r = slot((m.g(1) + m.g(2)).trim()); if (r.isEmpty()) "what's on my calendar today" else "what's on $r" },
         r("ho (?:qualcosa|impegni|appuntamenti|riunioni|qualche impegno|qualche appuntamento)(?: in programma)?(.*)", "do i have anything $1"),
-        r("(?:inserisci|programma|aggiungi|segnami|metti|segna|crea) (.+?) (?:nella|alla|nel|sul|al|in) (?:mio |mia )?(?:calendario|agenda)(.*)", "add $1 to my calendar $2"),
+        r("(?:inserisci|programma|aggiungi|segnami|metti|segna|crea)(?: un'| una| uno| un)? (.+?) (?:nella|alla|nel|sul|al|in) (?:mio |mia )?(?:calendario|agenda)(.*)", "add $1 to my calendar $2"),
         r("(?:crea|fissa|programma|organizza|aggiungi|prendi|metti)(?: una| un)? (appuntamento|riunione|evento|incontro)(.*)") { m -> "schedule ${asSaid(m.g(1))} ${slot(m.g(2))}" },
         r("(?:fammi vedere|mostrami|mostra|apri)(?: il| la)?(?: mio| mia)? (?:calendario|agenda)(.*)", "show my calendar $1"),
 

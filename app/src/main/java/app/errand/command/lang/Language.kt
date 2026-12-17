@@ -140,6 +140,8 @@ abstract class Language(val code: String) {
             }
         }
         add(half, 0.5); add(quarter, 0.25)
+        // "deux litres et demi": the half comes after the unit.
+        t = Regex("(?<=^| )(\\d+) (\\p{L}+) (?:$half)(?= |$)").replace(t) { m -> m.groupValues[1] + ".5 " + m.groupValues[2] }
         return t
     }
 
@@ -164,6 +166,25 @@ abstract class Language(val code: String) {
         }
         val out = merged.map { whole(it) ?: return null }
         return out.joinToString(" and ")
+    }
+
+    /**
+     * [text] split at "et"/"e"/"y" into two or more commands, each in English, when every part is one on its own;
+     * else null. The parser prefers this to a reading of the whole sentence, unless a part before the last is free
+     * text ("rappelle-moi d'acheter du pain et du lait").
+     */
+    fun splitEnglish(text: String): List<String>? {
+        val t = normalize(text)
+        if (t.isEmpty()) return null
+        original = text.replace('’', '\'').replace(Regex("(?<=\\p{L})-(?=\\p{L})"), " ").replace(Regex("\\s+"), " ")
+        val parts = t.split(Regex(joiners))
+        if (parts.size < 2) return null
+        val merged = mutableListOf<String>()
+        for (p in parts) {
+            if (merged.isEmpty() || whole(p) != null) merged += p else merged[merged.size - 1] = merged.last() + " " + joinWord + " " + p
+        }
+        if (merged.size < 2) return null
+        return merged.map { whole(it) ?: return null }
     }
 
     /** The plain "and" of this language, used when putting free text back together. */

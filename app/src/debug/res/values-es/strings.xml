@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds install beside the released app: name them so they're easy to tell apart. -->
+<resources>
+    <string name="launcher_name" translatable="false">Commander Test</string>
+    <string name="app_name" translatable="false">Commander Test</string>
+</resources>

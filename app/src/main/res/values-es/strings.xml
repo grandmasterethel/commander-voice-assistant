@@ -31,8 +31,9 @@
         <item>Automático (reconocimiento integrado del teléfono)</item>
         <item>FUTO Voice Input (Whisper)</item>
         <item>Sin conexión (Vosk)</item>
+        <item>Kroko, más reciente y más preciso (descarga)</item>
         <item>VoxNexus 24M (descarga, inglés)</item>
-        <item>Kroko inglés (descarga)</item>
+        <item>Kroko inglés, anterior y más ligero (descarga)</item>
         <item>NeMo FastConformer (descarga, inglés)</item>
         <item>Parakeet 110M (descarga, inglés, frase completa)</item>
     </string-array>
@@ -760,4 +761,28 @@
     <string name="language_model_offline_flavor">La versión sin conexión no puede descargar modelos.</string>
     <string name="language_model_delete">¿Borrar el modelo de voz sin conexión?</string>
     <string name="language_wake_note">La palabra de activación sigue en inglés.</string>
+    <string name="modelset_starting">Iniciando…</string>
+    <string name="modelset_downloading">Descargando %1$s</string>
+    <string name="modelset_mb_of">%1$d de %2$d MB</string>
+    <string name="modelset_didn_t_download">No se pudo descargar %1$s</string>
+    <string name="modelset_kroko_001_about">Kroko, de Banafo: un modelo en tiempo real que muestra tus palabras mientras hablas y funciona sin internet. Es el modelo comunitario más reciente y grande de Banafo, más preciso que Vosk; ocupa unos 150 MB en el teléfono.\n\nCódigo abierto (CC BY-SA, Banafo), descargado desde la página de GitHub de Commander.</string>
+    <string name="kroko_offer_title">Un mejor reconocimiento de voz</string>
+    <string name="kroko_offer_message">Commander puede escuchar con Kroko, un modelo de voz que funciona en tu teléfono. Es más rápido y preciso que Vosk, el integrado, y funciona sin internet.\n\n¿Descargarlo ahora (%1$d MB, mejor con wifi)? Puedes cambiarlo cuando quieras en Ajustes › Voz › Reconocimiento de voz.</string>
+    <string name="kroko_offer_message_en">Commander puede escuchar con Kroko, un modelo de voz que funciona en tu teléfono. Es más rápido y preciso que Vosk, el integrado, y funciona sin internet.\n\nEl modelo reciente (%1$d MB) es el más preciso. El anterior (%2$d MB) es más ligero, para teléfonos más antiguos. Mejor con wifi. Puedes cambiarlo cuando quieras en Ajustes › Voz › Reconocimiento de voz.</string>
+    <string name="kroko_offer_newer">Reciente</string>
+    <string name="kroko_offer_older">Anterior, más ligero</string>
+    <string name="kroko_offer_download">Descargar</string>
+    <string name="kroko_offer_not_now">Ahora no</string>
+    <string name="language_model_kroko_item">Kroko: más preciso (%1$d MB)</string>
+    <string name="language_model_vosk_item">Vosk: más ligero (%1$d MB)</string>
+    <string name="language_model_kroko_in_use">%1$s está instalado y se usa para escuchar. Toca para gestionarlo.</string>
+    <string name="language_model_kroko_installed">%1$s está instalado pero no se usa. Toca para gestionarlo.</string>
+    <string name="language_model_vosk_only">Vosk (más ligero) está instalado. Toca para obtener Kroko, más preciso.</string>
+    <string name="language_model_none">Sin descargar: Commander usa el reconocimiento de voz del teléfono. Toca para elegir Kroko (%1$d MB, más preciso) o Vosk (%2$d MB, más ligero).</string>
+    <string name="language_model_en_none">Vosk viene integrado. Toca para descargar Kroko (%1$d MB), más preciso.</string>
+    <string name="language_model_offline_en">%1$s está integrado.</string>
+    <string name="modelset_downloaded_list">Descargados:</string>
+    <string name="modelset_close">Cerrar</string>
+    <string name="modelset_delete">Eliminar</string>
+    <string name="modelset_next">Siguiente</string>
 </resources>

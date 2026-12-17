@@ -31,8 +31,9 @@
         <item>Automatique (reconnaissance intégrée au téléphone)</item>
         <item>FUTO Voice Input (Whisper)</item>
         <item>Hors ligne (Vosk)</item>
+        <item>Kroko, plus récent et plus précis (téléchargement)</item>
         <item>VoxNexus 24M (téléchargement, anglais)</item>
-        <item>Kroko anglais (téléchargement)</item>
+        <item>Kroko anglais, ancien et plus léger (téléchargement)</item>
         <item>NeMo FastConformer (téléchargement, anglais)</item>
         <item>Parakeet 110M (téléchargement, anglais, phrase entière)</item>
     </string-array>
@@ -760,4 +761,28 @@
     <string name="language_model_offline_flavor">La version hors ligne ne peut pas télécharger de modèles.</string>
     <string name="language_model_delete">Supprimer le modèle vocal hors ligne ?</string>
     <string name="language_wake_note">Le mot d\'activation reste en anglais.</string>
+    <string name="modelset_starting">Démarrage…</string>
+    <string name="modelset_downloading">Téléchargement de %1$s</string>
+    <string name="modelset_mb_of">%1$d sur %2$d Mo</string>
+    <string name="modelset_didn_t_download">%1$s n\'a pas pu être téléchargé</string>
+    <string name="modelset_kroko_001_about">Kroko, de Banafo : un modèle en continu qui affiche vos mots pendant que vous parlez, sans internet. C\'est le modèle communautaire plus récent et plus grand de Banafo, plus précis que Vosk ; il occupe environ 150 Mo sur le téléphone.\n\nOpen source (CC BY-SA, Banafo), téléchargé depuis la page GitHub de Commander.</string>
+    <string name="kroko_offer_title">Une meilleure reconnaissance vocale</string>
+    <string name="kroko_offer_message">Commander peut écouter avec Kroko, un modèle vocal qui fonctionne sur votre téléphone. Il est plus rapide et plus précis que Vosk, intégré, et fonctionne sans internet.\n\nLe télécharger maintenant (%1$d Mo, Wi-Fi conseillé) ? Vous pourrez changer cela à tout moment dans Paramètres › Parole › Reconnaissance vocale.</string>
+    <string name="kroko_offer_message_en">Commander peut écouter avec Kroko, un modèle vocal qui fonctionne sur votre téléphone. Il est plus rapide et plus précis que Vosk, intégré, et fonctionne sans internet.\n\nLe modèle récent (%1$d Mo) est le plus précis. L\'ancien (%2$d Mo) est plus léger, pour les téléphones plus anciens. Wi-Fi conseillé. Vous pourrez changer cela à tout moment dans Paramètres › Parole › Reconnaissance vocale.</string>
+    <string name="kroko_offer_newer">Récent</string>
+    <string name="kroko_offer_older">Ancien, plus léger</string>
+    <string name="kroko_offer_download">Télécharger</string>
+    <string name="kroko_offer_not_now">Plus tard</string>
+    <string name="language_model_kroko_item">Kroko : plus précis (%1$d Mo)</string>
+    <string name="language_model_vosk_item">Vosk : plus léger (%1$d Mo)</string>
+    <string name="language_model_kroko_in_use">%1$s est installé et utilisé pour l\'écoute. Touchez pour le gérer.</string>
+    <string name="language_model_kroko_installed">%1$s est installé mais pas utilisé. Touchez pour le gérer.</string>
+    <string name="language_model_vosk_only">Vosk (plus léger) est installé. Touchez pour obtenir Kroko, plus précis.</string>
+    <string name="language_model_none">Non téléchargé : Commander utilise la reconnaissance vocale du téléphone. Touchez pour choisir Kroko (%1$d Mo, plus précis) ou Vosk (%2$d Mo, plus léger).</string>
+    <string name="language_model_en_none">Vosk est intégré. Touchez pour télécharger Kroko (%1$d Mo), plus précis.</string>
+    <string name="language_model_offline_en">%1$s est intégré.</string>
+    <string name="modelset_downloaded_list">Téléchargés :</string>
+    <string name="modelset_close">Fermer</string>
+    <string name="modelset_delete">Supprimer</string>
+    <string name="modelset_next">Suivant</string>
 </resources>

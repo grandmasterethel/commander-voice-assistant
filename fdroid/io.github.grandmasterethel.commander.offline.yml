@@ -12,9 +12,9 @@ RepoType: git
 Repo: https://github.com/grandmasterethel/commander-voice-assistant.git
 
 Builds:
-  - versionName: 1.0.9
-    versionCode: 1091
-    commit: v1.0.9
+  - versionName: 1.1.0
+    versionCode: 1101
+    commit: v1.1.0
     subdir: app
     gradle:
       - offline
@@ -24,10 +24,12 @@ Builds:
     # (vosk-model-small-en-us-0.15). Vosk and JNA come from Maven Central.
     # TODO before submitting: app/libs/sherpa-onnx-static-link-onnxruntime-1.13.8.aar is the prebuilt
     # upstream release (Apache-2.0); F-Droid needs it built from source (srclibs) or left out of its build.
+    # Also: the offline build's krokoEnAssets task downloads the English Kroko model (CC BY-SA, ~118 MB) from the
+    # models-kroko-001 release at build time; F-Droid would need it listed as a checked binary or left out.
 
-  - versionName: 1.0.9
-    versionCode: 1092
-    commit: v1.0.9
+  - versionName: 1.1.0
+    versionCode: 1102
+    commit: v1.1.0
     subdir: app
     gradle:
       - offline
@@ -39,5 +41,5 @@ VercodeOperation:
   - 10*%c+1
   - 10*%c+2
 UpdateCheckMode: Tags ^v[0-9.]+$
-CurrentVersion: 1.0.9
-CurrentVersionCode: 1092
+CurrentVersion: 1.1.0
+CurrentVersionCode: 1102

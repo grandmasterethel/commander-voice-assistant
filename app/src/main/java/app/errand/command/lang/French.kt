@@ -219,7 +219,7 @@ object French : Language("fr") {
         "hectares?" to "hectares", "acres?" to "acres", "mètres carrés" to "square metres", "pieds carrés" to "square feet",
     )
     private fun unitEn(s: String): String {
-        var t = " " + numbers(s).replace(Regex("(\\d+),(\\d+)"), "$1.$2") + " "
+        var t = " " + spokenDecimals(numbers(s).replace(Regex("(\\d+),(\\d+)"), "$1.$2"), "virgule|point", "et demie?", "et quart") + " "
         units.entries.sortedByDescending { it.key.length }.forEach { (k, v) -> t = t.replace(Regex(" (?:de |d')?(?:$k) "), " $v ") }
         return t.trim()
     }

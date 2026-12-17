@@ -7,6 +7,7 @@ import android.content.Context
 import android.util.Log
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
+import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -36,6 +37,10 @@ object ExtraModels {
         val needsToken: Boolean,
         /** A file that must be there for this version of the model (so an older download is offered again). */
         val mainFile: String? = null,
+        /** The language it recognizes ("en", "fr"…). */
+        val lang: String = "en",
+        /** The "Speech recognition" setting's value for it, when it isn't [id] (all newer Kroko models share one). */
+        val prefValue: String = id,
     )
 
     val PARAKEET = Model("parakeet", "Parakeet 110M (NVIDIA)", Kind.OFFLINE_NEMO_CTC, 104,
@@ -44,12 +49,63 @@ object ExtraModels {
         "https://huggingface.co/voxnexusai/VoxNexus-ASR-en-24M-v1", needsToken = true)
     val NEMO_STREAMING = Model("nemo_streaming", "NeMo FastConformer (NVIDIA)", Kind.STREAMING_TRANSDUCER, 101,
         "https://huggingface.co/nvidia/stt_en_fastconformer_hybrid_large_streaming_multi", needsToken = false)
-    val KROKO = Model("kroko", "Kroko English", Kind.STREAMING_TRANSDUCER, 54,
+    val KROKO = Model("kroko", "Kroko English (older, smaller)", Kind.STREAMING_TRANSDUCER, 54,
         "https://huggingface.co/Banafo/Kroko-ASR", needsToken = false)
-    /** Speech recognizers (the "Speech recognition" setting). */
-    val all = listOf(VOXNEXUS, KROKO, NEMO_STREAMING, PARAKEET)
+
+    /** The "Speech recognition" setting's value for the newer Kroko, whatever Commander's language. */
+    const val KROKO_001 = "kroko_001"
+
+    /**
+     * Banafo's newer Kroko community models (CC BY-SA), hosted in Commander's own GitHub release "models-kroko-001"
+     * (see docs/MODELS.md): language to (download MB, SHA-256 of the .tar.gz).
+     */
+    private val KROKO_001_FILES = mapOf(
+        "en" to (118 to "83d88c903ddcbb23f3bbd070404b8046ee5bf37ff0f5e9e8de9c8a6ea616ee9e"),
+        "fr" to (119 to "06c4c6b465fe8cf531ec48a1ff2ee8597e2199ac79f2808b14fdabe4115b06a1"),
+        "it" to (119 to "43248f23e479c59dd9813fdb2ed1f199aa1110303f52b996771bfb72b7c253c3"),
+        "es" to (119 to "1b0013cb9914947a781374654ac0ae67946cf6343bc3b2f57732b9e89408ccc8"),
+        "de" to (117 to "6616c0810901685a7abe7899fec6978053dc0b9de4dbfe209a578a320811cfa0"),
+        "nl" to (120 to "7c97c9f065e963cfad6658d863e3c164ba463192d4e9123e8db3ed644a3a2313"),
+        "pt" to (118 to "210fb61f1ba65b0a544922196b0a07dcc93c1a3c3565dd8f6f61a77fd052622b"),
+        "sv" to (119 to "2607131dcc71b9c03fb8502e57b7841c31ad43f3d94935c3857e0c8d3a779f66"),
+        "tr" to (118 to "48471fd8c9b29de02658bffd3a09ee1d224e3549e8b01a5fcc40dcd941881615"),
+        "he" to (119 to "1b9d19bac31efd49624a2bbe5df10083a7070e77760d5f1fc2a7a19dd6375489"),
+    )
+    private const val KROKO_001_BASE = "https://github.com/grandmasterethel/commander-voice-assistant/releases/download/models-kroko-001/"
+    private val KROKO_FILES = listOf("encoder.onnx", "decoder.onnx", "joiner.onnx", "tokens.txt")
+
+    private val kroko001: Map<String, Model> = KROKO_001_FILES.mapValues { (lang, f) ->
+        val name = java.util.Locale.forLanguageTag(lang).getDisplayLanguage(java.util.Locale.forLanguageTag(lang))
+            .replaceFirstChar { it.titlecase() }
+        Model("kroko_${lang}_001", "Kroko $name" + if (lang == "en") " (newer, larger)" else "", Kind.STREAMING_TRANSDUCER, f.first,
+            "https://huggingface.co/Banafo/Kroko-ASR", needsToken = false, lang = lang, prefValue = KROKO_001)
+    }
+
+    /** The newer Kroko for [lang], if Banafo made one. */
+    fun kroko001(lang: String): Model? = kroko001[lang]
+
+    /** Speech recognizers (the "Speech recognition" setting), English and every language's Kroko. */
+    val all = listOf(VOXNEXUS, KROKO, NEMO_STREAMING, PARAKEET) + kroko001.values
+
+    /** The recognizers for [lang], for the settings list. */
+    fun forLanguage(lang: String) = all.filter { it.lang == lang }
 
     fun byId(id: String) = all.firstOrNull { it.id == id }
+
+    /**
+     * The model the "Speech recognition" setting [value] means in [lang], or null for the phone's or Vosk's.
+     * Kroko means the newer Kroko in every language but English, where the older one is still a choice.
+     */
+    fun resolve(value: String, lang: String): Model? = when {
+        value == KROKO_001 -> kroko001(lang)
+        value == KROKO.id && lang != "en" -> kroko001(lang)
+        else -> byId(value)?.takeIf { it.lang == lang }
+    }
+
+    /** The offline build carries the newer English Kroko in its assets (see app/build.gradle.kts). */
+    const val BUNDLED_ASSET_DIR = "kroko_en_001"
+    fun bundled(context: Context, m: Model): Boolean = m.id == "kroko_en_001" &&
+        runCatching { context.assets.list(BUNDLED_ASSET_DIR)?.contains("encoder.onnx") == true }.getOrDefault(false)
 
     // Parakeet: sherpa-onnx's packaging of NVIDIA's model, one archive with a published SHA-256.
     private const val PARAKEET_URL =
@@ -70,8 +126,10 @@ object ExtraModels {
         // Banafo's Kroko community model (CC BY-SA 4.0), a small streaming Zipformer.
         KROKO.id to Archive(SHERPA_ASR + "sherpa-onnx-streaming-zipformer-en-kroko-2025-08-06.tar.bz2",
             "c8676e5ff9ac2a85296e53ee0fd4d5fb1db6770e7a7647166eeafe349ade6834",
-            listOf("encoder.onnx", "decoder.onnx", "joiner.onnx", "tokens.txt").associateWith { it }),
-    )
+            KROKO_FILES.associateWith { it }),
+    ) + kroko001.map { (lang, m) ->
+        m.id to Archive(KROKO_001_BASE + "kroko-$lang-001.tar.gz", KROKO_001_FILES.getValue(lang).second, KROKO_FILES.associateWith { it })
+    }
 
     // VoxNexus: pinned to one revision, so the files can't change underneath; checked against its SHA256SUMS.
     private const val VOX_BASE =
@@ -79,7 +137,7 @@ object ExtraModels {
     private val VOX_FILES = listOf("encoder.onnx", "decoder.onnx", "joiner.onnx", "tokens.txt")
 
     fun dir(context: Context, m: Model) = File(context.filesDir, "models/${m.id}")
-    fun installed(context: Context, m: Model) = File(dir(context, m), "ready").exists() &&
+    fun installed(context: Context, m: Model) = bundled(context, m) || File(dir(context, m), "ready").exists() &&
         (m.mainFile == null || File(dir(context, m), m.mainFile).exists())
 
     fun delete(context: Context, m: Model) {
@@ -159,7 +217,7 @@ object ExtraModels {
     internal fun hex(d: MessageDigest) = d.digest().joinToString("") { "%02x".format(it) }
 
     /**
-     * Downloads a .tar.bz2 from [url], checks the whole download against [sha256], and unpacks the entries [keep] wants
+     * Downloads a .tar.bz2 or .tar.gz from [url], checks the whole download against [sha256], and unpacks the entries [keep] wants
      * into [tmp], dropping the archive's top folder. Returns the paths unpacked (relative to [tmp]).
      */
     internal fun downloadArchive(url: String, sha256: String, tmp: File, progress: (Long, Long) -> Unit, cancelled: () -> Boolean,
@@ -169,7 +227,10 @@ object ExtraModels {
             val total = c.contentLengthLong
             val sha = MessageDigest.getInstance("SHA-256")
             val raw = DigestInputStream(Counting(c.inputStream.buffered(1 shl 16), total, 0, total, progress, cancelled), sha)
-            val tar = TarArchiveInputStream(BZip2CompressorInputStream(raw))
+            // The decompressor gets its own buffer: gzip marks and rewinds its input, and a rewind that reached the
+            // checksum would count those bytes twice.
+            val unpacked = raw.buffered(1 shl 16)
+            val tar = TarArchiveInputStream(if (url.endsWith(".gz")) GzipCompressorInputStream(unpacked) else BZip2CompressorInputStream(unpacked))
             val found = mutableSetOf<String>()
             val root = tmp.canonicalFile
             while (true) {

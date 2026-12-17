@@ -215,7 +215,7 @@ object Spanish : Language("es") {
         "hectáreas?" to "hectares", "metros cuadrados" to "square metres", "pies cuadrados" to "square feet",
     )
     private fun unitEn(s: String): String {
-        var t = " " + numbers(s).replace(Regex("(\\d+),(\\d+)"), "$1.$2") + " "
+        var t = " " + spokenDecimals(numbers(s).replace(Regex("(\\d+),(\\d+)"), "$1.$2"), "coma|punto", "y medio|y media", "y cuarto") + " "
         units.entries.sortedByDescending { it.key.length }.forEach { (k, v) -> t = t.replace(Regex(" (?:de )?(?:$k) "), " $v ") }
         return t.trim()
     }
@@ -268,7 +268,7 @@ object Spanish : Language("es") {
         r("(?:tengo algo|tengo citas|tengo reuniones|tengo alguna cita|tengo alguna reunión|tengo planes)(.*)", "do i have anything $1"),
         r("(?:qué tengo pendiente|qué tengo planeado|qué tengo|qué hay)(?: (?:en|para) (?:la agenda|el calendario|mi agenda|mi calendario))?(?: programado| planeado| pendiente)?(.*)|(?:mi agenda|mi calendario|mis citas|mis eventos)(?: (?:de|para))?(.*)") { m ->
             val r = slot((m.g(1) + m.g(2)).trim()); if (r.isEmpty()) "what's on my calendar today" else "what's on $r" },
-        r("(?:añade|agrega|pon|apunta|anota|crea|programa) (.+?) (?:en|al|a) (?:mi |la |el )?(?:agenda|calendario)(.*)", "add $1 to my calendar $2"),
+        r("(?:añade|agrega|pon|apunta|anota|crea|programa)(?: una| un)? (.+?) (?:en|al|a) (?:mi |la |el )?(?:agenda|calendario)(.*)", "add $1 to my calendar $2"),
         r("(?:crea|programa|agenda|organiza|añade|pon|agrega)(?: una| un)? (reunión|cita|evento)(.*)") { m -> "schedule ${asSaid(m.g(1))} ${slot(m.g(2))}" },
         r("(?:abre|muestra|muéstrame|enséñame)(?: mi| la| el)? (?:agenda|calendario)(.*)", "show my calendar $1"),
 

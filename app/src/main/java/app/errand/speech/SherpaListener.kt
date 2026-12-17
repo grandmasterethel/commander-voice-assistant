@@ -180,19 +180,21 @@ class SherpaListener(
         fun online(context: Context, m: ExtraModels.Model, endPauseMs: Int): OnlineRecognizer = synchronized(lock) {
             onlineRec?.takeIf { loadedId == m.id && loadedPause == endPauseMs }?.let { return it }
             releaseLocked()
-            val d = ExtraModels.dir(context, m)
+            // The offline build's English Kroko is read straight from the APK's assets; downloads from app storage.
+            val assets = if (ExtraModels.bundled(context, m)) context.assets else null
+            fun path(name: String) = if (assets != null) "${ExtraModels.BUNDLED_ASSET_DIR}/$name" else File(ExtraModels.dir(context, m), name).path
             val cfg = OnlineRecognizerConfig(
                 modelConfig = OnlineModelConfig(
                     transducer = OnlineTransducerModelConfig(
-                        encoder = File(d, "encoder.onnx").path, decoder = File(d, "decoder.onnx").path, joiner = File(d, "joiner.onnx").path),
-                    tokens = File(d, "tokens.txt").path, numThreads = threads()),
+                        encoder = path("encoder.onnx"), decoder = path("decoder.onnx"), joiner = path("joiner.onnx")),
+                    tokens = path("tokens.txt"), numThreads = threads()),
                 endpointConfig = EndpointConfig(
                     rule1 = EndpointRule(false, NO_SPEECH_MS / 1000f, 0f),
                     rule2 = EndpointRule(true, endPauseMs / 1000f, 0f),
                     rule3 = EndpointRule(false, 0f, 20f)),
                 enableEndpoint = true,
             )
-            OnlineRecognizer(null, cfg).also { onlineRec = it; loadedId = m.id; loadedPause = endPauseMs }
+            OnlineRecognizer(assets, cfg).also { onlineRec = it; loadedId = m.id; loadedPause = endPauseMs }
         }
 
         fun offline(context: Context, m: ExtraModels.Model): OfflineRecognizer = synchronized(lock) {

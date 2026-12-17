@@ -67,7 +67,7 @@ Each kind of action has a default-app setting.
 
 Commander speaks and understands **English, French, Italian and Spanish**: screens, settings, spoken replies, help, and the voice commands themselves ("mets un minuteur de 5 minutes", "ricordami di chiamare la mamma quando arrivo a casa", "¿qué tiempo hará mañana?"). It follows the phone's language; Settings › Language picks another one for Commander alone. The translations are built in.
 
-For speech recognition in French, Italian or Spanish, Commander uses the phone's own recognizer, or an optional offline Vosk model for that language (40–50 MB, Apache 2.0) from Settings › Language › Offline speech model (full edition). The wake word, and the downloadable speech engines under Settings › Speech, are English-only for now.
+For speech recognition, Commander offers on first launch to download **Kroko** (by Banafo, CC BY-SA) for its language: a streaming model that runs on the phone, faster and more accurate than Vosk. English can choose the newer model (118 MB) or the older, smaller one (54 MB); French, Italian and Spanish get the newer one (119 MB). The models come from Commander's own release, checked against the checksums in [docs/MODELS.md](docs/MODELS.md). Without Kroko, Commander uses the phone's own recognizer or Vosk (for French, Italian and Spanish, an optional Vosk model from Settings › Language › Offline speech model). The **offline edition** carries the newer English Kroko in the app itself (which makes its APK about 197 MB) and uses it by default. The wake word is English-only for now.
 
 ## Home Assistant
 

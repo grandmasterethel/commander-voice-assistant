@@ -29,7 +29,8 @@ class Prefs(context: Context) {
     val clockApp get() = sp.getString(CLOCK_APP, "")!!
     val homeAddress get() = sp.getString(HOME_ADDRESS, "")!!.trim()
     val workAddress get() = sp.getString(WORK_ADDRESS, "")!!.trim()
-    val recognizer get() = sp.getString(RECOGNIZER, "auto")!!
+    /** The offline build carries English Kroko, so that's its default; the full app starts with the phone's recognizer. */
+    val recognizer get() = sp.getString(RECOGNIZER, if (BuildConfig.OFFLINE) app.errand.speech.ExtraModels.KROKO_001 else "auto")!!
     /** spoken (read replies aloud), sounds (a bing or an uh-oh; answers to questions are still read out), or silent. */
     val replyStyle get() = sp.getString(REPLY_STYLE, "spoken")!!
     val ytmLookup get() = sp.getBoolean(YTM_LOOKUP, true) && !privacy.offline

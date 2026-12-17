@@ -55,7 +55,7 @@ class CommandParser(
             ?: rules.camera(lower)
             ?: rules.info(lower, num)
             ?: rules.chance(num)
-            ?: rules.convert(num)
+            ?: rules.convert(Calc.spokenNumbers(num))
             ?: rules.calc(num, clean)
             ?: rules.weather(lower, num)
             ?: rules.define(lower)
@@ -89,6 +89,11 @@ class CommandParser(
 
     private fun all(text: String): List<Command> {
         val lang = language ?: return split(clean(text))
+        lang.splitEnglish(text)?.let { parts ->
+            val cmds = parts.map { parseEnglish(clean(it)) }
+            if (cmds.none { it is Command.Unknown || it is Command.Dismiss } && cmds.dropLast(1).none { isFreeText(it) })
+                return cmds.map { lang.fix(it, text) }
+        }
         val en = lang.toEnglish(text) ?: return listOf(Command.Unknown(text))
         return split(clean(en)).map { lang.fix(it, text) }
     }

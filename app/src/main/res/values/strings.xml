@@ -44,8 +44,9 @@
         <item>Automatic (phone\'s on-device recognizer)</item>
         <item>FUTO Voice Input (Whisper)</item>
         <item>Offline (Vosk)</item>
+        <item>Kroko, newer and more accurate (download)</item>
         <item>VoxNexus 24M (download)</item>
-        <item>Kroko English (download)</item>
+        <item>Kroko English, older and smaller (download)</item>
         <item>NeMo FastConformer (download)</item>
         <item>Parakeet 110M (download, whole sentence)</item>
     </string-array>
@@ -53,6 +54,7 @@
         <item>auto</item>
         <item>futo</item>
         <item>vosk</item>
+        <item>kroko_001</item>
         <item>voxnexus</item>
         <item>kroko</item>
         <item>nemo_streaming</item>
@@ -842,4 +844,28 @@
         <item>it</item>
         <item>es</item>
     </string-array>
+    <string name="modelset_starting">Starting…</string>
+    <string name="modelset_downloading">Downloading %1$s</string>
+    <string name="modelset_mb_of">%1$d of %2$d MB</string>
+    <string name="modelset_didn_t_download">%1$s didn\'t download</string>
+    <string name="modelset_kroko_001_about">Kroko, by Banafo: a streaming model that shows your words as you speak and works without internet. This is Banafo\'s newer, larger community model, more accurate than Vosk; it needs about 150 MB on the phone.\n\nOpen source (CC BY-SA, Banafo), downloaded from Commander\'s own GitHub release.</string>
+    <string name="kroko_offer_title">Better speech recognition</string>
+    <string name="kroko_offer_message">Commander can listen with Kroko, a speech model that runs on your phone. It\'s faster and more accurate than the built-in Vosk, and works without internet.\n\nDownload it now (%1$d MB, Wi-Fi recommended)? You can change this any time in Settings › Speech › Speech recognition.</string>
+    <string name="kroko_offer_message_en">Commander can listen with Kroko, a speech model that runs on your phone. It\'s faster and more accurate than the built-in Vosk, and works without internet.\n\nThe newer model (%1$d MB) is the most accurate. The older one (%2$d MB) is lighter, for older phones. Wi-Fi recommended. You can change this any time in Settings › Speech › Speech recognition.</string>
+    <string name="kroko_offer_newer">Newer</string>
+    <string name="kroko_offer_older">Older, smaller</string>
+    <string name="kroko_offer_download">Download</string>
+    <string name="kroko_offer_not_now">Not now</string>
+    <string name="language_model_kroko_item">Kroko: more accurate (%1$d MB)</string>
+    <string name="language_model_vosk_item">Vosk: lighter (%1$d MB)</string>
+    <string name="language_model_kroko_in_use">%1$s is installed and used for listening. Tap to manage.</string>
+    <string name="language_model_kroko_installed">%1$s is installed but not in use. Tap to manage.</string>
+    <string name="language_model_vosk_only">Vosk (lighter) is installed. Tap to get Kroko, which is more accurate.</string>
+    <string name="language_model_none">Not downloaded: Commander uses the phone\'s speech recognition. Tap to choose Kroko (%1$d MB, more accurate) or Vosk (%2$d MB, lighter).</string>
+    <string name="language_model_en_none">Vosk is built in. Tap to download Kroko (%1$d MB), which is more accurate.</string>
+    <string name="language_model_offline_en">%1$s is built in.</string>
+    <string name="modelset_downloaded_list">Downloaded:</string>
+    <string name="modelset_close">Close</string>
+    <string name="modelset_delete">Delete</string>
+    <string name="modelset_next">Next</string>
 </resources>

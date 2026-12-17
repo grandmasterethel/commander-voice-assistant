@@ -34,6 +34,18 @@ object Voices {
         val bytes: Long get() = dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
     }
 
+    /** The language a downloaded Piper voice speaks ("en", "fr"…), from its .onnx.json, or null if it doesn't say. */
+    fun languageOf(v: Voice): String? = languages.getOrPut(v.dir.path) {
+        runCatching {
+            val json = v.dir.walkTopDown().firstOrNull { it.isFile && it.name.endsWith(".onnx.json") } ?: return@runCatching ""
+            val o = org.json.JSONObject(json.readText())
+            (o.optJSONObject("language")?.optString("code")?.takeIf { it.isNotBlank() }
+                ?: o.optJSONObject("espeak")?.optString("voice").orEmpty())
+                .substringBefore('_').substringBefore('-').lowercase()
+        }.getOrDefault("")
+    }.ifEmpty { null }
+    private val languages = java.util.concurrent.ConcurrentHashMap<String, String>()
+
     fun root(context: Context) = File(context.filesDir, "voices")
     private fun sharedEspeak(context: Context) = File(root(context), "_espeak-ng-data")
 

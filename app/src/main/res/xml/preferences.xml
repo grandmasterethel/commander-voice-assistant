@@ -100,7 +100,7 @@
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/prefcat_speech" app:iconSpaceReserved="false">
-        <ListPreference app:key="recognizer" app:title="@string/pref_recognizer_title" app:defaultValue="auto"
+        <ListPreference app:key="recognizer" app:title="@string/pref_recognizer_title"
             app:entries="@array/recognizer_names" app:entryValues="@array/recognizer_values"
             app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
         <Preference app:key="extra_models" app:title="@string/pref_extra_models_title" app:iconSpaceReserved="false" />

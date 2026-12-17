@@ -87,7 +87,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
 
         prefs = Prefs(this)
         apps = AppResolver(this)
-        parser = CommandParser(apps.musicAppNames(), prefs.wakePhrase, routines = prefs.routines, language = app.errand.command.lang.Language.forCode(Lang.code))
+        parser = newParser()
         if (prefs.btAudio) BtAudio.init(this)
         executor = CommandExecutor(this, prefs, apps)
         Speaker.init(this, Privacy.ttsEngine(this, prefs.privacy))
@@ -154,15 +154,20 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         } else listen()
     }
 
+    private fun newParser() = CommandParser(apps.musicAppNames(), prefs.wakePhrase, routines = prefs.routines,
+        language = app.errand.command.lang.Language.forCode(Lang.code))
+
     private fun buildEngines(): List<() -> Listener> {
         val system = SystemListener.factories(this, prefs.privacy).map { f -> { SystemListener(this, f, this, prefs.endPauseMs) as Listener } }
         val vosk: () -> Listener = { VoskListener(this, this, prefs.endPauseMs) }
         val futoInstalled = FutoListener.intent().resolveActivity(packageManager) != null
         val futo: () -> Listener = { FutoListener(futoResult, this).also { awaitingExternal = true } }
-        // The downloadable sherpa models are English-only; other languages use the phone's recognizer and their own Vosk model.
-        val extra = app.errand.speech.ExtraModels.byId(prefs.recognizer)?.takeIf { Lang.code == "en" }
+        // The chosen downloadable model, in Commander's language: Kroko has a model per language, the others are English-only.
+        val extra = app.errand.speech.ExtraModels.resolve(prefs.recognizer, Lang.code)
+            ?.takeIf { app.errand.speech.ExtraModels.installed(this, it) }
         if (Lang.code != "en") {
             val offline = if (app.errand.speech.VoskModel.available(this, Lang.code)) listOf(vosk) else emptyList()
+            if (extra != null) return listOf<() -> Listener>({ app.errand.speech.SherpaListener(this, this, extra, prefs.endPauseMs) }) + system + offline
             return when (prefs.recognizer) {
                 "vosk" -> offline.ifEmpty { system }
                 "futo" -> (if (futoInstalled) listOf(futo) else emptyList()) + system + offline
@@ -262,6 +267,8 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
     private fun handle(alternatives: List<String>) {
         pendingAsk?.let { answer(it, alternatives); return }
         askTries = 0
+        // The screen can outlive a change of language (it's reused for each request): follow the current one.
+        if (parser.language?.code != app.errand.command.lang.Language.forCode(Lang.code)?.code) parser = newParser()
         val parsed = alternatives.map { it to parser.parseAll(it) }
         val (heard, commands) = parsed.firstOrNull { p -> p.second.none { it is Command.Unknown } } ?: parsed.first()
         transcript.text = heard

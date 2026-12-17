@@ -1,0 +1,5 @@
+- Kroko speech recognition in English, French, Italian and Spanish: faster and more accurate than Vosk. Commander offers it on first launch; English can choose the newer model or the older, smaller one.
+- The offline edition now includes English Kroko and uses it by default.
+- Several commands in one sentence now work in French, Italian and Spanish ("weather tomorrow in Lyon and what time is it in New York").
+- Spoken halves in conversions ("two and a half litres"); calendar titles keep their words.
+- Changing language no longer needs a restart: the voice and the commands follow straight away.

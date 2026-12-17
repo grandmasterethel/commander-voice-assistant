@@ -1,4 +1,7 @@
 import java.util.Properties
+import javax.inject.Inject
+import java.net.URI
+import java.security.MessageDigest
 
 plugins {
     id("com.android.application")
@@ -21,8 +24,8 @@ android {
         applicationId = "io.github.grandmasterethel.commander"
         minSdk = 30
         targetSdk = 37
-        versionCode = 109
-        versionName = "1.0.9"
+        versionCode = 110
+        versionName = "1.1.0"
     }
 
     // One APK per processor type, so phones (arm64) don't carry the 32-bit libraries that older devices
@@ -62,6 +65,8 @@ android {
     }
 
     buildTypes {
+        // Debug builds install beside the released app instead of replacing it.
+        debug { applicationIdSuffix = ".debug" }
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.findByName("release")
@@ -103,11 +108,61 @@ dependencies {
     testImplementation("org.json:json:20240303") // the real JSON parser, for code that reads voice settings files
 }
 
+/**
+ * The offline build can't download speech models, so it carries the newer English Kroko (Banafo, CC BY-SA) in its
+ * assets. The model is too big for git: this fetches it from Commander's own "models-kroko-001" release, checks it
+ * against the SHA-256 in docs/MODELS.md, and caches it in Gradle's home folder so it's downloaded once.
+ */
+abstract class KrokoAssets : DefaultTask() {
+    @get:Input abstract val url: Property<String>
+    @get:Input abstract val sha256: Property<String>
+    @get:Internal abstract val cacheDir: DirectoryProperty
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+    @get:Inject abstract val fs: FileSystemOperations
+    @get:Inject abstract val archives: ArchiveOperations
+
+    private fun sha(f: File): String {
+        val d = MessageDigest.getInstance("SHA-256")
+        f.inputStream().use { i -> val b = ByteArray(1 shl 16); while (true) { val n = i.read(b); if (n < 0) break; d.update(b, 0, n) } }
+        return d.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    @TaskAction fun run() {
+        val cached = cacheDir.get().file(url.get().substringAfterLast('/')).asFile
+        if (!cached.exists() || sha(cached) != sha256.get()) {
+            cached.parentFile.mkdirs()
+            val part = File(cached.path + ".part")
+            logger.lifecycle("Downloading ${url.get()}")
+            URI(url.get()).toURL().openStream().use { input -> part.outputStream().use { output -> input.copyTo(output) } }
+            val got = sha(part)
+            if (got != sha256.get()) { part.delete(); throw GradleException("Kroko model checksum mismatch: $got") }
+            part.renameTo(cached)
+        }
+        fs.delete { delete(outputDir) }
+        fs.copy {
+            from(archives.tarTree(archives.gzip(cached))) {
+                include("*/encoder.onnx", "*/decoder.onnx", "*/joiner.onnx", "*/tokens.txt", "*/README.md")
+                eachFile { path = "kroko_en_001/" + name }
+            }
+            into(outputDir)
+            includeEmptyDirs = false
+        }
+    }
+}
+
+val krokoEnAssets = tasks.register<KrokoAssets>("krokoEnAssets") {
+    url.set("https://github.com/grandmasterethel/commander-voice-assistant/releases/download/models-kroko-001/kroko-en-001.tar.gz")
+    sha256.set("83d88c903ddcbb23f3bbd070404b8046ee5bf37ff0f5e9e8de9c8a6ea616ee9e")
+    cacheDir.set(File(gradle.gradleUserHomeDir, "caches/commander-models"))
+    outputDir.set(layout.buildDirectory.dir("generated/krokoAssets"))
+}
+
 androidComponents {
     onVariants { variant ->
         variant.outputs.forEach { out ->
             val abi = out.filters.find { it.filterType == com.android.build.api.variant.FilterConfiguration.FilterType.ABI }?.identifier
             abiCodes[abi]?.let { code -> out.versionCode.set((out.versionCode.orNull ?: 0) * 10 + code) }
         }
+        if (variant.flavorName == "offline") variant.sources.assets?.addGeneratedSourceDirectory(krokoEnAssets, KrokoAssets::outputDir)
     }
 }

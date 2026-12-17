@@ -212,7 +212,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         click(Prefs.VOICE) { VoiceSettings.show(this) { refresh() } }
         click(Prefs.HOME_ASSISTANT) { HomeAssistantSettings.show(this) { refresh() } }
         findPreference<ListPreference>(Prefs.RECOGNIZER)?.setOnPreferenceChangeListener { _, value ->
-            app.errand.speech.ExtraModels.byId(value as String)?.let { m ->
+            app.errand.speech.ExtraModels.resolve(value as String, Lang.code)?.let { m ->
                 if (!app.errand.speech.ExtraModels.installed(requireContext(), m)) {
                     ModelSettings.manage(this, m) { refresh() }
                     return@setOnPreferenceChangeListener false // set once the download finishes
@@ -231,10 +231,28 @@ class SettingsFragment : PreferenceFragmentCompat() {
     private var modelError: String? = null
 
     /** The offline speech model for the current language: download it, or offer to delete it. */
+    /** Kroko for Commander's language: the recommended offline recognizer. */
+    private fun kroko() = app.errand.speech.ExtraModels.kroko001(Lang.code)
+
+    /** Offline speech model: Kroko (more accurate) or, for French, Italian and Spanish, Vosk (lighter). */
     private fun languageModel() {
         val ctx = requireContext()
-        val m = app.errand.speech.VoskLanguages.forLang(Lang.code) ?: return
         if (BuildConfig.OFFLINE || modelProgress != null) return
+        val k = kroko()
+        val vosk = app.errand.speech.VoskLanguages.forLang(Lang.code)
+        val items = mutableListOf<Pair<String, () -> Unit>>()
+        if (k != null) items += (tr(R.string.language_model_kroko_item, k.downloadMb) +
+            if (app.errand.speech.ExtraModels.installed(ctx, k)) " ✓" else "") to { ModelSettings.manage(this, k) { refresh() } }
+        if (vosk != null) items += (tr(R.string.language_model_vosk_item, vosk.mb) +
+            if (app.errand.speech.VoskLanguages.installed(ctx, vosk.lang)) " ✓" else "") to { voskModel(vosk) }
+        if (items.size == 1) { items[0].second(); return }
+        androidx.appcompat.app.AlertDialog.Builder(ctx).setTitle(tr(R.string.pref_language_model_title))
+            .setItems(items.map { it.first }.toTypedArray()) { _, i -> items[i].second() }
+            .setNegativeButton(android.R.string.cancel, null).show()
+    }
+
+    private fun voskModel(m: app.errand.speech.VoskLanguages.Model) {
+        val ctx = requireContext()
         if (app.errand.speech.VoskLanguages.installed(ctx, m.lang)) {
             androidx.appcompat.app.AlertDialog.Builder(ctx).setMessage(tr(R.string.language_model_delete))
                 .setPositiveButton(android.R.string.ok) { _, _ -> app.errand.speech.VoskLanguages.delete(ctx, m.lang); refresh() }
@@ -316,6 +334,8 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom)
             insets
         }
+        // Once per language: offer Kroko, a better recognizer than Vosk (also right after switching language).
+        view.post { if (isAdded) ModelSettings.offerKroko(requireActivity()) { if (isAdded) refresh() } }
     }
 
     private fun refresh() {
@@ -326,15 +346,24 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
         findPreference<Preference>("language_model")?.apply {
             val m = app.errand.speech.VoskLanguages.forLang(Lang.code)
+            val k = kroko()
+            val krokoIn = k != null && app.errand.speech.ExtraModels.installed(ctx, k)
+            val krokoUsed = krokoIn && app.errand.speech.ExtraModels.resolve(Prefs(ctx).recognizer, Lang.code)?.id == k!!.id
+            val voskIn = m != null && app.errand.speech.VoskLanguages.installed(ctx, m.lang)
+            val wake = if (Lang.code == "en") "" else " " + tr(R.string.language_wake_note)
             summary = when {
-                m == null -> tr(R.string.language_model_english)
-                BuildConfig.OFFLINE -> tr(R.string.language_model_offline_flavor)
+                BuildConfig.OFFLINE -> if (krokoIn) tr(R.string.language_model_offline_en, k!!.name) else tr(R.string.language_model_offline_flavor)
                 modelProgress != null -> tr(R.string.language_model_downloading, modelProgress!!)
-                app.errand.speech.VoskLanguages.installed(ctx, m.lang) -> tr(R.string.language_model_ready) + " " + tr(R.string.language_wake_note)
+                krokoUsed -> tr(R.string.language_model_kroko_in_use, k!!.name) + wake
+                krokoIn -> tr(R.string.language_model_kroko_installed, k!!.name) + wake
                 modelError != null -> tr(R.string.language_model_failed, modelError!!)
-                else -> tr(R.string.language_model_get, m.mb) + " " + tr(R.string.language_wake_note)
+                voskIn -> tr(R.string.language_model_vosk_only) + wake
+                m == null && k != null -> tr(R.string.language_model_en_none, k.downloadMb)
+                m == null -> tr(R.string.language_model_english)
+                k != null -> tr(R.string.language_model_none, k.downloadMb, m.mb) + wake
+                else -> tr(R.string.language_model_get, m.mb) + wake
             }
-            isEnabled = m != null && !BuildConfig.OFFLINE
+            isEnabled = !BuildConfig.OFFLINE && (m != null || k != null)
         }
         val isAssistant = ctx.getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT)
         findPreference<Preference>("setup_assistant")?.summary =
