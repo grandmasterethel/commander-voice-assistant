@@ -17,8 +17,8 @@ import app.errand.speech.SherpaVoice
 import app.errand.speech.Voices
 
 /**
- * The "Voice" setting: the phone's voice, or one you download yourself, from the sherpa-onnx voice list or any
- * Piper voice on Hugging Face. Commander suggests no particular voice.
+ * The "Voice" setting: the phone's voice, or one you download yourself from the sherpa-onnx voice list, shown in
+ * Commander's language first. Commander suggests no particular voice.
  */
 object VoiceSettings {
 
@@ -35,15 +35,14 @@ object VoiceSettings {
         val canDownload = !BuildConfig.OFFLINE
         val labels = mutableListOf(tr(R.string.voiceset_the_phone_s_voice) + if (Voices.byId(ctx, current) == null) "  ✓" else "")
         voices.forEach { labels += it.name + if (it.id == current) "  ✓" else "" }
-        if (canDownload) { labels += tr(R.string.voiceset_browse_voices); labels += tr(R.string.voiceset_add_a_voice_from_hugging_face) }
+        if (canDownload) labels += tr(R.string.voiceset_browse_voices)
         AlertDialog.Builder(ctx)
             .setTitle(tr(R.string.voiceset_commander_s_voice))
             .setItems(labels.toTypedArray()) { _, i ->
                 when {
                     i == 0 -> { choose(f, "system"); toast(f, tr(R.string.voiceset_commander_now_uses_the_phone_s)); onChanged() }
                     i <= voices.size -> manage(f, voices[i - 1], onChanged)
-                    i == voices.size + 1 -> { if (downloadsAllowed(f)) browse(f, onChanged) }
-                    else -> { if (downloadsAllowed(f)) askLink(f, onChanged) }
+                    else -> { if (downloadsAllowed(f)) browse(f, onChanged) }
                 }
             }
             .setNegativeButton("Close", null)
@@ -111,67 +110,6 @@ object VoiceSettings {
             .setPositiveButton("Download") { _, _ ->
                 download(f, l.name, { p, c -> Voices.downloadListing(f.requireContext().applicationContext, l, p, c) }, onChanged)
             }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    // ---- Adding from Hugging Face ----
-
-    private fun askLink(f: Fragment, onChanged: () -> Unit) {
-        val ctx = f.requireContext()
-        val input = EditText(ctx).apply {
-            hint = "huggingface.co/owner/name"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-            isSingleLine = true
-        }
-        val pad = (20 * ctx.resources.displayMetrics.density).toInt()
-        val box = LinearLayout(ctx).apply {
-            setPadding(pad, pad / 2, pad, 0)
-            addView(input, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-        }
-        AlertDialog.Builder(ctx)
-            .setTitle(tr(R.string.voiceset_add_a_voice_from_hugging_face_2))
-            .setMessage(tr(R.string.voiceset_paste_a_link_to_a_piper) +
-                tr(R.string.voiceset_a_folder_in_it_or_the))
-            .setView(box)
-            .setPositiveButton("Check") { _, _ -> inspect(f, input.text.toString(), onChanged) }
-            .setNeutralButton(tr(R.string.voiceset_find_voices)) { _, _ -> ModelSettings.open(f, "https://huggingface.co/models?search=piper") }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    private fun inspect(f: Fragment, link: String, onChanged: () -> Unit) {
-        val activity = f.requireActivity()
-        val wait = AlertDialog.Builder(activity).setMessage("Checking…").setCancelable(true).show()
-        Thread {
-            val result = runCatching { Voices.inspectHf(link) }
-            activity.runOnUiThread {
-                runCatching { wait.dismiss() }
-                if (!f.isAdded) return@runOnUiThread
-                val r = result.getOrElse { Voices.HfResult.NotUsable(tr(R.string.voiceset_couldn_t_reach_hugging_face, it.message ?: "no connection?")) }
-                when (r) {
-                    is Voices.HfResult.NotUsable -> AlertDialog.Builder(activity).setTitle(tr(R.string.voiceset_commander_can_t_use_that))
-                        .setMessage(r.why).setPositiveButton("OK", null).show()
-                    is Voices.HfResult.Found ->
-                        if (r.voices.size == 1) confirmHf(f, r.voices[0], onChanged)
-                        else pickFromList(f, tr(R.string.voiceset_voices_there, r.voices.size), r.voices, { it.label },
-                            { v -> Voices.parseListing("vits-piper-${v.stem}.tar.bz2")?.first?.let(Voices::sameLanguage) ?: true }, null) { v -> confirmHf(f, v, onChanged) }
-                }
-            }
-        }.start()
-    }
-
-    private fun confirmHf(f: Fragment, v: Voices.HfVoice, onChanged: () -> Unit) {
-        AlertDialog.Builder(f.requireContext())
-            .setTitle(tr(R.string.modelset_download, v.name))
-            .setMessage(tr(R.string.voiceset_from_huggingface_co, v.label, v.repo) +
-                (if (v.config != null) tr(R.string.voiceset_a_piper_voice_commander_sets_it) else tr(R.string.voiceset_a_voice_already_set_up_for)) +
-                tr(R.string.voiceset_its_pronunciation_data_mb_is_downloaded) +
-                tr(R.string.voiceset_anyone_can_post_voices_on_hugging))
-            .setPositiveButton("Download") { _, _ ->
-                download(f, v.name, { p, c -> Voices.downloadHf(f.requireContext().applicationContext, v, p, c) }, onChanged)
-            }
-            .setNeutralButton(tr(R.string.modelset_model_page)) { _, _ -> ModelSettings.open(f, "https://huggingface.co/${v.repo}") }
             .setNegativeButton("Cancel", null)
             .show()
     }

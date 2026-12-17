@@ -11,13 +11,13 @@ import java.util.Locale
  * Works from services and objects as well as screens, on every Android version Commander supports.
  */
 object Lang {
-    val SUPPORTED = listOf("en", "fr", "it", "es")
+    val SUPPORTED = listOf("en", "fr", "it", "es", "de", "nl", "pt", "sv")
     @Volatile private var app: Context? = null
     @Volatile private var cached: Pair<String, Context>? = null
 
     fun init(context: Context) { if (app == null) app = context.applicationContext }
 
-    /** The language Commander speaks and understands: "en", "fr", "it" or "es". */
+    /** The language Commander speaks and understands: "en", "fr", "it", "es", "de", "nl", "pt" or "sv". */
     val code: String get() = locale.language.takeIf { it in SUPPORTED } ?: "en"
 
     val locale: Locale get() {
@@ -33,7 +33,9 @@ object Lang {
     /** The language for speech and dates: Commander's language, with the phone's country (fr-CA, es-MX…) when it matches. */
     val speechLocale: Locale get() {
         val l = locale; val phone = Locale.getDefault()
-        return if (l.country.isEmpty() && phone.language == l.language) phone else if (l.language in SUPPORTED) l else Locale.US
+        return if (l.country.isEmpty() && phone.language == l.language) phone
+        else if (l.language == "pt" && l.country.isEmpty()) Locale("pt", "BR")
+        else if (l.language in SUPPORTED) l else Locale.US
     }
 
     fun appOrNull(): Context? = app
@@ -71,5 +73,5 @@ fun tr(@StringRes id: Int, vararg args: Any?): String {
 
 /** Commander's Application: sets up [Lang] before anything else runs. */
 class ErrandApp : android.app.Application() {
-    override fun onCreate() { super.onCreate(); Lang.init(this) }
+    override fun onCreate() { super.onCreate(); Lang.init(this); app.errand.speech.OldModels.removeVosk(this) }
 }

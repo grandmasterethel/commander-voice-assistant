@@ -49,7 +49,7 @@ object ExtraModels {
         "https://huggingface.co/voxnexusai/VoxNexus-ASR-en-24M-v1", needsToken = true)
     val NEMO_STREAMING = Model("nemo_streaming", "NeMo FastConformer (NVIDIA)", Kind.STREAMING_TRANSDUCER, 101,
         "https://huggingface.co/nvidia/stt_en_fastconformer_hybrid_large_streaming_multi", needsToken = false)
-    val KROKO = Model("kroko", "Kroko English (older, smaller)", Kind.STREAMING_TRANSDUCER, 54,
+    val KROKO = Model("kroko", "Kroko English (small, built in)", Kind.STREAMING_TRANSDUCER, 54,
         "https://huggingface.co/Banafo/Kroko-ASR", needsToken = false)
 
     /** The "Speech recognition" setting's value for the newer Kroko, whatever Commander's language. */
@@ -93,7 +93,7 @@ object ExtraModels {
     fun byId(id: String) = all.firstOrNull { it.id == id }
 
     /**
-     * The model the "Speech recognition" setting [value] means in [lang], or null for the phone's or Vosk's.
+     * The model the "Speech recognition" setting [value] means in [lang], or null for the phone's own.
      * Kroko means the newer Kroko in every language but English, where the older one is still a choice.
      */
     fun resolve(value: String, lang: String): Model? = when {
@@ -102,10 +102,23 @@ object ExtraModels {
         else -> byId(value)?.takeIf { it.lang == lang }
     }
 
-    /** The offline build carries the newer English Kroko in its assets (see app/build.gradle.kts). */
-    const val BUNDLED_ASSET_DIR = "kroko_en_001"
-    fun bundled(context: Context, m: Model): Boolean = m.id == "kroko_en_001" &&
-        runCatching { context.assets.list(BUNDLED_ASSET_DIR)?.contains("encoder.onnx") == true }.getOrDefault(false)
+    /**
+     * The model Commander listens with itself in [lang]: the one [value] names if it's downloaded, else any downloaded
+     * one for that language (the newer Kroko first), or null.
+     */
+    fun ownFor(context: Context, value: String, lang: String): Model? =
+        resolve(value, lang)?.takeIf { installed(context, it) }
+            ?: kroko001(lang)?.takeIf { installed(context, it) }
+            ?: forLanguage(lang).firstOrNull { installed(context, it) }
+
+    /**
+     * Carried in the app's assets, in a folder named after the model (see app/build.gradle.kts): the full build has the
+     * small English Kroko, the offline build the newer one.
+     */
+    fun bundled(context: Context, m: Model): Boolean = bundledIds.getOrPut(m.id) {
+        runCatching { context.assets.list(m.id)?.contains("encoder.onnx") == true }.getOrDefault(false)
+    }
+    private val bundledIds = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
 
     // Parakeet: sherpa-onnx's packaging of NVIDIA's model, one archive with a published SHA-256.
     private const val PARAKEET_URL =

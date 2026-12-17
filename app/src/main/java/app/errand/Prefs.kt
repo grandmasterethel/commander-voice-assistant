@@ -25,12 +25,16 @@ class Prefs(context: Context) {
     }
 
     val musicApp get() = sp.getString(MUSIC_APP, "")!!
+    /** Podcasts go here, never to [musicApp]; empty: the first podcast app installed. */
+    val podcastApp get() = sp.getString(PODCAST_APP, "")!!
     val mapsApp get() = sp.getString(MAPS_APP, "")!!
     val clockApp get() = sp.getString(CLOCK_APP, "")!!
     val homeAddress get() = sp.getString(HOME_ADDRESS, "")!!.trim()
     val workAddress get() = sp.getString(WORK_ADDRESS, "")!!.trim()
     /** The offline build carries English Kroko, so that's its default; the full app starts with the phone's recognizer. */
+    /** "vosk" (removed in 1.2) reads as "auto": the phone's recognizer, then a downloaded Kroko. */
     val recognizer get() = sp.getString(RECOGNIZER, if (BuildConfig.OFFLINE) app.errand.speech.ExtraModels.KROKO_001 else "auto")!!
+        .let { if (it == "vosk") "auto" else it }
     /** spoken (read replies aloud), sounds (a bing or an uh-oh; answers to questions are still read out), or silent. */
     val replyStyle get() = sp.getString(REPLY_STYLE, "spoken")!!
     val ytmLookup get() = sp.getBoolean(YTM_LOOKUP, true) && !privacy.offline
@@ -103,7 +107,6 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(WAKE_ENABLED, false)
         set(v) = sp.edit { putBoolean(WAKE_ENABLED, v) }
     val wakePhrase get() = sp.getString(WAKE_PHRASE, DEFAULT_WAKE_PHRASE)!!.trim().lowercase().ifEmpty { DEFAULT_WAKE_PHRASE }
-    val wakeRequirePause get() = sp.getBoolean(WAKE_REQUIRE_PAUSE, true)
     val wakeScreenOff get() = sp.getBoolean(WAKE_SCREEN_OFF, true)
     /** When the wake word is listened for: "always", "charging", "bluetooth" or "either" (charging or a chosen device). */
     val wakeWhen get() = sp.getString(WAKE_WHEN, "always")!!
@@ -111,13 +114,12 @@ class Prefs(context: Context) {
     var wakeDevices: Set<String>
         get() = sp.getStringSet(WAKE_DEVICES, emptySet())!!
         set(v) = sp.edit { putStringSet(WAKE_DEVICES, v) }
-    /** Wake word engine: "vosk" (the offline recognizer, limited to the phrase) or "kws" (a dedicated keyword spotter). */
-    val wakeEngine get() = sp.getString(WAKE_ENGINE, "vosk")!!
     val wakeSensitivity get() = sp.getString(WAKE_SENSITIVITY, "normal")!!
     val buttonTrigger get() = sp.getString(BUTTON_TRIGGER, "off")!!
 
     companion object {
         const val MUSIC_APP = "music_app"
+        const val PODCAST_APP = "podcast_app"
         const val MAPS_APP = "maps_app"
         const val CLOCK_APP = "clock_app"
         const val HOME_ADDRESS = "home_address"
@@ -174,10 +176,8 @@ class Prefs(context: Context) {
         const val WAKE_DEVICES = "wake_devices"
         const val WAKE_PHRASE = "wake_phrase"
         private const val WAKE_DEFAULT_MOVED = "wake_default_moved"
-        const val WAKE_REQUIRE_PAUSE = "wake_require_pause"
         const val WAKE_SCREEN_OFF = "wake_screen_off"
         const val WAKE_SENSITIVITY = "wake_sensitivity"
-        const val WAKE_ENGINE = "wake_engine"
         const val BUTTON_TRIGGER = "button_trigger"
         const val DEFAULT_WAKE_PHRASE = "hey commander"
     }

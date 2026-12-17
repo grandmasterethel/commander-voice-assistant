@@ -47,7 +47,7 @@ object ModelSettings {
                     ExtraModels.delete(ctx, m)
                     val sp = PreferenceManager.getDefaultSharedPreferences(ctx)
                     if (ExtraModels.resolve(sp.getString(Prefs.RECOGNIZER, "")!!, m.lang)?.id == m.id)
-                        sp.edit().putString(Prefs.RECOGNIZER, "vosk").apply()
+                        sp.edit().putString(Prefs.RECOGNIZER, "auto").apply()
                     onChanged()
                 } }
                 .setNegativeButton(tr(R.string.modelset_close), null)
@@ -161,8 +161,8 @@ object ModelSettings {
     }
 
     /**
-     * Once per language, when nothing better than Vosk is set up: offer Kroko for Commander's language. English gets
-     * a choice of the newer model or the older, smaller one. Not in the offline build (it carries English Kroko).
+     * Once per language, when nothing has been downloaded: offer the newer Kroko for Commander's language (in English,
+     * over the small one that's built in). Not in the offline build (it carries the newer English Kroko).
      */
     fun offerKroko(activity: android.app.Activity, onChanged: () -> Unit) {
         val lang = Lang.code
@@ -171,19 +171,13 @@ object ModelSettings {
         val sp = PreferenceManager.getDefaultSharedPreferences(activity)
         val key = "kroko_offered_$lang"
         if (BuildConfig.OFFLINE || prefs.privacy.offline || sp.getBoolean(key, false)) return
-        if (ExtraModels.forLanguage(lang).any { ExtraModels.installed(activity, it) }) return
+        if (ExtraModels.forLanguage(lang).any { ExtraModels.installed(activity, it) && !ExtraModels.bundled(activity, it) }) return
         // Counted as offered once answered, so a rotation or language switch that closes it shows it again.
         val answered = { sp.edit().putBoolean(key, true).apply() }
         val b = AlertDialog.Builder(activity).setTitle(tr(R.string.kroko_offer_title)).setOnCancelListener { answered() }
-        if (lang == "en") {
-            val older = ExtraModels.KROKO
-            b.setMessage(tr(R.string.kroko_offer_message_en, newer.downloadMb, older.downloadMb))
-                .setPositiveButton(tr(R.string.kroko_offer_newer)) { _, _ -> answered(); download(activity, newer, null, onChanged) }
-                .setNeutralButton(tr(R.string.kroko_offer_older)) { _, _ -> answered(); download(activity, older, null, onChanged) }
-        } else {
-            b.setMessage(tr(R.string.kroko_offer_message, newer.downloadMb))
-                .setPositiveButton(tr(R.string.kroko_offer_download)) { _, _ -> answered(); download(activity, newer, null, onChanged) }
-        }
+        val builtIn = ExtraModels.forLanguage(lang).any { ExtraModels.bundled(activity, it) }
+        b.setMessage(tr(if (builtIn) R.string.kroko_offer_message_en else R.string.kroko_offer_message, newer.downloadMb))
+            .setPositiveButton(tr(R.string.kroko_offer_download)) { _, _ -> answered(); download(activity, newer, null, onChanged) }
         b.setNegativeButton(tr(R.string.kroko_offer_not_now)) { _, _ -> answered() }.show()
     }
 

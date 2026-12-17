@@ -13,7 +13,8 @@ sherpa-onnx's English Kroko package) is unpacked into `encoder.onnx`, `decoder.o
 
 These are newer and larger (about 147 million parameters, int8) than the August 2025 Kroko packages in
 sherpa-onnx's model collection. In a test with synthesised speech they transcribed typical assistant
-commands correctly in English, French, Italian, Spanish, German, Dutch and Portuguese.
+commands correctly in English, French, Italian, Spanish, German, Dutch and Portuguese. Commander
+uses all of these plus Swedish; Turkish and Hebrew are hosted but not yet used.
 
 | Language | Archive | Size | SHA-256 |
 |---|---|---|---|

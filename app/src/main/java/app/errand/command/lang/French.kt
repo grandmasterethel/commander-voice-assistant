@@ -144,7 +144,7 @@ object French : Language("fr") {
     private val settingRx = settings.keys.joinToString("|") { "(?:$it)" }
     private fun setting(s: String) = settings.entries.first { Regex("^(?:${it.key})$").matches(s) }.value
 
-    private val apps = "spotify|youtube music|youtube|deezer|apple music|amazon music|soundcloud|tidal|vlc|pocket casts|antennapod|tunein|radio france|newpipe"
+    private val apps = "spotify|youtube music|youtube|deezer|apple music|amazon music|soundcloud|tidal|vlc|pocket casts|antennapod|antenna pod|podcast addict|castbox|tunein|radio france|newpipe"
     private val messengers = "whatsapp|signal|telegram|messenger|sms|texto|message|threema|element|discord|instagram|teams|slack|google messages"
 
     private fun on(app: String) = if (app.isEmpty()) "" else " on " + asSaid(app)
@@ -279,6 +279,9 @@ object French : Language("fr") {
         r("(?:chanson|morceau|titre|piste) suivante?|suivante?|passe(?: à la suivante| au suivant| la chanson| ce morceau| ce titre)?|saute(?: cette chanson| ce morceau)?|zappe", "next song"),
         r("(?:chanson|morceau|titre|piste) précédente?|précédente?|reviens en arrière|retour en arrière|reviens à la chanson précédente", "previous song"),
         r("(?:remets|rejoue|recommence)(?: cette chanson| ce morceau| la chanson| le morceau)?(?: depuis le début)?", "play this song again"),
+        // Podcasts go to the podcast app: "mets mon podcast", "lance le dernier épisode de Radiolab", "mets le podcast Radiolab".
+        r("(?:joue|mets|lance|passe|écoute|reprends)(?: moi)? (?:mon|mes|le|les|un|du|des) (?:podcasts?|balados?)(?: (?:sur|avec) ($apps))?") { m -> "play my podcast" + on(m.g(1)) },
+        r("(?:joue|mets|lance|passe|écoute)(?: moi)? (?:le |un |mon )?(?:(?:dernier|nouvel|nouveau) )?(?:épisode|podcast|balado) (?:de |du |d )?(?:la |le |l )?(?:podcast |balado )?(.+?)(?: (?:sur|avec) ($apps))?") { m -> "play the podcast ${asSaid(m.g(1))}" + on(m.g(2)) },
         r("(?:écoute|mettre|lance|passe|jouer|joue|mets)(?: moi)? (?:de la |la |du |des |un peu de )?musique(?: (?:sur|avec) ($apps))?") { m -> "play music" + on(m.g(1)) },
         r("(?:joue|mets|lance|passe)(?: moi)? (?:la )?(?:playlist|liste de lecture) (.+?)(?: (?:sur|avec) ($apps))?") { m -> "play my ${asSaid(m.g(1))} playlist" + on(m.g(2)) },
         r("(?:joue|mets|lance|passe)(?: moi)? (?:l')?album (.+?)(?: (?:de|d') (.+?))?(?: (?:sur|avec) ($apps))?") { m ->

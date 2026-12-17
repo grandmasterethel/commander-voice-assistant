@@ -1,12 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The main screen keeps what most people need; the rest is in sub-screens (SettingsFragment, opened with their key as
+     the root). Setup steps that are done hide themselves. -->
 <PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
-
-    <PreferenceCategory app:title="@string/prefcat_language" app:iconSpaceReserved="false">
-        <ListPreference app:key="language" app:title="@string/pref_language_title" app:defaultValue=""
-            app:entries="@array/language_names" app:entryValues="@array/language_values"
-            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-        <Preference app:key="language_model" app:title="@string/pref_language_model_title" app:iconSpaceReserved="false" />
-    </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/prefcat_get_started" app:iconSpaceReserved="false">
         <Preference app:key="talk" app:title="@string/pref_talk_title" app:summary="@string/pref_talk_summary" app:iconSpaceReserved="false" />
@@ -15,120 +10,132 @@
         <Preference app:key="help" app:title="@string/pref_help_title" app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
-    <PreferenceCategory app:title="@string/prefcat_privacy" app:iconSpaceReserved="false">
+    <PreferenceCategory app:title="@string/prefcat_settings" app:iconSpaceReserved="false">
+        <PreferenceScreen app:key="screen_listening" app:title="@string/screen_listening_title" app:summary="@string/screen_listening_summary" app:iconSpaceReserved="false">
+            <PreferenceCategory app:title="@string/prefcat_language" app:iconSpaceReserved="false">
+                <ListPreference app:key="language" app:title="@string/pref_language_title" app:defaultValue=""
+                    app:entries="@array/language_names" app:entryValues="@array/language_values"
+                    app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+                <Preference app:key="language_model" app:title="@string/pref_language_model_title" app:iconSpaceReserved="false" />
+            </PreferenceCategory>
+            <PreferenceCategory app:title="@string/prefcat_listening" app:iconSpaceReserved="false">
+                <ListPreference app:key="recognizer" app:title="@string/pref_recognizer_title"
+                    app:entries="@array/recognizer_names" app:entryValues="@array/recognizer_values"
+                    app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+                <Preference app:key="extra_models" app:title="@string/pref_extra_models_title" app:iconSpaceReserved="false" />
+                <ListPreference app:key="end_pause" app:title="@string/pref_end_pause_title" app:defaultValue="normal"
+                    app:entries="@array/end_pause_names" app:entryValues="@array/end_pause_values"
+                    app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+                <ListPreference app:key="mic_boost" app:title="@string/pref_mic_boost_title" app:defaultValue="1"
+                    app:entries="@array/mic_boost_names" app:entryValues="@array/mic_boost_values"
+                    app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+                <ListPreference app:key="mic_source" app:title="@string/pref_mic_source_title" app:defaultValue="voice"
+                    app:entries="@array/mic_source_names" app:entryValues="@array/mic_source_values"
+                    app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+            </PreferenceCategory>
+        </PreferenceScreen>
+        <PreferenceScreen app:key="screen_replies" app:title="@string/screen_replies_title" app:summary="@string/screen_replies_summary" app:iconSpaceReserved="false">
+            <Preference app:key="voice" app:title="@string/pref_voice_title" app:iconSpaceReserved="false" />
+            <ListPreference app:key="reply_style" app:title="@string/pref_reply_style_title" app:defaultValue="spoken"
+                app:entries="@array/reply_style_names" app:entryValues="@array/reply_style_values"
+                app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat app:key="card_full" app:title="@string/pref_card_full_title" app:summary="@string/pref_card_full_summary" app:defaultValue="false" app:iconSpaceReserved="false" />
+            <ListPreference app:key="other_audio" app:title="@string/pref_other_audio_title" app:defaultValue="duck"
+                app:entries="@array/other_audio_names" app:entryValues="@array/other_audio_values"
+                app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+        </PreferenceScreen>
+        <PreferenceScreen app:key="screen_wake" app:title="@string/screen_wake_title" app:summary="@string/screen_wake_summary" app:iconSpaceReserved="false">
+            <PreferenceCategory app:title="@string/prefcat_wake_word" app:iconSpaceReserved="false">
+                <SwitchPreferenceCompat app:key="wake_enabled" app:title="@string/pref_wake_enabled_title" app:defaultValue="false" app:iconSpaceReserved="false" />
+                <ListPreference app:key="wake_when" app:title="@string/pref_wake_when_title" app:defaultValue="always"
+                    app:entries="@array/wake_when_names" app:entryValues="@array/wake_when_values"
+                    app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+                <Preference app:key="wake_devices" app:title="@string/pref_wake_devices_title" app:iconSpaceReserved="false" />
+                <EditTextPreference app:key="wake_phrase" app:title="@string/pref_wake_phrase_title" app:defaultValue="hey commander" app:dialogMessage="@string/pref_wake_phrase_message" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+                <ListPreference app:key="wake_sensitivity" app:title="@string/pref_wake_sensitivity_title" app:defaultValue="normal"
+                    app:entries="@array/wake_sensitivity_names" app:entryValues="@array/wake_sensitivity_values"
+                    app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+                <SwitchPreferenceCompat app:key="wake_screen_off" app:title="@string/pref_wake_screen_off_title" app:defaultValue="true" app:iconSpaceReserved="false" />
+            </PreferenceCategory>
+            <PreferenceCategory app:title="@string/prefcat_buttons" app:iconSpaceReserved="false">
+                <Preference app:key="power_button" app:title="@string/pref_power_button_title" app:summary="@string/pref_power_button_summary" app:iconSpaceReserved="false" />
+                <ListPreference app:key="button_trigger" app:title="@string/pref_button_trigger_title" app:defaultValue="off"
+                    app:entries="@array/button_trigger_names" app:entryValues="@array/button_trigger_values"
+                    app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+                <Preference app:key="setup_accessibility" app:title="@string/pref_setup_accessibility_title" app:iconSpaceReserved="false" />
+            </PreferenceCategory>
+        </PreferenceScreen>
+        <PreferenceScreen app:key="screen_apps" app:title="@string/screen_apps_title" app:summary="@string/screen_apps_summary" app:iconSpaceReserved="false">
+            <PreferenceCategory app:title="@string/prefcat_media" app:iconSpaceReserved="false">
+                <ListPreference app:key="music_app" app:title="@string/pref_music_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
+                <ListPreference app:key="podcast_app" app:title="@string/pref_podcast_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
+                <SwitchPreferenceCompat app:key="ytm_lookup" app:title="@string/pref_ytm_lookup_title" app:summary="@string/pref_ytm_lookup_summary" app:defaultValue="true" app:iconSpaceReserved="false" />
+                <ListPreference app:key="video_app" app:title="@string/pref_video_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
+            </PreferenceCategory>
+            <PreferenceCategory app:title="@string/prefcat_everyday" app:iconSpaceReserved="false">
+                <ListPreference app:key="maps_app" app:title="@string/pref_maps_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
+                <ListPreference app:key="clock_app" app:title="@string/pref_clock_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
+                <ListPreference app:key="camera_app" app:title="@string/pref_camera_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
+                <ListPreference app:key="gallery_app" app:title="@string/pref_gallery_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
+                <ListPreference app:key="browser_app" app:title="@string/pref_browser_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
+                <ListPreference app:key="search_engine" app:title="@string/pref_search_engine_title" app:defaultValue="google"
+                    app:entries="@array/search_engine_names" app:entryValues="@array/search_engine_values"
+                    app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+                <ListPreference app:key="notes_app" app:title="@string/pref_notes_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
+            </PreferenceCategory>
+            <PreferenceCategory app:title="@string/prefcat_calendar" app:iconSpaceReserved="false">
+                <ListPreference app:key="calendar_app" app:title="@string/pref_calendar_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
+                <SwitchPreferenceCompat app:key="add_events_directly" app:title="@string/pref_add_events_directly_title"
+                    app:summary="@string/pref_add_events_directly_summary"
+                    app:defaultValue="false" app:iconSpaceReserved="false" />
+                <ListPreference app:key="event_calendar" app:title="@string/pref_event_calendar_title" app:dependency="add_events_directly"
+                    app:defaultValue="" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+            </PreferenceCategory>
+            <PreferenceCategory app:title="@string/prefcat_messages" app:iconSpaceReserved="false">
+                <ListPreference app:key="sms_app" app:title="@string/pref_sms_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
+                <ListPreference app:key="messenger_app" app:title="@string/pref_messenger_app_title" app:dialogTitle="@string/pref_messenger_app_dialog" app:defaultValue="" app:iconSpaceReserved="false" />
+                <ListPreference app:key="email_app" app:title="@string/pref_email_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
+            </PreferenceCategory>
+        </PreferenceScreen>
+        <PreferenceScreen app:key="screen_places" app:title="@string/screen_places_title" app:summary="@string/screen_places_summary" app:iconSpaceReserved="false">
+            <EditTextPreference app:key="home_address" app:title="@string/pref_home_address_title" app:dialogMessage="@string/pref_home_address_message" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+            <EditTextPreference app:key="work_address" app:title="@string/pref_work_address_title" app:dialogMessage="@string/pref_work_address_message" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+            <Preference app:key="place_home" app:title="@string/pref_place_home_title" app:iconSpaceReserved="false" />
+            <Preference app:key="place_work" app:title="@string/pref_place_work_title" app:iconSpaceReserved="false" />
+            <Preference app:key="place_reminders" app:title="@string/pref_place_reminders_title" app:iconSpaceReserved="false" />
+            <ListPreference app:key="speak_reminders" app:title="@string/pref_speak_reminders_title" app:defaultValue="off"
+                app:entries="@array/speak_reminders_names" app:entryValues="@array/speak_reminders_values"
+                app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+            <ListPreference app:key="reminder_volume" app:title="@string/pref_reminder_volume_title" app:defaultValue="half"
+                app:entries="@array/reminder_volume_names" app:entryValues="@array/reminder_volume_values"
+                app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+        </PreferenceScreen>
+        <PreferenceScreen app:key="screen_answers" app:title="@string/screen_answers_title" app:summary="@string/screen_answers_summary" app:iconSpaceReserved="false">
+            <SwitchPreferenceCompat app:key="online_lookups" app:title="@string/pref_online_lookups_title" app:summary="@string/pref_online_lookups_summary" app:defaultValue="true" app:iconSpaceReserved="false" />
+            <ListPreference app:key="temp_unit" app:title="@string/pref_temp_unit_title" app:defaultValue="auto"
+                app:entries="@array/temp_names" app:entryValues="@array/temp_values"
+                app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat app:key="fallback_search" app:title="@string/pref_fallback_search_title" app:summary="@string/pref_fallback_search_summary" app:defaultValue="true" app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat app:key="call_direct" app:title="@string/pref_call_direct_title" app:summary="@string/pref_call_direct_summary" app:defaultValue="false" app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat app:key="auto_send" app:title="@string/pref_auto_send_title" app:summary="@string/pref_auto_send_summary" app:defaultValue="false" app:iconSpaceReserved="false" />
+            <EditTextPreference app:key="routines" app:title="@string/pref_routines_title" app:defaultValue="good morning: what's the weather; what's on today"
+                app:dialogMessage="@string/pref_routines_message"
+                app:iconSpaceReserved="false" />
+            <PreferenceCategory app:title="@string/prefcat_permissions" app:iconSpaceReserved="false">
+                <Preference app:key="setup_write_settings" app:title="@string/pref_setup_write_settings_title" app:iconSpaceReserved="false" />
+                <Preference app:key="setup_dnd" app:title="@string/pref_setup_dnd_title" app:iconSpaceReserved="false" />
+                <Preference app:key="setup_notifications" app:title="@string/pref_setup_notifications_title" app:iconSpaceReserved="false" />
+            </PreferenceCategory>
+        </PreferenceScreen>
+        <PreferenceScreen app:key="screen_car" app:title="@string/screen_car_title" app:summary="@string/screen_car_summary" app:iconSpaceReserved="false">
+            <SwitchPreferenceCompat app:key="bt_audio" app:title="@string/pref_bt_audio_title" app:summary="@string/pref_bt_audio_summary" app:defaultValue="true" app:iconSpaceReserved="false" />
+            <Preference app:key="setup_bluetooth" app:title="@string/pref_setup_bluetooth_title" app:iconSpaceReserved="false" />
+            <Preference app:key="announce_devices" app:title="@string/pref_announce_devices_title" app:iconSpaceReserved="false" />
+        </PreferenceScreen>
+        <Preference app:key="home_assistant" app:title="@string/pref_home_assistant_title" app:iconSpaceReserved="false" />
         <ListPreference app:key="privacy" app:title="@string/pref_privacy_title" app:defaultValue="standard"
             app:entries="@array/privacy_names" app:entryValues="@array/privacy_values"
             app:dialogTitle="@string/pref_privacy_dialog"
             app:iconSpaceReserved="false" />
-    </PreferenceCategory>
-
-    <PreferenceCategory app:title="@string/prefcat_default_apps" app:iconSpaceReserved="false">
-        <ListPreference app:key="music_app" app:title="@string/pref_music_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
-        <ListPreference app:key="maps_app" app:title="@string/pref_maps_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat app:key="ytm_lookup" app:title="@string/pref_ytm_lookup_title" app:summary="@string/pref_ytm_lookup_summary" app:defaultValue="true" app:iconSpaceReserved="false" />
-        <ListPreference app:key="clock_app" app:title="@string/pref_clock_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
-        <ListPreference app:key="camera_app" app:title="@string/pref_camera_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
-        <ListPreference app:key="gallery_app" app:title="@string/pref_gallery_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
-        <ListPreference app:key="video_app" app:title="@string/pref_video_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
-        <ListPreference app:key="browser_app" app:title="@string/pref_browser_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
-        <ListPreference app:key="search_engine" app:title="@string/pref_search_engine_title" app:defaultValue="google"
-            app:entries="@array/search_engine_names" app:entryValues="@array/search_engine_values"
-            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-        <ListPreference app:key="calendar_app" app:title="@string/pref_calendar_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat app:key="add_events_directly" app:title="@string/pref_add_events_directly_title"
-            app:summary="@string/pref_add_events_directly_summary"
-            app:defaultValue="false" app:iconSpaceReserved="false" />
-        <ListPreference app:key="event_calendar" app:title="@string/pref_event_calendar_title" app:dependency="add_events_directly"
-            app:defaultValue="" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-        <ListPreference app:key="notes_app" app:title="@string/pref_notes_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
-        <ListPreference app:key="email_app" app:title="@string/pref_email_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
-        <ListPreference app:key="sms_app" app:title="@string/pref_sms_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
-        <ListPreference app:key="messenger_app" app:title="@string/pref_messenger_app_title" app:dialogTitle="@string/pref_messenger_app_dialog" app:defaultValue="" app:iconSpaceReserved="false" />
-        <EditTextPreference app:key="home_address" app:title="@string/pref_home_address_title" app:dialogMessage="@string/pref_home_address_message" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-        <EditTextPreference app:key="work_address" app:title="@string/pref_work_address_title" app:dialogMessage="@string/pref_work_address_message" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-        <Preference app:key="place_home" app:title="@string/pref_place_home_title" app:iconSpaceReserved="false" />
-        <Preference app:key="place_work" app:title="@string/pref_place_work_title" app:iconSpaceReserved="false" />
-        <Preference app:key="place_reminders" app:title="@string/pref_place_reminders_title" app:iconSpaceReserved="false" />
-    </PreferenceCategory>
-
-    <PreferenceCategory app:title="@string/prefcat_answers_and_actions" app:iconSpaceReserved="false">
-        <SwitchPreferenceCompat app:key="online_lookups" app:title="@string/pref_online_lookups_title" app:summary="@string/pref_online_lookups_summary" app:defaultValue="true" app:iconSpaceReserved="false" />
-        <ListPreference app:key="temp_unit" app:title="@string/pref_temp_unit_title" app:defaultValue="auto"
-            app:entries="@array/temp_names" app:entryValues="@array/temp_values"
-            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat app:key="fallback_search" app:title="@string/pref_fallback_search_title" app:summary="@string/pref_fallback_search_summary" app:defaultValue="true" app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat app:key="call_direct" app:title="@string/pref_call_direct_title" app:summary="@string/pref_call_direct_summary" app:defaultValue="false" app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat app:key="auto_send" app:title="@string/pref_auto_send_title" app:summary="@string/pref_auto_send_summary" app:defaultValue="false" app:iconSpaceReserved="false" />
-        <Preference app:key="setup_write_settings" app:title="@string/pref_setup_write_settings_title" app:iconSpaceReserved="false" />
-        <Preference app:key="setup_dnd" app:title="@string/pref_setup_dnd_title" app:iconSpaceReserved="false" />
-        <Preference app:key="setup_notifications" app:title="@string/pref_setup_notifications_title" app:iconSpaceReserved="false" />
-    </PreferenceCategory>
-
-    <PreferenceCategory app:title="@string/prefcat_routines" app:iconSpaceReserved="false">
-        <EditTextPreference app:key="routines" app:title="@string/pref_routines_title" app:defaultValue="good morning: what's the weather; what's on today"
-            app:dialogMessage="@string/pref_routines_message"
-            app:iconSpaceReserved="false" />
-    </PreferenceCategory>
-
-    <PreferenceCategory app:key="home_assistant_category" app:title="@string/pref_home_assistant_category_title" app:iconSpaceReserved="false">
-        <Preference app:key="home_assistant" app:title="@string/pref_home_assistant_title" app:iconSpaceReserved="false" />
-    </PreferenceCategory>
-
-    <PreferenceCategory app:title="@string/prefcat_wake_word" app:iconSpaceReserved="false">
-        <SwitchPreferenceCompat app:key="wake_enabled" app:title="@string/pref_wake_enabled_title" app:defaultValue="false" app:iconSpaceReserved="false" />
-        <ListPreference app:key="wake_when" app:title="@string/pref_wake_when_title" app:defaultValue="always"
-            app:entries="@array/wake_when_names" app:entryValues="@array/wake_when_values"
-            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-        <Preference app:key="wake_devices" app:title="@string/pref_wake_devices_title" app:iconSpaceReserved="false" />
-        <EditTextPreference app:key="wake_phrase" app:title="@string/pref_wake_phrase_title" app:defaultValue="hey commander" app:dialogMessage="@string/pref_wake_phrase_message" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-        <ListPreference app:key="wake_engine" app:title="@string/pref_wake_engine_title" app:defaultValue="vosk"
-            app:entries="@array/wake_engine_names" app:entryValues="@array/wake_engine_values"
-            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-        <ListPreference app:key="wake_sensitivity" app:title="@string/pref_wake_sensitivity_title" app:defaultValue="normal"
-            app:entries="@array/wake_sensitivity_names" app:entryValues="@array/wake_sensitivity_values"
-            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat app:key="wake_require_pause" app:title="@string/pref_wake_require_pause_title" app:summary="@string/pref_wake_require_pause_summary" app:defaultValue="true" app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat app:key="wake_screen_off" app:title="@string/pref_wake_screen_off_title" app:defaultValue="true" app:iconSpaceReserved="false" />
-    </PreferenceCategory>
-
-    <PreferenceCategory app:title="@string/prefcat_buttons" app:iconSpaceReserved="false">
-        <Preference app:key="power_button" app:title="@string/pref_power_button_title" app:summary="@string/pref_power_button_summary" app:iconSpaceReserved="false" />
-        <ListPreference app:key="button_trigger" app:title="@string/pref_button_trigger_title" app:defaultValue="off"
-            app:entries="@array/button_trigger_names" app:entryValues="@array/button_trigger_values"
-            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-        <Preference app:key="setup_accessibility" app:title="@string/pref_setup_accessibility_title" app:iconSpaceReserved="false" />
-    </PreferenceCategory>
-
-    <PreferenceCategory app:title="@string/prefcat_speech" app:iconSpaceReserved="false">
-        <ListPreference app:key="recognizer" app:title="@string/pref_recognizer_title"
-            app:entries="@array/recognizer_names" app:entryValues="@array/recognizer_values"
-            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-        <Preference app:key="extra_models" app:title="@string/pref_extra_models_title" app:iconSpaceReserved="false" />
-        <ListPreference app:key="mic_boost" app:title="@string/pref_mic_boost_title" app:defaultValue="1"
-            app:entries="@array/mic_boost_names" app:entryValues="@array/mic_boost_values"
-            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-        <ListPreference app:key="mic_source" app:title="@string/pref_mic_source_title" app:defaultValue="voice"
-            app:entries="@array/mic_source_names" app:entryValues="@array/mic_source_values"
-            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat app:key="bt_audio" app:title="@string/pref_bt_audio_title" app:summary="@string/pref_bt_audio_summary" app:defaultValue="true" app:iconSpaceReserved="false" />
-        <ListPreference app:key="other_audio" app:title="@string/pref_other_audio_title" app:defaultValue="duck"
-            app:entries="@array/other_audio_names" app:entryValues="@array/other_audio_values"
-            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-        <ListPreference app:key="speak_reminders" app:title="@string/pref_speak_reminders_title" app:defaultValue="off"
-            app:entries="@array/speak_reminders_names" app:entryValues="@array/speak_reminders_values"
-            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-        <ListPreference app:key="reminder_volume" app:title="@string/pref_reminder_volume_title" app:defaultValue="half"
-            app:entries="@array/reminder_volume_names" app:entryValues="@array/reminder_volume_values"
-            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-        <Preference app:key="setup_bluetooth" app:title="@string/pref_setup_bluetooth_title" app:iconSpaceReserved="false" />
-        <Preference app:key="announce_devices" app:title="@string/pref_announce_devices_title" app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat app:key="card_full" app:title="@string/pref_card_full_title" app:summary="@string/pref_card_full_summary" app:defaultValue="false" app:iconSpaceReserved="false" />
-        <ListPreference app:key="end_pause" app:title="@string/pref_end_pause_title" app:defaultValue="normal"
-            app:entries="@array/end_pause_names" app:entryValues="@array/end_pause_values"
-            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-        <ListPreference app:key="reply_style" app:title="@string/pref_reply_style_title" app:defaultValue="spoken"
-            app:entries="@array/reply_style_names" app:entryValues="@array/reply_style_values"
-            app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
-        <Preference app:key="voice" app:title="@string/pref_voice_title" app:iconSpaceReserved="false" />
     </PreferenceCategory>
 </PreferenceScreen>

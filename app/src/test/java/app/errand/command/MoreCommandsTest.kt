@@ -19,6 +19,14 @@ class MoreCommandsTest {
     @Before fun us() = Locale.setDefault(Locale.US)
 
     // ---- units ----
+    // Podcasts are their own kind of request, for the podcast app.
+    @Test fun podcastEpisode() = assertEquals(Command.PlayMedia("radiolab", MediaFocus.PODCAST), parse("play the latest episode of radiolab"))
+    @Test fun podcastNamed() = assertEquals(Command.PlayMedia("radiolab", MediaFocus.PODCAST), parse("play the radiolab podcast"))
+    @Test fun podcastCalled() = assertEquals(Command.PlayMedia("the daily", MediaFocus.PODCAST, "pocket casts"), parse("play the podcast the daily on pocket casts"))
+    @Test fun podcastResume() = assertEquals(Command.PlayMedia("", MediaFocus.PODCAST), parse("resume my podcast"))
+    @Test fun podcastAny() = assertEquals(Command.PlayMedia("", MediaFocus.PODCAST), parse("play a podcast"))
+    @Test fun musicStaysMusic() = assertEquals(Command.PlayMedia("radiohead", MediaFocus.ANY), parse("play radiohead"))
+
     @Test fun milesToKm() = assertEquals(Convert(5.0, "mile", "kilometre"), parse("convert 5 miles to kilometers"))
     @Test fun whatsInKm() = assertEquals(Convert(10.0, "mile", "kilometre"), parse("what's 10 miles in km"))
     @Test fun cupsInLitre() = assertEquals(Convert(1.0, "litre", "cup"), parse("how many cups in a litre"))
@@ -45,7 +53,7 @@ class MoreCommandsTest {
         assertEquals("1,5 kilomètre", Units.describe(1.5, Units.unit("kilometre")!!, "fr"))
         assertEquals("86\u00A0400", Units.format(86400.0, "fr"))
         assertEquals("86.400", Units.format(86400.0, "it"))
-        for (lang in listOf("fr", "it", "es")) for (key in Units.keys()) assertTrue("$lang $key", UnitNames.of(key, lang) != null)
+        for (lang in listOf("fr", "it", "es", "de", "nl", "pt", "sv")) for (key in Units.keys()) assertTrue("$lang $key", UnitNames.of(key, lang) != null)
     }
 
     // ---- currency ----

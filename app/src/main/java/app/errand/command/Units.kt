@@ -39,6 +39,7 @@ object Units {
             u("ton", M, if (uk) 1016.0469088 else 907.18474, "ton", "tons"),
             u("millilitre", V, 0.001, "millilitre", "millilitres", "milliliter", "milliliters", "ml", "mls"),
             u("centilitre", V, 0.01, "centilitre", "centilitres", "centiliter", "centiliters", "cl"),
+            u("decilitre", V, 0.1, "decilitre", "decilitres", "deciliter", "deciliters", "dl"),
             u("litre", V, 1.0, "litre", "litres", "liter", "liters", "l"),
             u("teaspoon", V, if (uk) 0.005 else 0.00492892159375, "teaspoon", "teaspoons", "tsp"),
             u("tablespoon", V, if (uk) 0.015 else 0.01478676478125, "tablespoon", "tablespoons", "tbsp"),
@@ -129,7 +130,7 @@ object Units {
         val plain = bd.toPlainString()
         val (whole, frac) = plain.split('.').let { it[0] to it.getOrNull(1) }
         val sign = if (whole.startsWith("-")) "-" else ""
-        val (group, point) = when (lang) { "fr" -> "\u00A0" to ","; "it", "es" -> "." to ","; else -> "," to "." }
+        val (group, point) = when (lang) { "fr", "sv" -> "\u00A0" to ","; "it", "es", "de", "nl", "pt" -> "." to ","; else -> "," to "." }
         val digits = whole.removePrefix("-").reversed().chunked(3).joinToString(group).reversed()
         return sign + digits + (frac?.let { point + it } ?: "")
     }

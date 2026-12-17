@@ -94,10 +94,6 @@ dependencies {
     implementation("androidx.core:core-ktx:1.19.1")
     implementation("androidx.appcompat:appcompat:1.8.0")
     implementation("androidx.preference:preference-ktx:1.2.1")
-    implementation("com.alphacephei:vosk-android:0.3.75") {
-        exclude(group = "net.java.dev.jna")
-    }
-    implementation("net.java.dev.jna:jna:5.18.1@aar")
     // sherpa-onnx 1.13.8 (k2-fsa, Apache-2.0), the official release AAR with onnxruntime linked in, for the optional
     // downloadable models and voices. SHA-256 b22c3fc1b6a45666d28892bb2f7694beeb77a8362d7ebd77c1a5431ec9435471.
     // Stay on 1.x: 2.0 dropped the built-in espeak-ng that Piper voices need to pronounce text.
@@ -109,13 +105,15 @@ dependencies {
 }
 
 /**
- * The offline build can't download speech models, so it carries the newer English Kroko (Banafo, CC BY-SA) in its
- * assets. The model is too big for git: this fetches it from Commander's own "models-kroko-001" release, checks it
- * against the SHA-256 in docs/MODELS.md, and caches it in Gradle's home folder so it's downloaded once.
+ * English Kroko (Banafo, CC BY-SA) carried in the app's assets, under [assetDir] (the model's id), so Commander can
+ * listen before anything is downloaded: the full build carries the small one, as the fallback; the offline build,
+ * which can't download, the newer one. The models are too big for git: this fetches one, checks it against its
+ * SHA-256 (see docs/MODELS.md), and caches it in Gradle's home folder so it's downloaded once.
  */
 abstract class KrokoAssets : DefaultTask() {
     @get:Input abstract val url: Property<String>
     @get:Input abstract val sha256: Property<String>
+    @get:Input abstract val assetDir: Property<String>
     @get:Internal abstract val cacheDir: DirectoryProperty
     @get:OutputDirectory abstract val outputDir: DirectoryProperty
     @get:Inject abstract val fs: FileSystemOperations
@@ -140,9 +138,10 @@ abstract class KrokoAssets : DefaultTask() {
         }
         fs.delete { delete(outputDir) }
         fs.copy {
-            from(archives.tarTree(archives.gzip(cached))) {
+            val file = url.get()
+            from(archives.tarTree(if (file.endsWith(".bz2")) archives.bzip2(cached) else archives.gzip(cached))) {
                 include("*/encoder.onnx", "*/decoder.onnx", "*/joiner.onnx", "*/tokens.txt", "*/README.md")
-                eachFile { path = "kroko_en_001/" + name }
+                eachFile { path = assetDir.get() + "/" + name }
             }
             into(outputDir)
             includeEmptyDirs = false
@@ -153,8 +152,18 @@ abstract class KrokoAssets : DefaultTask() {
 val krokoEnAssets = tasks.register<KrokoAssets>("krokoEnAssets") {
     url.set("https://github.com/grandmasterethel/commander-voice-assistant/releases/download/models-kroko-001/kroko-en-001.tar.gz")
     sha256.set("83d88c903ddcbb23f3bbd070404b8046ee5bf37ff0f5e9e8de9c8a6ea616ee9e")
+    assetDir.set("kroko_en_001")
     cacheDir.set(File(gradle.gradleUserHomeDir, "caches/commander-models"))
     outputDir.set(layout.buildDirectory.dir("generated/krokoAssets"))
+}
+
+// The small English Kroko from sherpa-onnx's own packages (the same archive the app downloaded before 1.2).
+val krokoSmallAssets = tasks.register<KrokoAssets>("krokoSmallAssets") {
+    url.set("https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-en-kroko-2025-08-06.tar.bz2")
+    sha256.set("c8676e5ff9ac2a85296e53ee0fd4d5fb1db6770e7a7647166eeafe349ade6834")
+    assetDir.set("kroko")
+    cacheDir.set(File(gradle.gradleUserHomeDir, "caches/commander-models"))
+    outputDir.set(layout.buildDirectory.dir("generated/krokoSmallAssets"))
 }
 
 androidComponents {
@@ -164,5 +173,6 @@ androidComponents {
             abiCodes[abi]?.let { code -> out.versionCode.set((out.versionCode.orNull ?: 0) * 10 + code) }
         }
         if (variant.flavorName == "offline") variant.sources.assets?.addGeneratedSourceDirectory(krokoEnAssets, KrokoAssets::outputDir)
+        else variant.sources.assets?.addGeneratedSourceDirectory(krokoSmallAssets, KrokoAssets::outputDir)
     }
 }

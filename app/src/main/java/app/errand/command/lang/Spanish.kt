@@ -144,7 +144,7 @@ object Spanish : Language("es") {
     private val settingRx = settings.keys.joinToString("|") { "(?:$it)" }
     private fun setting(s: String) = settings.entries.first { Regex("^(?:${it.key})$").matches(s) }.value
 
-    private val apps = "spotify|youtube music|youtube|deezer|apple music|amazon music|soundcloud|tidal|vlc|pocket casts|antennapod|tunein|newpipe"
+    private val apps = "spotify|youtube music|youtube|deezer|apple music|amazon music|soundcloud|tidal|vlc|pocket casts|antennapod|antenna pod|podcast addict|castbox|tunein|newpipe"
     private val messengers = "whatsapp|signal|telegram|messenger|sms|mensaje|texto|threema|element|discord|instagram|teams|slack"
     private fun on(app: String) = if (app.isEmpty()) "" else " on " + asSaid(app)
 
@@ -278,6 +278,9 @@ object Spanish : Language("es") {
         r("(?:canción|tema|pista) siguiente|siguiente(?: canción| tema| pista)?|próxima canción|pasa(?: a la siguiente| de canción| la canción)?|salta(?: esta canción| la canción)?|otra canción", "next song"),
         r("(?:canción|tema|pista) anterior|anterior|vuelve atrás|atrás|retrocede", "previous song"),
         r("(?:repite|pon otra vez|reinicia)(?: esta canción| la canción| el tema)?(?: desde el principio)?", "play this song again"),
+        // Podcasts go to the podcast app: "pon mi pódcast", "reproduce el último episodio de Radiolab".
+        r("(?:reproduce|ponme|pon|escucha|sigue con|continúa con)(?: mi| mis| el| los| un)? (?:podcasts?|pódcasts?)(?: (?:en|con) ($apps))?") { m -> "play my podcast" + on(m.g(1)) },
+        r("(?:reproduce|ponme|pon|escucha)(?: el| un| mi)?(?: último| nuevo)? (?:episodio|podcast|pódcast) (?:de |del )?(?:podcast |pódcast )?(.+?)(?: (?:en|con) ($apps))?") { m -> "play the podcast ${asSaid(m.g(1))}" + on(m.g(2)) },
         r("(?:quiero escuchar|reproduce|escuchar|ponme|toca|pon)(?: algo de| un poco de| la)? música(?: (?:en|con) ($apps))?") { m -> "play music" + on(m.g(1)) },
         r("(?:reproduce|ponme|toca|pon)(?: la| mi)? (?:playlist|lista de reproducción|lista) (.+?)(?: (?:en|con) ($apps))?") { m -> "play my ${asSaid(m.g(1))} playlist" + on(m.g(2)) },
         r("(?:reproduce|ponme|toca|pon)(?: el)? álbum (.+?)(?: de (.+?))?(?: (?:en|con) ($apps))?") { m ->

@@ -23,6 +23,14 @@ class AppResolver(private val context: Context) {
     fun musicApps() = (handlers(Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)) +
         listOfNotNull(if (isInstalled(YouTubeMusicLookup.NEWPIPE)) App(YouTubeMusicLookup.NEWPIPE, "NewPipe") else null))
         .distinctBy { it.pkg }.sortedBy { it.label.lowercase() }
+    /** Podcast apps that are installed, plus any app that takes voice requests (Spotify, YouTube Music… have podcasts too). */
+    fun podcastApps() = (KNOWN_PODCAST.filter { isInstalled(it) }.mapNotNull { p -> label(p)?.let { App(p, it) } } + musicApps())
+        .distinctBy { it.pkg }.sortedBy { it.label.lowercase() }
+
+    /** Where a podcast goes: the chosen podcast app, else the first podcast app installed, else the music app. */
+    fun podcastPackage(chosen: String, music: String): String? =
+        chosen.takeIf { it.isNotEmpty() && isInstalled(it) } ?: KNOWN_PODCAST.firstOrNull { isInstalled(it) } ?: music.ifEmpty { null }
+
     fun mapsApps() = handlers(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=coffee")))
     fun clockApps() = handlers(Intent(AlarmClock.ACTION_SET_TIMER))
     fun browserApps() = handlers(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")).addCategory(Intent.CATEGORY_BROWSABLE))
@@ -79,6 +87,8 @@ class AppResolver(private val context: Context) {
         /** Apps that claim web links but aren't browsers. */
         val NOT_BROWSERS = setOf("com.google.android.youtube", "com.google.android.apps.maps", "com.google.android.apps.youtube.music")
         const val WAZE = "com.waze"
+        /** Vela Maps (FOSS, no Google services): takes Google's navigation and directions links, with the travel mode. */
+        const val VELA = "app.vela"
         const val FUTO_VOICE = "org.futo.voiceinput"
         private const val ACTION_CREATE_NOTE = "android.intent.action.CREATE_NOTE"
         private val NOTES_LIKE = Regex(
@@ -107,6 +117,16 @@ class AppResolver(private val context: Context) {
             "plex" to "com.plexapp.android",
             "poweramp" to "com.maxmpz.audioplayer",
             "pocket casts" to "au.com.shiftyjelly.pocketcasts",
+            "antennapod" to "de.danoeh.antennapod",
+            "antenna pod" to "de.danoeh.antennapod",
+            "podcast addict" to "com.bambuna.podcastaddict",
+            "castbox" to "fm.castbox.audiobook.radio.podcast",
+        )
+
+        /** Podcast apps, in the order one is picked when none is chosen: the open-source ones first. */
+        val KNOWN_PODCAST = listOf(
+            "de.danoeh.antennapod", "com.podverse.fdroid", "app.podcast.cosmos", "au.com.shiftyjelly.pocketcasts",
+            "com.bambuna.podcastaddict", "fm.castbox.audiobook.radio.podcast", "com.podcast.podcasts", "com.google.android.apps.podcasts",
         )
     }
 }

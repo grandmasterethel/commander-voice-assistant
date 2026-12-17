@@ -75,6 +75,7 @@ enum class Privacy { STANDARD, NO_GOOGLE, OFFLINE;
                 }
                 NO_GOOGLE, OFFLINE -> {
                     avoidGoogle(Prefs.MUSIC_APP, "Music", apps.musicApps(), null)
+                    avoidGoogle(Prefs.PODCAST_APP, tr(R.string.pref_podcast_app_title), apps.podcastApps(), null)
                     avoidGoogle(Prefs.MAPS_APP, "Navigation", apps.mapsApps(), Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=x")))
                     avoidGoogle(Prefs.CLOCK_APP, tr(R.string.privacy_timers_and_alarms), apps.clockApps(), Intent(android.provider.AlarmClock.ACTION_SET_TIMER))
                     avoidGoogle(Prefs.CAMERA_APP, "Camera", apps.cameraApps(), Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
@@ -85,7 +86,9 @@ enum class Privacy { STANDARD, NO_GOOGLE, OFFLINE;
                     avoidGoogle(Prefs.NOTES_APP, "Notes", apps.notesApps(), null)
                     avoidGoogle(Prefs.EMAIL_APP, "Email", apps.emailApps(), Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")))
                     if (sp.getString(Prefs.SEARCH_ENGINE, "google") == "google") setString(Prefs.SEARCH_ENGINE, "duckduckgo", tr(R.string.privacy_search_engine_duckduckgo))
-                    setBool(Prefs.YTM_LOOKUP, false, tr(R.string.privacy_youtube_music_song_lookup_off))
+                    // NewPipe asks YouTube for the song anyway, so the lookup tells Google nothing more: keep it for NewPipe.
+                    if (level == OFFLINE) setBool(Prefs.YTM_LOOKUP, false, tr(R.string.privacy_youtube_music_song_lookup_off))
+                    else setBool(Prefs.YTM_LOOKUP, true, tr(R.string.privacy_youtube_song_lookup_newpipe_only))
                     if (sp.getString(Prefs.RECOGNIZER, "auto") == "auto" && onDeviceRecognizerIsGoogle(context) &&
                         pm.resolveActivity(app.errand.speech.FutoListener.intent(), 0) == null) {
                         changes += tr(R.string.privacy_speech_recognition_vosk_which_is_built)

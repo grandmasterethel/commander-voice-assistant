@@ -78,6 +78,9 @@ class FrenchTest {
         "cherche recette de crêpes" to "search for recette de crêpes",
         "allume le wifi et mets un minuteur de cinq minutes" to "turn on wifi and set a timer for 5 minutes",
         "laisse tomber" to "never mind",
+        "mets mon podcast" to "play my podcast",
+        "lance le dernier épisode de Radiolab" to "play the latest episode of radiolab",
+        "mets le podcast Radiolab sur AntennaPod" to "play the podcast radiolab on antennapod",
     )
 
     @Test fun meaningsMatch() {

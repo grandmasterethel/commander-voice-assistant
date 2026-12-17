@@ -78,6 +78,9 @@ class SpanishTest {
         "busca receta de paella" to "search for receta de paella",
         "enciende el wifi y pon un temporizador de cinco minutos" to "turn on wifi and set a timer for 5 minutes",
         "olvídalo" to "never mind",
+        "pon mi pódcast" to "play my podcast",
+        "reproduce el último episodio de Radiolab" to "play the latest episode of radiolab",
+        "pon el podcast Radiolab en AntennaPod" to "play the podcast radiolab on antennapod",
     )
 
     @Test fun meaningsMatch() {

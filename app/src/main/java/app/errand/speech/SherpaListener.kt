@@ -182,7 +182,7 @@ class SherpaListener(
             releaseLocked()
             // The offline build's English Kroko is read straight from the APK's assets; downloads from app storage.
             val assets = if (ExtraModels.bundled(context, m)) context.assets else null
-            fun path(name: String) = if (assets != null) "${ExtraModels.BUNDLED_ASSET_DIR}/$name" else File(ExtraModels.dir(context, m), name).path
+            fun path(name: String) = if (assets != null) "${m.id}/$name" else File(ExtraModels.dir(context, m), name).path
             val cfg = OnlineRecognizerConfig(
                 modelConfig = OnlineModelConfig(
                     transducer = OnlineTransducerModelConfig(

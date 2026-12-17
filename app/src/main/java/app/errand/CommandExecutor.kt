@@ -262,9 +262,11 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
     }
 
     private fun play(c: Command.PlayMedia): Outcome {
+        val podcast = c.focus == MediaFocus.PODCAST
         val pkg = if (c.app != null) {
             apps.musicPackageFor(c.app) ?: return Outcome(tr(R.string.app_not_installed, c.app.split(' ').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }), kind = Kind.FAILED)
-        } else prefs.musicApp.ifEmpty { null }
+        } else if (podcast) apps.podcastPackage(prefs.podcastApp, prefs.musicApp)
+        else prefs.musicApp.ifEmpty { null }
 
         val i = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).putExtra(SearchManager.QUERY, c.query)
         val focus = when {
@@ -283,7 +285,7 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
         pkg?.let { i.setPackage(it) }
 
         val appName = pkg?.let { apps.label(it) }
-        val what = if (c.query.isEmpty()) tr(R.string.music) else c.query
+        val what = if (c.query.isNotEmpty()) c.query else if (podcast) tr(R.string.your_podcast) else tr(R.string.music)
         val playing = if (appName != null) tr(R.string.playing_on, what, appName) else tr(R.string.playing, what)
 
         fun viaIntent(): Outcome? {
@@ -303,7 +305,8 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
         val extras = Bundle(i.extras ?: Bundle()).apply { remove(SearchManager.QUERY) }
         val direct: ((Boolean) -> Unit) -> Unit = { cb -> BrowserPlayer.play(context, pkg, c.query, extras, cb) }
 
-        if ((pkg == YouTubeMusicLookup.PACKAGE || pkg == YouTubeMusicLookup.NEWPIPE) && prefs.ytmLookup) {
+        // Without Google, only for NewPipe: it asks YouTube for the song itself, so the lookup tells Google nothing more.
+        if (!podcast && (pkg == YouTubeMusicLookup.NEWPIPE || (pkg == YouTubeMusicLookup.PACKAGE && !prefs.privacy.noGoogle)) && prefs.ytmLookup) {
             // YouTube Music autoplays watch links, but not search requests from other apps. NewPipe (no Google account
             // needed) opens the same links; set its "Preferred open action" to Background player to play hands-free.
             return Outcome(tr(R.string.finding, what), speak = false, deferred = { done ->
@@ -355,7 +358,18 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
         val chosen = prefs.mapsApp.ifEmpty { null }
         val enc = Uri.encode(dest)
         val useGoogle = (chosen == AppResolver.GOOGLE_MAPS || (chosen == null && !prefs.privacy.noGoogle)) && apps.isInstalled(AppResolver.GOOGLE_MAPS)
+        // Vela Maps, chosen or (without Google) simply installed: it reads Google's links, so the travel mode and stop carry over.
+        val useVela = !useGoogle && (chosen == AppResolver.VELA || (chosen == null && prefs.privacy.noGoogle)) && apps.isInstalled(AppResolver.VELA)
         val i = when {
+            useVela && (c.mode == TravelMode.TRANSIT || c.via != null) -> {
+                val mode = when (c.mode) { TravelMode.WALK -> "walking"; TravelMode.BIKE -> "bicycling"; TravelMode.TRANSIT -> "transit"; else -> "driving" }
+                Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$enc&travelmode=$mode" +
+                    (c.via?.let { "&waypoints=" + Uri.encode(it) } ?: ""))).setPackage(AppResolver.VELA)
+            }
+            useVela -> {
+                val mode = when (c.mode) { TravelMode.WALK -> "w"; TravelMode.BIKE -> "b"; else -> "d" }
+                Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=$enc&mode=$mode")).setPackage(AppResolver.VELA)
+            }
             useGoogle && c.mode == TravelMode.TRANSIT -> Intent(Intent.ACTION_VIEW,
                 Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$enc&travelmode=transit")).setPackage(AppResolver.GOOGLE_MAPS)
             useGoogle && c.via != null -> {
@@ -380,7 +394,12 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
         }
         val note = if ((dest == "home" && prefs.homeAddress.isEmpty()) || (dest == "work" && prefs.workAddress.isEmpty()))
             tr(R.string.command_ex_tip_save_your_address_in_commander, dest) else ""
-        return Outcome(tr(R.string.command_ex_getting_directions_to, dest, note) + (if (!useGoogle) avoidNote else ""), speak = false, closeNow = true)
+        return Outcome(tr(R.string.command_ex_getting_directions_to, dest, note) + when {
+            useGoogle -> ""
+            // Vela takes the stop but not what to avoid (its route screen has the avoid switches).
+            useVela -> c.avoid?.let { tr(R.string.command_ex_i_couldn_t_pass_on_add, tr(R.string.command_ex_what_to_avoid)) } ?: ""
+            else -> avoidNote
+        }, speak = false, closeNow = true)
     }
 
     companion object {

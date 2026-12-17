@@ -63,16 +63,33 @@ object SherpaVoice {
                 synchronized(lock) { if (mine == generation) track = tr }
                 if (mine != generation) { ok = true; return@Thread }
                 tr.play()
+                // Sentences are worked out on this thread while a second one plays them, so the next sentence is
+                // ready while the current one is heard (writing straight to the track left only its half-second
+                // buffer to work in: heavier voices paused between sentences).
+                val queue = java.util.concurrent.LinkedBlockingQueue<FloatArray>()
+                val end = FloatArray(0)
                 var written = 0
-                // One sentence at a time, so speech starts as soon as the first is ready. (Not generateWithCallback:
-                // its native side looks up a typed invoke method that Kotlin lambdas don't have, and aborts the app.)
+                val player = Thread({
+                    while (true) {
+                        val samples = try { queue.take() } catch (e: InterruptedException) { break }
+                        if (samples === end || mine != generation) break
+                        tr.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING); written += samples.size
+                    }
+                }, "Voice-play").apply { start() }
                 for (sentence in sentences(text)) {
                     if (mine != generation) break
+                    val started = android.os.SystemClock.elapsedRealtime()
                     val audio = engine.generate(sentence, 0, 1.0f)
                     if (mine != generation) break
                     val samples = audio.samples
-                    if (samples.isNotEmpty()) { tr.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING); written += samples.size }
+                    // How long a sentence takes to work out against how long it plays: above 1, the voice is too
+                    // heavy for this phone and pauses mid-reply.
+                    if (samples.isNotEmpty()) Log.i(TAG, "voice ${v.id}: %d ms of speech in %d ms".format(
+                        samples.size * 1000L / rate, android.os.SystemClock.elapsedRealtime() - started))
+                    if (samples.isNotEmpty()) queue.put(samples)
                 }
+                queue.put(end)
+                while (player.isAlive) { if (mine != generation) { player.interrupt(); runCatching { tr.pause(); tr.flush() } }; player.join(50) }
                 if (mine == generation) {
                     // Let the end of the audio play out before saying we're done.
                     while (mine == generation && tr.playbackHeadPosition < written) Thread.sleep(50)

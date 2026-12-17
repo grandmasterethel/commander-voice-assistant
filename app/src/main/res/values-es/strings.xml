@@ -30,10 +30,9 @@
     <string-array name="recognizer_names">
         <item>Automático (reconocimiento integrado del teléfono)</item>
         <item>FUTO Voice Input (Whisper)</item>
-        <item>Sin conexión (Vosk)</item>
         <item>Kroko, más reciente y más preciso (descarga)</item>
         <item>VoxNexus 24M (descarga, inglés)</item>
-        <item>Kroko inglés, anterior y más ligero (descarga)</item>
+        <item>Kroko inglés, pequeño (integrado)</item>
         <item>NeMo FastConformer (descarga, inglés)</item>
         <item>Parakeet 110M (descarga, inglés, frase completa)</item>
     </string-array>
@@ -85,10 +84,6 @@
         <item>Baja: menos falsos inicios, habla claro</item>
         <item>Normal</item>
         <item>Alta: oye voces más bajas o lejanas</item>
-    </string-array>
-    <string-array name="wake_engine_names">
-        <item>Vosk (el reconocimiento sin conexión)</item>
-        <item>Detector de palabras clave (más ligero, hecho para la palabra de activación)</item>
     </string-array>
     <string-array name="end_pause_names">
         <item>Corta: respuestas más rápidas</item>
@@ -467,7 +462,6 @@
     <string name="main_activ_commander_will_use_whatever_works_best">Commander usará lo que mejor funcione, incluidos los servicios de Google.</string>
     <string name="main_activ_commander_won_t_send_anything_to">Commander no enviará nada a Google: ni reconocimiento de voz, búsqueda, mapas o YouTube de Google por defecto. Las apps que elijas tú se siguen usando.</string>
     <string name="main_activ_commander_itself_won_t_use_the">Commander no usará internet: ni tiempo, ni diccionario, ni búsquedas de música, y solo reconocimiento de voz sin conexión. Las apps que abras, como un navegador, sí pueden conectarse. Para tener garantía, usa la versión Commander Offline, que no tiene ningún permiso de internet.</string>
-    <string name="main_activ_commander_is_your_digital_assistant">✓ Commander es tu asistente digital</string>
     <string name="main_activ_not_set_tap_then_choose_digital">Sin configurar. Toca y elige App de asistente digital → Commander</string>
     <string name="main_activ_not_granted_tap_to_allow">No concedido. Toca para permitir</string>
     <string name="main_activ_off_needed_for_volume_key_triggers">Desactivado. Necesario para los atajos de las teclas de volumen</string>
@@ -564,7 +558,8 @@
     <string name="privacy_web_browser">Navegador web</string>
     <string name="privacy_search_engine_duckduckgo">Buscador: DuckDuckGo</string>
     <string name="privacy_youtube_music_song_lookup_off">Búsqueda de canciones en YouTube Music: desactivada</string>
-    <string name="privacy_speech_recognition_vosk_which_is_built">Reconocimiento de voz: Vosk, integrado y sin conexión (o instala FUTO Voice Input para más precisión)</string>
+    <string name="privacy_youtube_song_lookup_newpipe_only">Búsqueda de canciones en YouTube: solo para NewPipe, que consulta YouTube de todos modos</string>
+    <string name="privacy_speech_recognition_vosk_which_is_built">Reconocimiento de voz: Kroko, que funciona en el teléfono (o instala FUTO Voice Input)</string>
     <string name="privacy_weather_and_dictionary_answers_off_they">Respuestas de tiempo y diccionario: desactivadas (requieren internet)</string>
     <string name="privacy_web_search_for_unknown_requests_off">Búsqueda web para peticiones desconocidas: desactivada</string>
     <string name="privacy_weather_and_dictionary_answers_on_open">Respuestas de tiempo y diccionario: activadas (open-meteo.com y dictionaryapi.dev, no Google)</string>
@@ -611,12 +606,8 @@
     <string name="voices_hugging_face_can_t_find_that">Hugging Face no encuentra ese modelo. Puede que sea privado o que el enlace esté mal.</string>
     <string name="voices_that_model_asks_you_to_accept">Ese modelo pide aceptar su licencia en Hugging Face antes de descargarlo. Commander solo puede añadir voces que se descarguen libremente.</string>
     <string name="voices_that_model_has_no_files">Ese modelo no tiene archivos.</string>
-    <string name="vosk_liste_offline_recognizer_failed">Falló el reconocimiento sin conexión: %1$s</string>
-    <string name="vosk_liste_offline_recognizer_error">Error del reconocimiento sin conexión: %1$s</string>
-    <string name="vosk_model_couldn_t_load_the_offline_speech">No se pudo cargar el modelo de voz sin conexión</string>
     <string name="voiceset_the_phone_s_voice">La voz del teléfono</string>
     <string name="voiceset_browse_voices">Explorar voces…</string>
-    <string name="voiceset_add_a_voice_from_hugging_face">Añadir una voz de Hugging Face…</string>
     <string name="voiceset_commander_s_voice">Voz de Commander</string>
     <string name="voiceset_commander_now_uses_the_phone_s">Commander ahora usa la voz del teléfono.</string>
     <string name="voiceset_from_size_mb">"De: %1$s\nTamaño: %2$s MB\n\n\n\n"</string>
@@ -636,18 +627,6 @@
     <string name="voiceset_a_piper_voice_packaged_by_the">"%1$s\n\nUna voz Piper, empaquetada por el proyecto sherpa-onnx. Las voces las crean voluntarios; "</string>
     <string name="voiceset_some_are_trained_on_recordings_of">"algunas están entrenadas con grabaciones de personas o personajes reales, así que revisa la licencia de una voz antes de compartir algo hecho con ella.\n\n\n\n"</string>
     <string name="voiceset_high_voices_sound_best_but_are">Las voces «high» suenan mejor pero son más lentas; «low» y «medium» responden más rápido. Se recomienda Wi-Fi.</string>
-    <string name="voiceset_add_a_voice_from_hugging_face_2">Añadir una voz de Hugging Face</string>
-    <string name="voiceset_paste_a_link_to_a_piper">"Pega un enlace a una voz Piper: un modelo con un archivo .onnx y su .onnx.json. Un enlace al modelo, "</string>
-    <string name="voiceset_a_folder_in_it_or_the">a una carpeta suya o al archivo .onnx sirven. Commander lo comprueba antes de descargar nada grande.</string>
-    <string name="voiceset_find_voices">Buscar voces</string>
-    <string name="voiceset_couldn_t_reach_hugging_face">No se pudo contactar con Hugging Face: %1$s</string>
-    <string name="voiceset_commander_can_t_use_that">Commander no puede usar eso</string>
-    <string name="voiceset_voices_there">%1$s voces aquí</string>
-    <string name="voiceset_from_huggingface_co">"%1$s\nDe huggingface.co/%2$s\n\n\n\n"</string>
-    <string name="voiceset_a_piper_voice_commander_sets_it">"Una voz Piper. Commander la configura en el teléfono tras descargarla. "</string>
-    <string name="voiceset_a_voice_already_set_up_for">"Una voz ya preparada para sherpa-onnx. "</string>
-    <string name="voiceset_its_pronunciation_data_mb_is_downloaded">"La primera vez también se descargan sus datos de pronunciación (7 MB).\n\n\n\n"</string>
-    <string name="voiceset_anyone_can_post_voices_on_hugging">Cualquiera puede publicar voces en Hugging Face: consulta la página del modelo para ver su licencia y cómo se hizo.</string>
     <string name="voiceset_all_languages">Todos los idiomas</string>
     <string name="wake_word__listening_for">Escuchando «%1$s»</string>
     <string name="wake_word__turn_off">Desactivar</string>
@@ -668,11 +647,12 @@
     <string name="pref_setup_assistant_title">Asistente predeterminado</string>
     <string name="pref_setup_mic_title">Permiso del micrófono</string>
     <string name="pref_help_title">Cosas que puedes decir</string>
-    <string name="prefcat_privacy">Privacidad</string>
     <string name="pref_privacy_title">Nivel de privacidad</string>
     <string name="pref_privacy_dialog">Elegir un nivel ajusta las opciones de abajo en consecuencia</string>
-    <string name="prefcat_default_apps">Apps predeterminadas</string>
     <string name="pref_music_app_title">Música</string>
+    <string name="pref_podcast_app_title">Pódcasts</string>
+    <string name="main_activ_first_podcast_app">Primera app de pódcasts instalada</string>
+    <string name="your_podcast">tu pódcast</string>
     <string name="pref_maps_app_title">Navegación</string>
     <string name="pref_ytm_lookup_title">Iniciar canciones en YouTube Music</string>
     <string name="pref_ytm_lookup_summary">YouTube Music no reproduce automáticamente las peticiones de otros asistentes, así que Commander busca la canción en music.youtube.com y la abre directamente (envía el nombre de la canción a YouTube)</string>
@@ -698,7 +678,6 @@
     <string name="pref_place_home_title">Ubicación de casa</string>
     <string name="pref_place_work_title">Ubicación del trabajo</string>
     <string name="pref_place_reminders_title">Recordatorios</string>
-    <string name="prefcat_answers_and_actions">Respuestas y acciones</string>
     <string name="pref_online_lookups_title">Buscar respuestas en línea</string>
     <string name="pref_online_lookups_summary">Tiempo (open-meteo.com), definiciones (dictionaryapi.dev), tipos de cambio (frankfurter.dev) y tiempos de trayecto (OpenStreetMap). Sin cuenta. Desactivado: abre una búsqueda web o tu app de mapas</string>
     <string name="pref_temp_unit_title">Temperatura</string>
@@ -711,7 +690,6 @@
     <string name="pref_setup_write_settings_title">Brillo y giro</string>
     <string name="pref_setup_dnd_title">Modo silencio y No molestar</string>
     <string name="pref_setup_notifications_title">Leer notificaciones en voz alta</string>
-    <string name="prefcat_routines">Rutinas</string>
     <string name="pref_routines_title">Rutinas</string>
     <string name="pref_routines_message">Una rutina por línea: su nombre, dos puntos y luego los comandos separados por punto y coma. Di el nombre para ejecutarlos todos.\n\nbuenas noches: pon una alarma a las 7; activa no molestar</string>
     <string name="pref_home_assistant_category_title">Casa inteligente</string>
@@ -722,17 +700,13 @@
     <string name="pref_wake_devices_title">Dispositivos Bluetooth para la palabra de activación</string>
     <string name="pref_wake_phrase_title">Frase de activación</string>
     <string name="pref_wake_phrase_message">Funcionan mejor dos o tres palabras comunes en inglés. «hey google» también funciona.</string>
-    <string name="pref_wake_engine_title">Motor de la palabra de activación</string>
     <string name="pref_wake_sensitivity_title">Sensibilidad de la palabra de activación</string>
-    <string name="pref_wake_require_pause_title">Pausa tras la frase de activación</string>
-    <string name="pref_wake_require_pause_summary">Menos activaciones falsas: di la frase, haz una pausa breve y se abre la tarjeta</string>
     <string name="pref_wake_screen_off_title">Escuchar con la pantalla apagada</string>
     <string name="prefcat_buttons">Botones</string>
     <string name="pref_power_button_title">Mantener pulsado el botón de encendido</string>
     <string name="pref_power_button_summary">Con Commander como asistente predeterminado: Ajustes → Sistema → Gestos → Mantener pulsado el botón de encendido → Asistente digital</string>
     <string name="pref_button_trigger_title">Atajo de la tecla de volumen</string>
     <string name="pref_setup_accessibility_title">Servicio del botón</string>
-    <string name="prefcat_speech">Voz</string>
     <string name="pref_recognizer_title">Reconocimiento de voz</string>
     <string name="pref_extra_models_title">Modelos de voz extra</string>
     <string name="pref_mic_boost_title">Amplificación del micrófono</string>
@@ -754,35 +728,46 @@
     <string name="pref_language_model_title">Modelo de voz sin conexión</string>
     <string name="language_auto">Igual que el teléfono</string>
     <string name="language_model_english">El inglés viene integrado.</string>
-    <string name="language_model_get">Descargar para escuchar sin conexión (%1$d MB). Sin él, Commander usa el reconocimiento de voz del teléfono.</string>
-    <string name="language_model_ready">Descargado. Toca para borrarlo.</string>
-    <string name="language_model_downloading">Descargando… %1$d %%</string>
-    <string name="language_model_failed">La descarga falló: %1$s</string>
     <string name="language_model_offline_flavor">La versión sin conexión no puede descargar modelos.</string>
-    <string name="language_model_delete">¿Borrar el modelo de voz sin conexión?</string>
     <string name="language_wake_note">La palabra de activación sigue en inglés.</string>
     <string name="modelset_starting">Iniciando…</string>
     <string name="modelset_downloading">Descargando %1$s</string>
     <string name="modelset_mb_of">%1$d de %2$d MB</string>
     <string name="modelset_didn_t_download">No se pudo descargar %1$s</string>
-    <string name="modelset_kroko_001_about">Kroko, de Banafo: un modelo en tiempo real que muestra tus palabras mientras hablas y funciona sin internet. Es el modelo comunitario más reciente y grande de Banafo, más preciso que Vosk; ocupa unos 150 MB en el teléfono.\n\nCódigo abierto (CC BY-SA, Banafo), descargado desde la página de GitHub de Commander.</string>
+    <string name="modelset_kroko_001_about">Kroko, de Banafo: un modelo en tiempo real que muestra tus palabras mientras hablas y funciona sin internet. Es el modelo comunitario más reciente y grande de Banafo, más preciso; ocupa unos 150 MB en el teléfono.\n\nCódigo abierto (CC BY-SA, Banafo), descargado desde la página de GitHub de Commander.</string>
     <string name="kroko_offer_title">Un mejor reconocimiento de voz</string>
-    <string name="kroko_offer_message">Commander puede escuchar con Kroko, un modelo de voz que funciona en tu teléfono. Es más rápido y preciso que Vosk, el integrado, y funciona sin internet.\n\n¿Descargarlo ahora (%1$d MB, mejor con wifi)? Puedes cambiarlo cuando quieras en Ajustes › Voz › Reconocimiento de voz.</string>
-    <string name="kroko_offer_message_en">Commander puede escuchar con Kroko, un modelo de voz que funciona en tu teléfono. Es más rápido y preciso que Vosk, el integrado, y funciona sin internet.\n\nEl modelo reciente (%1$d MB) es el más preciso. El anterior (%2$d MB) es más ligero, para teléfonos más antiguos. Mejor con wifi. Puedes cambiarlo cuando quieras en Ajustes › Voz › Reconocimiento de voz.</string>
-    <string name="kroko_offer_newer">Reciente</string>
-    <string name="kroko_offer_older">Anterior, más ligero</string>
+    <string name="kroko_offer_message">Commander puede escuchar con Kroko, un modelo de voz que funciona en tu teléfono, incluso sin internet. Sin él, Commander usa el reconocimiento de voz del teléfono.\n\n¿Descargarlo ahora (%1$d MB, mejor con wifi)? Puedes cambiarlo cuando quieras en Ajustes › Voz › Reconocimiento de voz.</string>
+    <string name="kroko_offer_message_en">Commander incluye una versión pequeña de Kroko, un modelo de voz que funciona en tu teléfono, sin internet. El Kroko reciente (%1$d MB) es mucho más preciso.\n\n¿Descargarlo ahora (mejor con wifi)? Puedes cambiarlo cuando quieras en Ajustes › Voz › Reconocimiento de voz.</string>
     <string name="kroko_offer_download">Descargar</string>
     <string name="kroko_offer_not_now">Ahora no</string>
-    <string name="language_model_kroko_item">Kroko: más preciso (%1$d MB)</string>
-    <string name="language_model_vosk_item">Vosk: más ligero (%1$d MB)</string>
     <string name="language_model_kroko_in_use">%1$s está instalado y se usa para escuchar. Toca para gestionarlo.</string>
     <string name="language_model_kroko_installed">%1$s está instalado pero no se usa. Toca para gestionarlo.</string>
-    <string name="language_model_vosk_only">Vosk (más ligero) está instalado. Toca para obtener Kroko, más preciso.</string>
-    <string name="language_model_none">Sin descargar: Commander usa el reconocimiento de voz del teléfono. Toca para elegir Kroko (%1$d MB, más preciso) o Vosk (%2$d MB, más ligero).</string>
-    <string name="language_model_en_none">Vosk viene integrado. Toca para descargar Kroko (%1$d MB), más preciso.</string>
+    <string name="language_model_none">No descargado: Commander usa el reconocimiento de voz del teléfono. Toca para descargar Kroko (%1$d MB) y escuchar sin conexión.</string>
+    <string name="language_model_en_none">El Kroko pequeño viene integrado. Toca para descargar el Kroko reciente (%1$d MB), más preciso.</string>
     <string name="language_model_offline_en">%1$s está integrado.</string>
     <string name="modelset_downloaded_list">Descargados:</string>
     <string name="modelset_close">Cerrar</string>
     <string name="modelset_delete">Eliminar</string>
     <string name="modelset_next">Siguiente</string>
+    <string name="prefcat_settings">Ajustes</string>
+    <string name="prefcat_listening">Escucha</string>
+    <string name="prefcat_media">Música, pódcasts y vídeo</string>
+    <string name="prefcat_everyday">Apps del día a día</string>
+    <string name="prefcat_calendar">Calendario</string>
+    <string name="prefcat_messages">Mensajes</string>
+    <string name="prefcat_permissions">Permisos</string>
+    <string name="screen_listening_title">Idioma y escucha</string>
+    <string name="screen_listening_summary">Idioma, reconocimiento de voz, micrófono</string>
+    <string name="screen_replies_title">Voz y respuestas</string>
+    <string name="screen_replies_summary">La voz de Commander, respuestas habladas o en silencio, la tarjeta</string>
+    <string name="screen_wake_title">Palabra de activación y botones</string>
+    <string name="screen_wake_summary">\"Hey Commander\", botón de encendido, botones de volumen</string>
+    <string name="screen_apps_title">Apps</string>
+    <string name="screen_apps_summary">Qué app pone la música, navega, hace fotos…</string>
+    <string name="screen_places_title">Lugares y recordatorios</string>
+    <string name="screen_places_summary">Casa y trabajo, recordatorios al llegar</string>
+    <string name="screen_answers_title">Respuestas y acciones</string>
+    <string name="screen_answers_summary">Respuestas en línea, búsqueda web, llamadas y mensajes, rutinas</string>
+    <string name="screen_car_title">Coche y Bluetooth</string>
+    <string name="screen_car_summary">Audio del coche, botón de voz del coche, lectura de mensajes</string>
 </resources>

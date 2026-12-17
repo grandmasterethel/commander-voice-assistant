@@ -78,6 +78,9 @@ class ItalianTest {
         "cerca ricetta della carbonara" to "search for ricetta della carbonara",
         "accendi il wifi e imposta un timer di cinque minuti" to "turn on wifi and set a timer for 5 minutes",
         "lascia stare" to "never mind",
+        "metti il mio podcast" to "play my podcast",
+        "riproduci l'ultimo episodio di Radiolab" to "play the latest episode of radiolab",
+        "metti il podcast Radiolab" to "play the radiolab podcast",
     )
 
     @Test fun meaningsMatch() {

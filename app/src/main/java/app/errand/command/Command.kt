@@ -111,7 +111,8 @@ sealed interface Command {
     data class Unknown(val text: String) : Command
 }
 
-enum class MediaFocus { ANY, ARTIST, ALBUM, SONG, PLAYLIST }
+/** [PODCAST] goes to the podcast app (Settings › Apps), never the music app; an empty query resumes it. */
+enum class MediaFocus { ANY, ARTIST, ALBUM, SONG, PLAYLIST, PODCAST }
 enum class TransportAction { PLAY, PAUSE, NEXT, PREVIOUS }
 enum class TravelMode { DRIVE, WALK, BIKE, TRANSIT }
 enum class LevelChange { UP, DOWN, SET, MAX, MIN, MUTE, UNMUTE, AUTO_ON, AUTO_OFF }

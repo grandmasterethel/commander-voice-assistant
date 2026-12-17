@@ -1,11 +1,11 @@
 # Commander - Voice Assistant
 
 A small, rule-based voice assistant for Android: timers, alarms, music on your chosen app, navigation and everyday phone commands.
-No AI, no account, no server. The internet is used only for optional lookups such as weather; the Offline build has no internet permission at all.
+Contains no AI, LLM or chatbot: commands are matched by plain rules on your phone. No account, no server. The internet is used only for optional lookups such as weather; the Offline build has no internet permission at all.
 
 Commander is for people who want a dumb voice assistant that does tasks, rather than a genius that can't set a timer or play music. It understands a fixed set of commands and carries them out the same way every time.
 
-**This application was written with the help of Claude Code, but does not contain any LLM or AI parts.**
+**Commander was built using AI (Claude Code), for the purpose of escaping the AI assistant on your phone. The app itself contains no AI, LLM or chatbot.**
 
 ## Install
 
@@ -59,15 +59,15 @@ Besides timers, alarms, music and navigation, Commander also handles the followi
 
 Each kind of action has a default-app setting.
 
-**Voice** (Settings › Speech › Voice): the phone's own voice, or a Piper voice you download yourself. *Browse voices* lists the 500-odd voices packaged by the sherpa-onnx project, in your phone's language first. *Add a voice from Hugging Face* takes a link to any Piper voice (a `.onnx` file with its `.onnx.json`), checks it before downloading anything big, and sets it up on the phone. It explains what's wrong with links it can't use, such as voice-conversion (RVC) models or models that need a graphics card. Voices run on the phone, and Commander suggests none of its own: check each voice's licence.
+**Voice** (Settings › Speech › Voice): the phone's own voice, or a Piper voice you download yourself. *Browse voices* lists the voices packaged by the sherpa-onnx project, character voices such as GLaDOS included, in Commander's language first (tick *All languages* for the rest: any voice can read any language). "High" voices that also come in a lighter version are left out: on a phone they take longer to work out a sentence than to say it. Voices run on the phone, and Commander suggests none of its own: check each voice's licence.
 
 **Replies** (Settings › Speech) can be *Spoken* ("Alarm set for 10:00 am"), *Sounds* (a bing when a command worked and an uh-oh when it didn't; answers to questions such as the time or the weather are still read out), or *Silent*. The sounds are generated in code, so there are no audio files.
 
 ## Languages
 
-Commander speaks and understands **English, French, Italian and Spanish**: screens, settings, spoken replies, help, and the voice commands themselves ("mets un minuteur de 5 minutes", "ricordami di chiamare la mamma quando arrivo a casa", "¿qué tiempo hará mañana?"). It follows the phone's language; Settings › Language picks another one for Commander alone. The translations are built in.
+Commander speaks and understands **English, French, Italian, Spanish, German, Dutch, Portuguese and Swedish**: screens, settings, spoken replies, help, and the voice commands themselves ("mets un minuteur de 5 minutes", "ricordami di chiamare la mamma quando arrivo a casa", "¿qué tiempo hará mañana?", "weck mich um halb sieben", "kun je de zaklamp aanzetten", "me acorda às sete", "väck mig kvart i åtta"). Portuguese is written in Brazilian Portuguese, and the commands also understand European Portuguese. It follows the phone's language; Settings › Language picks another one for Commander alone. The translations are built in.
 
-For speech recognition, Commander offers on first launch to download **Kroko** (by Banafo, CC BY-SA) for its language: a streaming model that runs on the phone, faster and more accurate than Vosk. English can choose the newer model (118 MB) or the older, smaller one (54 MB); French, Italian and Spanish get the newer one (119 MB). The models come from Commander's own release, checked against the checksums in [docs/MODELS.md](docs/MODELS.md). Without Kroko, Commander uses the phone's own recognizer or Vosk (for French, Italian and Spanish, an optional Vosk model from Settings › Language › Offline speech model). The **offline edition** carries the newer English Kroko in the app itself (which makes its APK about 197 MB) and uses it by default. The wake word is English-only for now.
+For speech recognition, Commander uses **Kroko** (by Banafo, CC BY-SA), a streaming model that runs on the phone. It replaces Vosk, which Commander used before 1.2: Kroko is far more capable. A small English Kroko is built in, and on first launch Commander offers to download the newer Kroko for its language (117–120 MB, every language including English). The models come from Commander's own release, checked against the checksums in [docs/MODELS.md](docs/MODELS.md). Without a downloaded Kroko, Commander uses the phone's own recognizer, then (in English) the built-in one. The wake word uses a separate, small keyword spotter. The **offline edition** carries the newer English Kroko in the app itself (which makes its APK about 197 MB) and uses it by default. The wake word is English-only for now. Any downloaded voice can read the replies, whatever its language: a Swedish voice can speak English.
 
 ## Home Assistant
 
@@ -84,7 +84,7 @@ Settings › Privacy level. Choosing a level sets every default to match and lis
 
 - **Standard:** uses whatever works best, Google services included.
 - **No Google:** no Google speech recognition (including Google's on-device recognizer), search, maps, YouTube, Photos or text-to-speech defaults. Commander picks non-Google apps where one is installed. Web fallbacks go to DuckDuckGo and OpenStreetMap. Apps you choose yourself are still used.
-- **Offline:** No Google, plus Commander makes no network requests of its own: no weather, dictionary or YouTube Music lookups, no automatic web search, and only offline speech recognition (Vosk, FUTO Voice Input, or a non-Google on-device recognizer).
+- **Offline:** No Google, plus Commander makes no network requests of its own: no weather, dictionary or YouTube Music lookups, no automatic web search, and only offline speech recognition (Kroko, FUTO Voice Input, or a non-Google on-device recognizer).
 
 **Commander Offline** is a separate app with no internet permission, so Android itself guarantees it never goes online. It's locked to the Offline level and installs alongside the normal app.
 
@@ -110,13 +110,13 @@ The project was called Errand at first; the Kotlin package (`app.errand`) and so
 
 - `command/` — the parser (pure Kotlin, unit-tested) and the `Command` model.
 - `CommandExecutor` — hands commands to the clock, music and maps apps via standard Android intents.
-- `speech/` — recognizers: phone's on-device, FUTO Voice Input (Whisper), offline Vosk, and optional downloadable models (VoxNexus 24M, Parakeet 110M) run with sherpa-onnx; text-to-speech, including downloadable Piper voices (Voices.kt, OnnxMeta.kt).
+- `speech/` — recognizers: phone's on-device, FUTO Voice Input (Whisper), and Kroko (small English built in, newer per language downloadable) plus other optional models (VoxNexus 24M, Parakeet 110M), run with sherpa-onnx; text-to-speech, including downloadable Piper voices (Voices.kt, OnnxMeta.kt).
 - `assistant/` — the VoiceInteractionService that makes Commander selectable as the digital assistant.
-- `wake/` — wake-word foreground service: Vosk keyword grammar, or a sherpa-onnx keyword spotter (Settings → Wake word → Engine).
+- `wake/` — wake-word foreground service, using sherpa-onnx's keyword spotter (a small model in `assets/kws`).
 - `keys/` — accessibility service for volume-key triggers.
 
 The bundled offline model is vosk-model-small-en-us-0.15 (Apache 2.0). The bundled keyword-spotting model is sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01 (Apache 2.0).
 
 ## Licence
 
-Commander is free software under the GNU General Public License, version 3 or later (see `LICENSE`). The bundled Vosk model and the Vosk library are Apache-2.0. sherpa-onnx (k2-fsa, included as its release AAR in `app/libs`) is Apache-2.0. The optional downloadable models are not part of Commander and keep their own licences: Parakeet 110M and NeMo FastConformer (NVIDIA) are CC BY 4.0; Kroko English is CC BY-SA 4.0; VoxNexus 24M is under the VoxNexus ASR Community License (free for personal use; Powered by VoxNexus). Downloadable voices are chosen by you, not included with Commander, and keep their own licences.
+Commander is free software under the GNU General Public License, version 3 or later (see `LICENSE`). The built-in small English Kroko (Banafo) is CC BY-SA 4.0. sherpa-onnx (k2-fsa, included as its release AAR in `app/libs`) is Apache-2.0. The optional downloadable models are not part of Commander and keep their own licences: Parakeet 110M and NeMo FastConformer (NVIDIA) are CC BY 4.0; Kroko English is CC BY-SA 4.0; VoxNexus 24M is under the VoxNexus ASR Community License (free for personal use; Powered by VoxNexus). Downloadable voices are chosen by you, not included with Commander, and keep their own licences.

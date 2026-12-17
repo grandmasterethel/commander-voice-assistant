@@ -77,8 +77,8 @@ object Speaker : TextToSpeech.OnInitListener {
         val id = ++utterance
         // Over a Bluetooth car kit, replies go out on the call audio path so the car plays them.
         val usage = if (BtAudio.active) AudioAttributes.USAGE_VOICE_COMMUNICATION else AudioAttributes.USAGE_ASSISTANT
-        // A downloaded voice speaks one language: after a switch to another, the phone's own voice reads the reply.
-        val v = voice()?.takeIf { Voices.languageOf(it).let { l -> l == null || l == app.errand.Lang.code } }
+        // The chosen downloaded voice reads every reply, whatever its own language: a French voice can speak German.
+        val v = voice()
         if (v != null) {
             tts?.stop()
             appContext?.let { OtherAudio.acquire(it, "speech") }; OtherAudio.speaking(true)

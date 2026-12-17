@@ -146,7 +146,7 @@ object Italian : Language("it") {
     private val settingRx = settings.keys.joinToString("|") { "(?:$it)" }
     private fun setting(s: String) = settings.entries.first { Regex("^(?:${it.key})$").matches(s) }.value
 
-    private val apps = "spotify|youtube music|youtube|deezer|apple music|amazon music|soundcloud|tidal|vlc|pocket casts|antennapod|tunein|newpipe"
+    private val apps = "spotify|youtube music|youtube|deezer|apple music|amazon music|soundcloud|tidal|vlc|pocket casts|antennapod|antenna pod|podcast addict|castbox|tunein|newpipe"
     private val messengers = "whatsapp|signal|telegram|messenger|sms|messaggio|threema|element|discord|instagram|teams|slack"
     private fun on(app: String) = if (app.isEmpty()) "" else " on " + asSaid(app)
 
@@ -280,6 +280,9 @@ object Italian : Language("it") {
         r("(?:canzone|brano|traccia|pezzo) successiv[oa]|(?:la )?prossim[oa](?: canzone| brano| traccia| pezzo)?|successiv[oa]|avanti|salta(?: questa canzone| questo brano| la canzone)?|passa alla prossima|cambia canzone", "next song"),
         r("(?:canzone|brano|traccia|pezzo) precedente|precedente|indietro|torna indietro|torna alla canzone precedente", "previous song"),
         r("(?:rimetti|ricomincia|riascolta|ripeti|rifai)(?: questa canzone| questo brano| la canzone| il brano)?(?: da capo| dall'inizio)?", "play this song again"),
+        // Podcasts go to the podcast app: "metti il mio podcast", "riproduci l'ultimo episodio di Radiolab".
+        r("(?:fai partire|riproduci|ascolta|mettimi|metti|riprendi)(?: il mio| i miei| il| i| un)? podcast(?: (?:su|con) ($apps))?") { m -> "play my podcast" + on(m.g(1)) },
+        r("(?:fai partire|riproduci|ascolta|mettimi|metti) (?:l'|l |il |un |lo )?(?:ultimo |nuovo )?(?:episodio|podcast) (?:di |del |della |dello )?(?:podcast )?(.+?)(?: (?:su|con) ($apps))?") { m -> "play the podcast ${asSaid(m.g(1))}" + on(m.g(2)) },
         r("(?:fammi ascoltare|fai partire|riproduci|ascolta|mettimi|metti|suona)(?: un po' di| un po di| della| la| un po')? musica(?: (?:su|con) ($apps))?") { m -> "play music" + on(m.g(1)) },
         r("(?:fai partire|riproduci|mettimi|metti|suona)(?: la mia| la)? playlist (.+?)(?: (?:su|con) ($apps))?") { m -> "play my ${asSaid(m.g(1))} playlist" + on(m.g(2)) },
         r("(?:fai partire|riproduci|mettimi|metti|suona)(?: l')?(?: )?album (.+?)(?: di (.+?))?(?: (?:su|con) ($apps))?") { m ->

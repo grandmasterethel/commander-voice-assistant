@@ -24,31 +24,23 @@ import app.errand.MainActivity
 import app.errand.Notifications
 import app.errand.Prefs
 import app.errand.R
-import app.errand.speech.VoskModel
-import org.json.JSONArray
-import org.json.JSONObject
-import org.vosk.Recognizer
-import org.vosk.android.RecognitionListener
-import app.errand.speech.MicService
 import app.errand.speech.MicHub
 
 /**
- * Keeps the microphone open and listens for the wake phrase with Vosk, restricted to a tiny
- * grammar (the phrase or "unknown"), then opens the assistant.
+ * Keeps the microphone open and listens for the wake phrase with sherpa-onnx's keyword spotter (a small model bundled
+ * in the app), then opens the assistant.
  */
 class WakeWordService : Service(), WakeBus.Client {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var prefs: Prefs
-    private var recognizer: Recognizer? = null
-    private var speech: MicService? = null
     private var phrase = Prefs.DEFAULT_WAKE_PHRASE
     private var mic: Pair<Float, Int>? = null
-    /** Which engine is listening: "vosk" or "kws" (sherpa-onnx keyword spotter), plus its sensitivity. */
-    private var engine: Pair<String, String>? = null
+    /** The sensitivity the spotter was built with. */
+    private var sensitivity: String? = null
     private var kws: KwsSpotter? = null
     private var kwsMicHeld = false
     private var screenOn = true
-    /** Bumped on every stop, so results Vosk posts after a session has stopped are ignored. */
+    /** Bumped on every stop, so a phrase the spotter reports after a session has stopped is ignored. */
     private var session = 0
 
     private val screenReceiver = object : BroadcastReceiver() {
@@ -133,11 +125,11 @@ class WakeWordService : Service(), WakeBus.Client {
         Notifications.cancelResume(this)
         val newPhrase = prefs.wakePhrase
         val newMic = prefs.micGain to prefs.micSource
-        val newEngine = prefs.wakeEngine to prefs.wakeSensitivity
-        if (newPhrase != phrase || newMic != mic || newEngine != engine) { phrase = newPhrase; mic = newMic; engine = newEngine; stopSpotting() }
+        val newSensitivity = prefs.wakeSensitivity
+        if (newPhrase != phrase || newMic != mic || newSensitivity != sensitivity) { phrase = newPhrase; mic = newMic; sensitivity = newSensitivity; stopSpotting() }
         waitingShown = null
         conditionsChanged() // settings may have changed
-        loadModel()
+        startSpotting()
         return START_STICKY
     }
 
@@ -159,7 +151,6 @@ class WakeWordService : Service(), WakeBus.Client {
         else -> tr(R.string.wake_word__wake_word_waiting_for_charging_or, prefs.wakeDevices.joinToString(tr(R.string.word_or)).ifEmpty { tr(R.string.a_chosen_device) })
     }
 
-    private var loadAttempts = 0
     private var heardEndAt: Long? = null
 
     /**
@@ -174,87 +165,36 @@ class WakeWordService : Service(), WakeBus.Client {
             .acquire(5_000)
     }
 
-    /** Shared storage can be slow to come up after boot: retry the model for a few minutes before giving up. */
-    private fun loadModel() {
-        if (prefs.wakeEngine == "kws") { startSpotting(); return } // bundled in the APK: nothing to wait for
-        VoskModel.load(this, { loadAttempts = 0; startSpotting() }, { msg ->
-            if (++loadAttempts <= 10) {
-                android.util.Log.w("WakeWord", "model not ready ($msg); retrying")
-                handler.postDelayed({ if (running) loadModel() }, 20_000)
-            } else stopSelf()
-        })
-    }
-
     private fun shouldListen() = !WakeBus.paused && (screenOn || prefs.wakeScreenOff) && conditionsMet()
 
-    private fun startSpotting() {
-        if (speech != null || kws != null || !shouldListen()) return
-        if (prefs.wakeEngine == "kws") startKws() else startVosk()
-    }
+    private var failures = 0
 
-    /** The keyword spotter: if it can't start (say, a phrase it can't spell), Vosk listens instead. */
-    private fun startKws() {
+    private fun startSpotting() {
+        if (kws != null || !shouldListen()) return
         try {
             MicHub.acquire(prefs.micGain, prefs.micSource); kwsMicHeld = true
             val id = session
             kws = KwsSpotter(this, phrase, prefs.wakeSensitivity, onFailed = { e ->
-                if (id == session) { Log.w(TAG, "keyword spotter failed ($e); using Vosk"); stopSpotting(); startVosk() }
+                if (id == session) { Log.w(TAG, "keyword spotter failed ($e)"); retryLater() }
             }) { endAt ->
-                if (id == session && kws != null) { Log.i(TAG, "keyword spotter heard the phrase: open"); heardEndAt = endAt; trigger() }
+                if (id == session && kws != null) { Log.i(TAG, "keyword spotter heard the phrase: open"); failures = 0; heardEndAt = endAt; trigger() }
             }.also { it.start() }
         } catch (e: Exception) {
-            Log.w(TAG, "keyword spotter failed ($e); using Vosk")
-            kws = null
-            if (kwsMicHeld) { kwsMicHeld = false; MicHub.release() }
-            startVosk()
+            Log.w(TAG, "keyword spotter failed ($e)")
+            retryLater()
         }
     }
 
-    private fun startVosk() {
-        if (speech != null || !shouldListen()) return
-        VoskModel.load(this, { model ->
-            if (speech != null || !shouldListen()) return@load
-            try {
-                val grammar = JSONArray(WakeGrammar.phrases(phrase)).toString()
-                val r = synchronized(VoskModel.lock) { Recognizer(model, 16000f, grammar) }.also { recognizer = it }
-                r.setWords(true) // per-word confidence in full results
-                speech = MicService(r, 16000, prefs.micGain, prefs.micSource, name = "wake").also { it.startListening(Session(session)) }
-            } catch (e: Exception) {
-                stopSpotting()
-                handler.postDelayed({ startSpotting() }, 5000)
-            }
-        }, { })
+    /** The microphone may be busy (a call, another app): try again a little later, a few times. */
+    private fun retryLater() {
+        stopSpotting()
+        if (++failures <= 10) handler.postDelayed({ if (running) startSpotting() }, 5000L * failures) else stopSelf()
     }
 
     private fun stopSpotting() {
         session++
         kws?.stop(); kws = null
         if (kwsMicHeld) { kwsMicHeld = false; MicHub.release() }
-        // cancel() stops and waits for Vosk's audio thread; shutdown() alone only releases the microphone, and
-        // closing the recognizer while that thread still feeds it crashes the app inside Kaldi.
-        speech?.let { it.cancel(); it.shutdown() }; speech = null
-        recognizer?.let { r -> synchronized(VoskModel.lock) { r.close() } }; recognizer = null
-    }
-
-    /** Partial results carry no confidence: used only when "Pause after the wake phrase" is off. */
-    private fun heardPartial(json: String?): Boolean {
-        val text = json?.let { runCatching { JSONObject(it).optString("partial") }.getOrNull() } ?: return false
-        return " $text ".contains(" $phrase ")
-    }
-
-    /** A full result counts only if the phrase's words were each heard with enough confidence. */
-    private fun heard(json: String?): Boolean {
-        val o = json?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return false
-        val text = o.optString("text")
-        if (text.isEmpty()) return false
-        val list = o.optJSONArray("result") ?: return false
-        val words = (0 until list.length()).map { list.getJSONObject(it).let { w -> w.optString("word") to w.optDouble("conf", 0.0) } }
-        val conf = WakeGrammar.match(words, phrase)
-        // When the phrase ended in the audio: the command starts there, even if this result came after it.
-        heardEndAt = WakeGrammar.endIndex(words, phrase)?.let { i -> speech?.timeAt(list.getJSONObject(i).optDouble("end")) }
-        val need = WakeGrammar.threshold(prefs.wakeSensitivity)
-        if (conf != null) Log.i(TAG, "heard \"$text\", phrase confidence %.2f, need %.2f: %s".format(conf, need, if (conf >= need) "open" else "ignored"))
-        return conf != null && conf >= need
     }
 
     private fun trigger() {
@@ -266,16 +206,6 @@ class WakeWordService : Service(), WakeBus.Client {
         // If nothing claims the microphone (the card didn't open), start listening again.
         handler.removeCallbacks(safetyResume)
         handler.postDelayed(safetyResume, 8000)
-    }
-
-    /** Vosk's callbacks for one listening session; they do nothing once that session has stopped. */
-    private inner class Session(private val id: Int) : RecognitionListener {
-        private val live get() = id == session && speech != null
-        override fun onPartialResult(hypothesis: String?) { if (live && !prefs.wakeRequirePause && heardPartial(hypothesis)) trigger() }
-        override fun onResult(hypothesis: String?) { if (live && heard(hypothesis)) trigger() }
-        override fun onFinalResult(hypothesis: String?) { if (live && heard(hypothesis)) trigger() }
-        override fun onError(exception: Exception?) { if (live) { stopSpotting(); handler.postDelayed({ startSpotting() }, 3000) } }
-        override fun onTimeout() { if (live) { stopSpotting(); startSpotting() } }
     }
 
     override fun pauseListening() { handler.removeCallbacks(safetyResume); stopSpotting() }

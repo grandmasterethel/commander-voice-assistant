@@ -1,6 +1,8 @@
 <p>Commander is a voice assistant for people who want their phone to <b>do things</b>, not chat. It doesn't try to be clever. It understands a fixed set of everyday commands and carries them out the same way every time. "Set a timer for 10 minutes" sets a timer. "Play Radiohead" plays music.</p>
 
-<p>There's no AI, no account and no Commander server. Commands are matched by plain rules on your phone, and speech can be recognised fully offline.</p>
+<p>Contains no AI, LLM or chatbot: commands are matched by plain rules on your phone. There's no account and no Commander server, and speech can be recognised fully offline.</p>
+
+<p>Commander was built using AI (Claude Code), for the purpose of escaping the AI assistant on your phone.</p>
 
 <p><b>What it does</b></p>
 <ul>

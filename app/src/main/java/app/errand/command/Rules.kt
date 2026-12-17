@@ -270,7 +270,7 @@ internal class Rules(private val now: () -> LocalDateTime) {
             val ahead = Regex("\\bin (\\d+) (days?|weeks?)$").find(n)?.let { m ->
                 now().toLocalDate().plusDays(m.groupValues[1].toLong() * if (m.groupValues[2].startsWith("week")) 7 else 1)
             }
-            val place = if (ahead != null) null else Regex("\\b(?:in|at) ([a-z][a-z .'-]+?)$").find(lower)?.groupValues?.get(1)?.trim()
+            val place = if (ahead != null) null else Regex("\\b(?:in|at) (\\p{L}[\\p{L} .'-]+?)$").find(lower)?.groupValues?.get(1)?.trim()
                 ?.takeUnless { it in setOf("home", "here", "the moment") || DateTimes.find(it, now())?.hasDate == true }
             Command.TellDate(ahead ?: date, place)
         }
@@ -298,7 +298,7 @@ internal class Rules(private val now: () -> LocalDateTime) {
             Regex("\\b(?:inside|indoors|upstairs|downstairs)\\b").containsMatchIn(lower)) return Command.Unknown(lower)
         val past = Regex("\\b(?:yesterday|last (?:night|week|weekend|\\w+day))\\b|^(?:what|how) was\\b|\\bwas it\\b").containsMatchIn(lower)
         val week = Regex("\\b(?:next|this|the) week\\b|\\bweek ahead\\b|\\bweekly\\b|\\bnext (?:few|7|seven) days\\b").containsMatchIn(n)
-        val place = Regex("\\b(?:in|for|at)\\s+([a-z][a-z .'-]+?)(?:\\s+(?:today|tomorrow|tonight|(?:this|next|the) week(?:end)?|on \\w+day|next \\w+day|\\w+day|(?:over|for) the weekend|next few days))?$").find(lower)
+        val place = Regex("\\b(?:in|for|at)\\s+(\\p{L}[\\p{L} .'-]+?)(?:\\s+(?:today|tomorrow|tonight|(?:this|next|the) week(?:end)?|on \\w+day|next \\w+day|\\w+day|(?:over|for) the weekend|next few days))?$").find(lower)
             ?.groupValues?.get(1)?.trim()
             ?.takeUnless { Regex("^(the )?(morning|afternoon|evening|week|weekend|next|this|today|tomorrow|tonight|\\w+day)\\b").containsMatchIn(it) }
         // "this weekend": Saturday (or today, if it's already the weekend).

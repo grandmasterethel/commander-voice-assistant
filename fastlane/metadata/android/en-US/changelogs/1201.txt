@@ -1,0 +1,6 @@
+- German, Dutch, Portuguese and Swedish.
+- Vosk is replaced by Kroko, which is far more capable. A small English Kroko is built in; every language can download the newer one. The wake word uses a small keyword spotter.
+- Podcasts are separate from music, with their own app setting.
+- Downloaded voices no longer pause between sentences, and any voice can read any language.
+- Vela Maps gets the travel mode and stops.
+- Without Google, NewPipe still starts the song you ask for.

@@ -24,4 +24,8 @@ class HelpExamplesTest {
     @Test fun french() = check("fr", French)
     @Test fun italian() = check("it", Italian)
     @Test fun spanish() = check("es", Spanish)
+    @Test fun german() = check("de", German)
+    @Test fun dutch() = check("nl", Dutch)
+    @Test fun portuguese() = check("pt", Portuguese)
+    @Test fun swedish() = check("sv", Swedish)
 }

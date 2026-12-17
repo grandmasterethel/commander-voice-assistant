@@ -190,7 +190,19 @@ abstract class Language(val code: String) {
     /** The plain "and" of this language, used when putting free text back together. */
     protected abstract val joinWord: String
 
-    private fun whole(t: String): String? {
+    /**
+     * A clause in the order the rules expect, tried when the clause as said isn't understood. German and Dutch put
+     * the verb last after "kannst du"/"kun je" ("einen Timer auf fünf Minuten stellen"): they move it to the front.
+     */
+    protected open fun reorder(clause: String): String = clause
+
+    private fun whole(clause: String): String? {
+        match(clause)?.let { return it }
+        val t = reorder(clause)
+        return if (t != clause) match(t) else null
+    }
+
+    private fun match(t: String): String? {
         for (rule in rules) {
             val m = rule.rx.find(t) ?: continue
             return rule.en(m) ?: continue
@@ -221,6 +233,10 @@ abstract class Language(val code: String) {
             "fr" -> French
             "it" -> Italian
             "es" -> Spanish
+            "de" -> German
+            "nl" -> Dutch
+            "pt" -> Portuguese
+            "sv" -> Swedish
             else -> null
         }
     }

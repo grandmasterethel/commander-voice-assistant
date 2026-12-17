@@ -24,7 +24,6 @@ import app.errand.speech.FutoListener
 import app.errand.speech.Listener
 import app.errand.speech.Speaker
 import app.errand.speech.SystemListener
-import app.errand.speech.VoskListener
 import app.errand.wake.WakeBus
 
 /** The assistant card: listens once, runs the command, then gets out of the way. */
@@ -42,8 +41,8 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
 
     private val handler = Handler(Looper.getMainLooper())
     private var listener: Listener? = null
-    /** Whether Commander's own (Vosk) recognizer took the last request: Android's recognizers play their own tone. */
-    private var usingVosk = false
+    /** Whether Commander's own recognizer took the last request: Android's recognizers play their own tone. */
+    private var usingOwn = false
     private var engines: List<() -> Listener> = emptyList()
     private var engineIndex = 0
     private var awaitingExternal = false
@@ -159,28 +158,16 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
 
     private fun buildEngines(): List<() -> Listener> {
         val system = SystemListener.factories(this, prefs.privacy).map { f -> { SystemListener(this, f, this, prefs.endPauseMs) as Listener } }
-        val vosk: () -> Listener = { VoskListener(this, this, prefs.endPauseMs) }
         val futoInstalled = FutoListener.intent().resolveActivity(packageManager) != null
         val futo: () -> Listener = { FutoListener(futoResult, this).also { awaitingExternal = true } }
-        // The chosen downloadable model, in Commander's language: Kroko has a model per language, the others are English-only.
-        val extra = app.errand.speech.ExtraModels.resolve(prefs.recognizer, Lang.code)
-            ?.takeIf { app.errand.speech.ExtraModels.installed(this, it) }
-        if (Lang.code != "en") {
-            val offline = if (app.errand.speech.VoskModel.available(this, Lang.code)) listOf(vosk) else emptyList()
-            if (extra != null) return listOf<() -> Listener>({ app.errand.speech.SherpaListener(this, this, extra, prefs.endPauseMs) }) + system + offline
-            return when (prefs.recognizer) {
-                "vosk" -> offline.ifEmpty { system }
-                "futo" -> (if (futoInstalled) listOf(futo) else emptyList()) + system + offline
-                else -> system + offline
-            }
-        }
+        // Commander's own recognizer in its language: the chosen model if it's downloaded, else any downloaded one.
+        val own = app.errand.speech.ExtraModels.ownFor(this, prefs.recognizer, Lang.code)
+            ?.let { m -> listOf<() -> Listener>({ app.errand.speech.SherpaListener(this, this, m, prefs.endPauseMs) }) } ?: emptyList()
+        val chosen = app.errand.speech.ExtraModels.resolve(prefs.recognizer, Lang.code) != null
         return when {
-            extra != null -> listOf<() -> Listener>({ app.errand.speech.SherpaListener(this, this, extra, prefs.endPauseMs) }, vosk)
-            else -> when (prefs.recognizer) {
-            "vosk" -> listOf(vosk)
-            "futo" -> (if (futoInstalled) listOf(futo) else emptyList()) + system + vosk
-            else -> system + vosk
-            }
+            chosen -> own + system
+            prefs.recognizer == "futo" -> (if (futoInstalled) listOf(futo) else emptyList()) + system + own
+            else -> system + own
         }
     }
 
@@ -231,7 +218,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         val factory = engines.getOrNull(engineIndex) ?: run { listener = null; showStatus(tr(R.string.assist_act_no_speech_recognizer_is_available_type)); return }
         mic.isActivated = true
         app.errand.speech.OtherAudio.update()
-        listener = factory().also { usingVosk = it is VoskListener || it is app.errand.speech.SherpaListener; it.start() }
+        listener = factory().also { usingOwn = it is app.errand.speech.SherpaListener; it.start() }
     }
 
     private fun stopListening(message: String?) {
@@ -319,8 +306,8 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         }
         if (ask is CommandExecutor.Ask.Dictate) {
             showStatus(tr(R.string.assist_act_say_your_message))
-            // Android's recognizers play their own "listening" tone; only the offline Vosk recognizer needs our cue.
-            if (prefs.replyStyle != "silent" && usingVosk) Earcons.success()
+            // Android's recognizers play their own "listening" tone; only Commander's own recognizer needs our cue.
+            if (prefs.replyStyle != "silent" && usingOwn) Earcons.success()
             whenQuiet(150) { if (pendingAsk === ask) listen(fresh = false) }
         } else listen(fresh = false)
     }

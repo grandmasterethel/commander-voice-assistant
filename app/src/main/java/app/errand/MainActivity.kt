@@ -20,7 +20,7 @@ import androidx.preference.SwitchPreferenceCompat
 import app.errand.keys.KeyTriggerService
 import app.errand.wake.WakeWordService
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPreferenceStartScreenCallback {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -38,6 +38,26 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) {
             supportFragmentManager.beginTransaction().replace(R.id.settings_container, SettingsFragment()).commit()
         }
+        // The toolbar names the sub-screen that's open.
+        supportFragmentManager.addOnBackStackChangedListener { updateTitle() }
+        updateTitle()
+    }
+
+    private fun updateTitle() {
+        val n = supportFragmentManager.backStackEntryCount
+        val title = if (n == 0) null else supportFragmentManager.getBackStackEntryAt(n - 1).name
+        supportActionBar?.title = title ?: this.title
+        supportActionBar?.setDisplayHomeAsUpEnabled(n > 0)
+    }
+
+    override fun onSupportNavigateUp(): Boolean { supportFragmentManager.popBackStack(); return true }
+
+    /** A sub-screen of settings: the same fragment, rooted at that screen. */
+    override fun onPreferenceStartScreen(caller: PreferenceFragmentCompat, pref: androidx.preference.PreferenceScreen): Boolean {
+        val f = SettingsFragment().apply { arguments = Bundle().apply { putString(PreferenceFragmentCompat.ARG_PREFERENCE_ROOT, pref.key) } }
+        supportFragmentManager.beginTransaction().replace(R.id.settings_container, f)
+            .addToBackStack(pref.title?.toString()).commit()
+        return true
     }
 }
 
@@ -94,6 +114,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         apps = AppResolver(requireContext())
 
         fillApps(Prefs.MUSIC_APP, apps.musicApps(), tr(R.string.main_activ_ask_each_time_system_default))
+        fillApps(Prefs.PODCAST_APP, apps.podcastApps(), tr(R.string.main_activ_first_podcast_app))
         fillApps(Prefs.MAPS_APP, apps.mapsApps(), tr(R.string.main_activ_google_maps_if_installed))
         fillApps(Prefs.CLOCK_APP, apps.clockApps(), tr(R.string.main_activ_system_default))
         fillApps(Prefs.CAMERA_APP, apps.cameraApps(), tr(R.string.main_activ_system_default))
@@ -184,7 +205,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 }
             }
         }
-        for (key in listOf(Prefs.MIC_BOOST, Prefs.MIC_SOURCE, Prefs.WAKE_ENGINE, Prefs.WAKE_SENSITIVITY)) findPreference<ListPreference>(key)?.setOnPreferenceChangeListener { _, _ ->
+        for (key in listOf(Prefs.MIC_BOOST, Prefs.MIC_SOURCE, Prefs.WAKE_SENSITIVITY)) findPreference<ListPreference>(key)?.setOnPreferenceChangeListener { _, _ ->
             view?.post { if (WakeWordService.running) WakeWordService.start(requireContext()) }
             true
         }
@@ -227,48 +248,15 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
     override fun onResume() { super.onResume(); refresh() }
 
-    private var modelProgress: Int? = null
-    private var modelError: String? = null
 
-    /** The offline speech model for the current language: download it, or offer to delete it. */
-    /** Kroko for Commander's language: the recommended offline recognizer. */
+    /** Kroko for Commander's language: the offline recognizer. */
     private fun kroko() = app.errand.speech.ExtraModels.kroko001(Lang.code)
 
-    /** Offline speech model: Kroko (more accurate) or, for French, Italian and Spanish, Vosk (lighter). */
+    /** Offline speech model: Kroko, downloaded, used and deleted in its own dialog. */
     private fun languageModel() {
-        val ctx = requireContext()
-        if (BuildConfig.OFFLINE || modelProgress != null) return
-        val k = kroko()
-        val vosk = app.errand.speech.VoskLanguages.forLang(Lang.code)
-        val items = mutableListOf<Pair<String, () -> Unit>>()
-        if (k != null) items += (tr(R.string.language_model_kroko_item, k.downloadMb) +
-            if (app.errand.speech.ExtraModels.installed(ctx, k)) " ✓" else "") to { ModelSettings.manage(this, k) { refresh() } }
-        if (vosk != null) items += (tr(R.string.language_model_vosk_item, vosk.mb) +
-            if (app.errand.speech.VoskLanguages.installed(ctx, vosk.lang)) " ✓" else "") to { voskModel(vosk) }
-        if (items.size == 1) { items[0].second(); return }
-        androidx.appcompat.app.AlertDialog.Builder(ctx).setTitle(tr(R.string.pref_language_model_title))
-            .setItems(items.map { it.first }.toTypedArray()) { _, i -> items[i].second() }
-            .setNegativeButton(android.R.string.cancel, null).show()
-    }
-
-    private fun voskModel(m: app.errand.speech.VoskLanguages.Model) {
-        val ctx = requireContext()
-        if (app.errand.speech.VoskLanguages.installed(ctx, m.lang)) {
-            androidx.appcompat.app.AlertDialog.Builder(ctx).setMessage(tr(R.string.language_model_delete))
-                .setPositiveButton(android.R.string.ok) { _, _ -> app.errand.speech.VoskLanguages.delete(ctx, m.lang); refresh() }
-                .setNegativeButton(android.R.string.cancel, null).show()
-            return
-        }
-        modelProgress = 0; modelError = null; refresh()
-        val main = android.os.Handler(android.os.Looper.getMainLooper())
-        Thread {
-            val r = runCatching {
-                app.errand.speech.VoskLanguages.download(ctx.applicationContext, m, { got, total ->
-                    if (total > 0) main.post { modelProgress = (got * 100 / total).toInt(); if (isAdded) refresh() }
-                }, { false })
-            }
-            main.post { modelProgress = null; modelError = r.exceptionOrNull()?.message; if (isAdded) refresh() }
-        }.start()
+        if (BuildConfig.OFFLINE) return
+        val k = kroko() ?: return
+        ModelSettings.manage(this, k) { refresh() }
     }
 
     private fun setUpPrivacy() {
@@ -334,8 +322,8 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom)
             insets
         }
-        // Once per language: offer Kroko, a better recognizer than Vosk (also right after switching language).
-        view.post { if (isAdded) ModelSettings.offerKroko(requireActivity()) { if (isAdded) refresh() } }
+        // Once per language: offer Kroko, Commander's own offline recognizer (also right after switching language).
+        if (arguments?.getString(ARG_PREFERENCE_ROOT) == null) view.post { if (isAdded) ModelSettings.offerKroko(requireActivity()) { if (isAdded) refresh() } }
     }
 
     private fun refresh() {
@@ -345,33 +333,31 @@ class SettingsFragment : PreferenceFragmentCompat() {
             if (lp.value != chosen) lp.value = chosen
         }
         findPreference<Preference>("language_model")?.apply {
-            val m = app.errand.speech.VoskLanguages.forLang(Lang.code)
             val k = kroko()
             val krokoIn = k != null && app.errand.speech.ExtraModels.installed(ctx, k)
             val krokoUsed = krokoIn && app.errand.speech.ExtraModels.resolve(Prefs(ctx).recognizer, Lang.code)?.id == k!!.id
-            val voskIn = m != null && app.errand.speech.VoskLanguages.installed(ctx, m.lang)
             val wake = if (Lang.code == "en") "" else " " + tr(R.string.language_wake_note)
             summary = when {
                 BuildConfig.OFFLINE -> if (krokoIn) tr(R.string.language_model_offline_en, k!!.name) else tr(R.string.language_model_offline_flavor)
-                modelProgress != null -> tr(R.string.language_model_downloading, modelProgress!!)
                 krokoUsed -> tr(R.string.language_model_kroko_in_use, k!!.name) + wake
                 krokoIn -> tr(R.string.language_model_kroko_installed, k!!.name) + wake
-                modelError != null -> tr(R.string.language_model_failed, modelError!!)
-                voskIn -> tr(R.string.language_model_vosk_only) + wake
-                m == null && k != null -> tr(R.string.language_model_en_none, k.downloadMb)
-                m == null -> tr(R.string.language_model_english)
-                k != null -> tr(R.string.language_model_none, k.downloadMb, m.mb) + wake
-                else -> tr(R.string.language_model_get, m.mb) + wake
+                k == null -> tr(R.string.language_model_english)
+                app.errand.speech.ExtraModels.forLanguage(Lang.code).any { app.errand.speech.ExtraModels.bundled(ctx, it) } ->
+                    tr(R.string.language_model_en_none, k.downloadMb)
+                else -> tr(R.string.language_model_none, k.downloadMb) + wake
             }
-            isEnabled = !BuildConfig.OFFLINE && (m != null || k != null)
+            isEnabled = !BuildConfig.OFFLINE && k != null
         }
         val isAssistant = ctx.getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT)
-        findPreference<Preference>("setup_assistant")?.summary =
-            if (isAssistant) tr(R.string.main_activ_commander_is_your_digital_assistant) else tr(R.string.main_activ_not_set_tap_then_choose_digital)
+        // Setup steps that are done step aside, to keep the main screen short.
+        findPreference<Preference>("setup_assistant")?.apply {
+            summary = tr(R.string.main_activ_not_set_tap_then_choose_digital)
+            isVisible = !isAssistant
+        }
         val mic = ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         findPreference<Preference>("setup_mic")?.apply {
-            summary = if (mic) "✓ Granted" else tr(R.string.main_activ_not_granted_tap_to_allow)
-            isEnabled = !mic
+            summary = tr(R.string.main_activ_not_granted_tap_to_allow)
+            isVisible = !mic
         }
         findPreference<Preference>("setup_accessibility")?.summary =
             if (accessibilityEnabled()) "✓ On" else tr(R.string.main_activ_off_needed_for_volume_key_triggers)

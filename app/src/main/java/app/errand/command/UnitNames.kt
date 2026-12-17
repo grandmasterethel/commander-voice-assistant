@@ -1,6 +1,6 @@
 package app.errand.command
 
-/** Unit names for conversion answers in French, Italian and Spanish: singular to plural, by [Units.Unit.key]. */
+/** Unit names for conversion answers in the languages besides English: singular to plural, by [Units.Unit.key]. */
 internal object UnitNames {
     private fun t(vararg rows: String): Map<String, Pair<String, String>> =
         rows.associate { r -> r.split('|').let { it[0] to (it[1] to it[2]) } }
@@ -10,7 +10,7 @@ internal object UnitNames {
         "inch|pouce|pouces", "foot|pied|pieds", "yard|yard|yards", "mile|mile|miles", "nautical mile|mille marin|milles marins",
         "milligram|milligramme|milligrammes", "gram|gramme|grammes", "kilogram|kilogramme|kilogrammes", "tonne|tonne|tonnes",
         "ounce|once|onces", "pound|livre|livres", "stone|stone|stones", "ton|tonne courte|tonnes courtes",
-        "millilitre|millilitre|millilitres", "centilitre|centilitre|centilitres", "litre|litre|litres",
+        "millilitre|millilitre|millilitres", "centilitre|centilitre|centilitres", "decilitre|decilitre|decilitres", "litre|litre|litres",
         "teaspoon|cuillère à café|cuillères à café", "tablespoon|cuillère à soupe|cuillères à soupe",
         "fluid ounce|once liquide|onces liquides", "cup|tasse|tasses", "pint|pinte|pintes", "quart|quart|quarts",
         "gallon|gallon|gallons", "us gallon|gallon américain|gallons américains", "imperial gallon|gallon impérial|gallons impériaux",
@@ -32,7 +32,7 @@ internal object UnitNames {
         "inch|pollice|pollici", "foot|piede|piedi", "yard|iarda|iarde", "mile|miglio|miglia", "nautical mile|miglio nautico|miglia nautiche",
         "milligram|milligrammo|milligrammi", "gram|grammo|grammi", "kilogram|chilogrammo|chilogrammi", "tonne|tonnellata|tonnellate",
         "ounce|oncia|once", "pound|libbra|libbre", "stone|stone|stone", "ton|tonnellata corta|tonnellate corte",
-        "millilitre|millilitro|millilitri", "centilitre|centilitro|centilitri", "litre|litro|litri",
+        "millilitre|millilitro|millilitri", "centilitre|centilitro|centilitri", "decilitre|decilitro|decilitri", "litre|litro|litri",
         "teaspoon|cucchiaino|cucchiaini", "tablespoon|cucchiaio|cucchiai",
         "fluid ounce|oncia liquida|once liquide", "cup|tazza|tazze", "pint|pinta|pinte", "quart|quarto|quarti",
         "gallon|gallone|galloni", "us gallon|gallone americano|galloni americani", "imperial gallon|gallone imperiale|galloni imperiali",
@@ -54,7 +54,7 @@ internal object UnitNames {
         "inch|pulgada|pulgadas", "foot|pie|pies", "yard|yarda|yardas", "mile|milla|millas", "nautical mile|milla náutica|millas náuticas",
         "milligram|miligramo|miligramos", "gram|gramo|gramos", "kilogram|kilogramo|kilogramos", "tonne|tonelada|toneladas",
         "ounce|onza|onzas", "pound|libra|libras", "stone|stone|stones", "ton|tonelada corta|toneladas cortas",
-        "millilitre|mililitro|mililitros", "centilitre|centilitro|centilitros", "litre|litro|litros",
+        "millilitre|mililitro|mililitros", "centilitre|centilitro|centilitros", "decilitre|decilitro|decilitros", "litre|litro|litros",
         "teaspoon|cucharadita|cucharaditas", "tablespoon|cucharada|cucharadas",
         "fluid ounce|onza líquida|onzas líquidas", "cup|taza|tazas", "pint|pinta|pintas", "quart|cuarto de galón|cuartos de galón",
         "gallon|galón|galones", "us gallon|galón estadounidense|galones estadounidenses", "imperial gallon|galón imperial|galones imperiales",
@@ -71,6 +71,95 @@ internal object UnitNames {
         "kilowatt hour|kilovatio hora|kilovatios hora",
     )
 
+    private val de = t(
+        "millimetre|Millimeter|Millimeter", "centimetre|Zentimeter|Zentimeter", "metre|Meter|Meter", "kilometre|Kilometer|Kilometer",
+        "inch|Zoll|Zoll", "foot|Fuß|Fuß", "yard|Yard|Yards", "mile|Meile|Meilen", "nautical mile|Seemeile|Seemeilen",
+        "milligram|Milligramm|Milligramm", "gram|Gramm|Gramm", "kilogram|Kilogramm|Kilogramm", "tonne|Tonne|Tonnen",
+        "ounce|Unze|Unzen", "pound|Pfund|Pfund", "stone|Stone|Stone", "ton|kurze Tonne|kurze Tonnen",
+        "millilitre|Milliliter|Milliliter", "centilitre|Zentiliter|Zentiliter", "decilitre|Deziliter|Deziliter", "litre|Liter|Liter",
+        "teaspoon|Teelöffel|Teelöffel", "tablespoon|Esslöffel|Esslöffel",
+        "fluid ounce|Flüssigunze|Flüssigunzen", "cup|Tasse|Tassen", "pint|Pint|Pints", "quart|Quart|Quarts",
+        "gallon|Gallone|Gallonen", "us gallon|US-Gallone|US-Gallonen", "imperial gallon|imperiale Gallone|imperiale Gallonen",
+        "us pint|US-Pint|US-Pints", "imperial pint|imperiales Pint|imperiale Pints",
+        "cubic metre|Kubikmeter|Kubikmeter", "cubic centimetre|Kubikzentimeter|Kubikzentimeter",
+        "celsius|Grad Celsius|Grad Celsius", "fahrenheit|Grad Fahrenheit|Grad Fahrenheit", "kelvin|Kelvin|Kelvin",
+        "mph|Meile pro Stunde|Meilen pro Stunde", "kph|Kilometer pro Stunde|Kilometer pro Stunde", "m/s|Meter pro Sekunde|Meter pro Sekunde",
+        "knot|Knoten|Knoten", "square metre|Quadratmeter|Quadratmeter", "square foot|Quadratfuß|Quadratfuß",
+        "square kilometre|Quadratkilometer|Quadratkilometer", "square mile|Quadratmeile|Quadratmeilen", "acre|Acre|Acres", "hectare|Hektar|Hektar",
+        "bit|Bit|Bit", "byte|Byte|Byte", "kilobyte|Kilobyte|Kilobyte", "megabyte|Megabyte|Megabyte",
+        "gigabyte|Gigabyte|Gigabyte", "terabyte|Terabyte|Terabyte",
+        "second|Sekunde|Sekunden", "minute|Minute|Minuten", "hour|Stunde|Stunden", "day|Tag|Tage", "week|Woche|Wochen",
+        "month|Monat|Monate", "year|Jahr|Jahre", "joule|Joule|Joule", "kilojoule|Kilojoule|Kilojoule", "calorie|Kalorie|Kalorien",
+        "kilowatt hour|Kilowattstunde|Kilowattstunden",
+    )
+
+    private val nl = t(
+        "millimetre|millimeter|millimeter", "centimetre|centimeter|centimeter", "metre|meter|meter", "kilometre|kilometer|kilometer",
+        "inch|inch|inch", "foot|voet|voet", "yard|yard|yard", "mile|mijl|mijl", "nautical mile|zeemijl|zeemijl",
+        "milligram|milligram|milligram", "gram|gram|gram", "kilogram|kilogram|kilogram", "tonne|ton|ton",
+        "ounce|ons|ons", "pound|pond|pond", "stone|stone|stone", "ton|korte ton|korte ton",
+        "millilitre|milliliter|milliliter", "centilitre|centiliter|centiliter", "decilitre|deciliter|deciliter", "litre|liter|liter",
+        "teaspoon|theelepel|theelepels", "tablespoon|eetlepel|eetlepels",
+        "fluid ounce|vloeibare ons|vloeibare ons", "cup|kopje|kopjes", "pint|pint|pint", "quart|quart|quart",
+        "gallon|gallon|gallon", "us gallon|Amerikaanse gallon|Amerikaanse gallon", "imperial gallon|imperiale gallon|imperiale gallon",
+        "us pint|Amerikaanse pint|Amerikaanse pint", "imperial pint|imperiale pint|imperiale pint",
+        "cubic metre|kubieke meter|kubieke meter", "cubic centimetre|kubieke centimeter|kubieke centimeter",
+        "celsius|graad Celsius|graden Celsius", "fahrenheit|graad Fahrenheit|graden Fahrenheit", "kelvin|kelvin|kelvin",
+        "mph|mijl per uur|mijl per uur", "kph|kilometer per uur|kilometer per uur", "m/s|meter per seconde|meter per seconde",
+        "knot|knoop|knopen", "square metre|vierkante meter|vierkante meter", "square foot|vierkante voet|vierkante voet",
+        "square kilometre|vierkante kilometer|vierkante kilometer", "square mile|vierkante mijl|vierkante mijl", "acre|acre|acres", "hectare|hectare|hectare",
+        "bit|bit|bits", "byte|byte|bytes", "kilobyte|kilobyte|kilobytes", "megabyte|megabyte|megabytes",
+        "gigabyte|gigabyte|gigabytes", "terabyte|terabyte|terabytes",
+        "second|seconde|seconden", "minute|minuut|minuten", "hour|uur|uur", "day|dag|dagen", "week|week|weken",
+        "month|maand|maanden", "year|jaar|jaar", "joule|joule|joule", "kilojoule|kilojoule|kilojoule", "calorie|calorie|calorieën",
+        "kilowatt hour|kilowattuur|kilowattuur",
+    )
+
+    private val pt = t(
+        "millimetre|milímetro|milímetros", "centimetre|centímetro|centímetros", "metre|metro|metros", "kilometre|quilômetro|quilômetros",
+        "inch|polegada|polegadas", "foot|pé|pés", "yard|jarda|jardas", "mile|milha|milhas", "nautical mile|milha náutica|milhas náuticas",
+        "milligram|miligrama|miligramas", "gram|grama|gramas", "kilogram|quilograma|quilogramas", "tonne|tonelada|toneladas",
+        "ounce|onça|onças", "pound|libra|libras", "stone|stone|stones", "ton|tonelada curta|toneladas curtas",
+        "millilitre|mililitro|mililitros", "centilitre|centilitro|centilitros", "decilitre|decilitro|decilitros", "litre|litro|litros",
+        "teaspoon|colher de chá|colheres de chá", "tablespoon|colher de sopa|colheres de sopa",
+        "fluid ounce|onça líquida|onças líquidas", "cup|xícara|xícaras", "pint|pinta|pintas", "quart|quarto|quartos",
+        "gallon|galão|galões", "us gallon|galão americano|galões americanos", "imperial gallon|galão imperial|galões imperiais",
+        "us pint|pinta americana|pintas americanas", "imperial pint|pinta imperial|pintas imperiais",
+        "cubic metre|metro cúbico|metros cúbicos", "cubic centimetre|centímetro cúbico|centímetros cúbicos",
+        "celsius|grau Celsius|graus Celsius", "fahrenheit|grau Fahrenheit|graus Fahrenheit", "kelvin|kelvin|kelvins",
+        "mph|milha por hora|milhas por hora", "kph|quilômetro por hora|quilômetros por hora", "m/s|metro por segundo|metros por segundo",
+        "knot|nó|nós", "square metre|metro quadrado|metros quadrados", "square foot|pé quadrado|pés quadrados",
+        "square kilometre|quilômetro quadrado|quilômetros quadrados", "square mile|milha quadrada|milhas quadradas", "acre|acre|acres", "hectare|hectare|hectares",
+        "bit|bit|bits", "byte|byte|bytes", "kilobyte|kilobyte|kilobytes", "megabyte|megabyte|megabytes",
+        "gigabyte|gigabyte|gigabytes", "terabyte|terabyte|terabytes",
+        "second|segundo|segundos", "minute|minuto|minutos", "hour|hora|horas", "day|dia|dias", "week|semana|semanas",
+        "month|mês|meses", "year|ano|anos", "joule|joule|joules", "kilojoule|quilojoule|quilojoules", "calorie|caloria|calorias",
+        "kilowatt hour|quilowatt-hora|quilowatts-hora",
+    )
+
+    private val sv = t(
+        "millimetre|millimeter|millimeter", "centimetre|centimeter|centimeter", "metre|meter|meter", "kilometre|kilometer|kilometer",
+        "inch|tum|tum", "foot|fot|fot", "yard|yard|yards", "mile|engelsk mil|engelska mil", "nautical mile|sjömil|sjömil",
+        "milligram|milligram|milligram", "gram|gram|gram", "kilogram|kilo|kilo", "tonne|ton|ton",
+        "ounce|uns|uns", "pound|pund|pund", "stone|stone|stone", "ton|kort ton|korta ton",
+        "millilitre|milliliter|milliliter", "centilitre|centiliter|centiliter", "decilitre|deciliter|deciliter", "litre|liter|liter",
+        "teaspoon|tesked|teskedar", "tablespoon|matsked|matskedar",
+        "fluid ounce|vätskeuns|vätskeuns", "cup|kopp|koppar", "pint|pint|pints", "quart|quart|quarts",
+        "gallon|gallon|gallon", "us gallon|amerikansk gallon|amerikanska gallon", "imperial gallon|brittisk gallon|brittiska gallon",
+        "us pint|amerikansk pint|amerikanska pints", "imperial pint|brittisk pint|brittiska pints",
+        "cubic metre|kubikmeter|kubikmeter", "cubic centimetre|kubikcentimeter|kubikcentimeter",
+        "celsius|grad Celsius|grader Celsius", "fahrenheit|grad Fahrenheit|grader Fahrenheit", "kelvin|kelvin|kelvin",
+        "mph|engelsk mil i timmen|engelska mil i timmen", "kph|kilometer i timmen|kilometer i timmen", "m/s|meter per sekund|meter per sekund",
+        "knot|knop|knop", "square metre|kvadratmeter|kvadratmeter", "square foot|kvadratfot|kvadratfot",
+        "square kilometre|kvadratkilometer|kvadratkilometer", "square mile|kvadratmil|kvadratmil", "acre|acre|acres", "hectare|hektar|hektar",
+        "bit|bit|bitar", "byte|byte|byte", "kilobyte|kilobyte|kilobyte", "megabyte|megabyte|megabyte",
+        "gigabyte|gigabyte|gigabyte", "terabyte|terabyte|terabyte",
+        "second|sekund|sekunder", "minute|minut|minuter", "hour|timme|timmar", "day|dag|dagar", "week|vecka|veckor",
+        "month|månad|månader", "year|år|år", "joule|joule|joule", "kilojoule|kilojoule|kilojoule", "calorie|kalori|kalorier",
+        "kilowatt hour|kilowattimme|kilowattimmar",
+    )
+
     /** (singular, plural) for [key] in [lang], or null for English or an unknown unit. */
-    fun of(key: String, lang: String): Pair<String, String>? = when (lang) { "fr" -> fr; "it" -> it; "es" -> es; else -> null }?.get(key)
+    fun of(key: String, lang: String): Pair<String, String>? = when (lang) {
+        "fr" -> fr; "it" -> it; "es" -> es; "de" -> de; "nl" -> nl; "pt" -> pt; "sv" -> sv; else -> null }?.get(key)
 }

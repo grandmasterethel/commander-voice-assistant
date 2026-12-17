@@ -225,12 +225,16 @@ class CommandParser(
 
     private fun transport(lower: String): Command? = when {
         Regex("^(play|resume) (some )?music$|^play something$|^play some(thing| songs)$").matches(lower) -> null // handled by media()
+        podcastResume.matches(lower) -> Command.PlayMedia("", MediaFocus.PODCAST)
         pause.matches(lower) -> Command.Transport(TransportAction.PAUSE)
         resume.matches(lower) -> Command.Transport(TransportAction.PLAY)
         next.matches(lower) -> Command.Transport(TransportAction.NEXT)
         previous.matches(lower) -> Command.Transport(TransportAction.PREVIOUS)
         else -> null
     }
+
+    /** "Resume my podcast": the podcast app, not whatever played last. */
+    private val podcastResume = Regex("^(?:resume|continue|unpause|keep playing|continue playing|play) (?:my |the |a )?podcasts?$")
 
     private val playVerb = Regex("^(?:play|listen to|put on|start playing|shuffle|i want to hear|let me hear|play me)\\s+(.*)$", RegexOption.IGNORE_CASE)
     private val anything = Regex("^(?:some |my )?(?:music|songs|something|anything|tunes|some tunes)$", RegexOption.IGNORE_CASE)
@@ -249,6 +253,12 @@ class CommandParser(
 
         fun g(r: Regex) = r.find(rest)?.groupValues
         val ic = RegexOption.IGNORE_CASE
+        // Podcasts: "the latest episode of Radiolab", "the podcast Radiolab", "the Radiolab podcast", "my podcast".
+        if (Regex("^(?:my |a |the |some )?podcasts?$", ic).matches(rest)) return Command.PlayMedia("", MediaFocus.PODCAST, app)
+        (g(Regex("^(?:the |my )?(?:(?:latest|newest|new|last|most recent|next) )?episodes? of (?:the )?(?:podcast )?(.+?)(?: podcast)?$", ic))
+            ?: g(Regex("^(?:the |my )?podcast (?:called |named )?(.+)$", ic)) ?: g(Regex("^(?:the |my )?(.+?) podcast$", ic)))?.let { (_, p) ->
+            return Command.PlayMedia(p, MediaFocus.PODCAST, app)
+        }
         g(Regex("^(?:the )?(?:song|track|tune) (.+?)(?: by (.+))?$", ic))?.let { (_, t, a) ->
             return Command.PlayMedia(listOf(t, a).filter { it.isNotEmpty() }.joinToString(" "), MediaFocus.SONG, app, artist = a.ifEmpty { null }, title = t)
         }
@@ -312,6 +322,7 @@ class CommandParser(
         val DEFAULT_MUSIC_APPS = listOf(
             "spotify", "youtube music", "yt music", "youtube", "pandora", "deezer", "tidal", "amazon music",
             "soundcloud", "apple music", "iheartradio", "iheart", "tunein", "plex", "plexamp", "poweramp", "pocket casts",
+            "antennapod", "antenna pod", "podcast addict", "castbox", "newpipe", "new pipe",
         )
     }
 }
