@@ -75,6 +75,7 @@ enum class Privacy { STANDARD, NO_GOOGLE, OFFLINE;
                 }
                 NO_GOOGLE, OFFLINE -> {
                     avoidGoogle(Prefs.MUSIC_APP, "Music", apps.musicApps(), null)
+                    avoidGoogle(Prefs.SONG_ID_APP, tr(R.string.pref_song_id_app_title), apps.songIdApps(), null)
                     avoidGoogle(Prefs.PODCAST_APP, tr(R.string.pref_podcast_app_title), apps.podcastApps(), null)
                     avoidGoogle(Prefs.MAPS_APP, "Navigation", apps.mapsApps(), Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=x")))
                     avoidGoogle(Prefs.CLOCK_APP, tr(R.string.privacy_timers_and_alarms), apps.clockApps(), Intent(android.provider.AlarmClock.ACTION_SET_TIMER))

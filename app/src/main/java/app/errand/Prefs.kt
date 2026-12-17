@@ -27,6 +27,8 @@ class Prefs(context: Context) {
     val musicApp get() = sp.getString(MUSIC_APP, "")!!
     /** Podcasts go here, never to [musicApp]; empty: the first podcast app installed. */
     val podcastApp get() = sp.getString(PODCAST_APP, "")!!
+    /** "What song is this?" opens this; empty: the first one installed. */
+    val songIdApp get() = sp.getString(SONG_ID_APP, "")!!
     val mapsApp get() = sp.getString(MAPS_APP, "")!!
     val clockApp get() = sp.getString(CLOCK_APP, "")!!
     val homeAddress get() = sp.getString(HOME_ADDRESS, "")!!.trim()
@@ -83,6 +85,19 @@ class Prefs(context: Context) {
     /** Home Assistant: the server's address(es), tried in order, and a long-lived access token. */
     val haAddresses: List<String> get() = listOf(sp.getString(HA_URL, "")!!, sp.getString(HA_URL2, "")!!).filter { it.isNotBlank() }
     val haToken get() = sp.getString(HA_TOKEN, "")!!
+    /** The user's Nextcloud (an app password from its login flow), off with the offline build or privacy level. */
+    val ncAccount: Nextcloud.Account? get() {
+        if (BuildConfig.OFFLINE || privacy.offline) return null
+        val server = sp.getString(NC_URL, "")!!; val login = sp.getString(NC_LOGIN, "")!!
+        val password = sp.getString(NC_PASSWORD, "")!!; val id = sp.getString(NC_USER_ID, "")!!
+        return if (server.isBlank() || login.isBlank() || password.isBlank()) null else Nextcloud.Account(server, login, password, id.ifEmpty { login })
+    }
+    val ncConnected get() = ncAccount != null
+    /** What the server offered when last asked (lists and Notes). */
+    val ncFeatures get() = Nextcloud.Features.fromJson(sp.getString(NC_FEATURES, null))
+    /** Where shopping and to-do items go: "" (the notes app), "sl:<list id>" (Shopping List) or "dav:<href>" (a task list). */
+    val shoppingList get() = sp.getString(SHOPPING_LIST, "")!!
+    val todoList get() = sp.getString(TODO_LIST, "")!!
     /** Not in the offline build or at the Offline privacy level, which promise no network requests. */
     val haConnected get() = !BuildConfig.OFFLINE && !privacy.offline && haAddresses.isNotEmpty() && haToken.isNotBlank()
     /** Requests Commander doesn't recognise go to Home Assistant's Assist. */
@@ -120,6 +135,7 @@ class Prefs(context: Context) {
     companion object {
         const val MUSIC_APP = "music_app"
         const val PODCAST_APP = "podcast_app"
+        const val SONG_ID_APP = "song_id_app"
         const val MAPS_APP = "maps_app"
         const val CLOCK_APP = "clock_app"
         const val HOME_ADDRESS = "home_address"
@@ -154,6 +170,16 @@ class Prefs(context: Context) {
         const val BT_AUDIO = "bt_audio"
         const val OTHER_AUDIO = "other_audio"
         const val HOME_ASSISTANT = "home_assistant"
+        const val NC_URL = "nc_url"
+        const val NC_LOGIN = "nc_login"
+        const val NC_PASSWORD = "nc_password"
+        const val NC_USER_ID = "nc_user_id"
+        const val NC_FEATURES = "nc_features"
+        const val NEXTCLOUD = "nextcloud"
+        const val SHOPPING_LIST = "shopping_list"
+        const val TODO_LIST = "todo_list"
+        /** The notes app value for Nextcloud Notes (not a package). */
+        const val NC_NOTES = "nextcloud:notes"
         const val HA_URL = "ha_url"
         const val HA_URL2 = "ha_url2"
         const val HA_TOKEN = "ha_token"

@@ -313,6 +313,8 @@ object Portuguese : Language("pt") {
         r("(?:continua|continue|continuar|retoma|retome|retomar|volta a tocar|despausa)(?: a música| a reprodução)?|play", "resume"),
         r("(?:próxima|seguinte)(?: música| faixa| canção)?|(?:pula|pule|pular|passa|passe|avança|avance|salta)(?: (?:esta|essa|a) (?:música|faixa))?(?: para a próxima)?", "next song"),
         r("(?:música|faixa|canção) anterior|anterior|volta(?: uma música)?|voltar", "previous song"),
+        // "What song is this?": the song recognition app.
+        r("que (?:música|canção) é (?:essa|esta|essa que está tocando)|qual é (?:essa|esta) (?:música|canção)|como se chama (?:essa|esta) (?:música|canção)|quem canta (?:essa|esta)(?: música)?|(?:reconhece|identifica) (?:essa|esta) música", "what song is this"),
         r("(?:toca|toque|tocar) (?:de novo|outra vez|novamente)|(?:repete|repita|recomeça)(?: (?:esta|essa|a) música)?", "play this song again"),
         // Podcasts go to the podcast app: "toca o meu podcast", "toca o último episódio do Radiolab".
         r("(?:toca|toque|tocar|reproduz|reproduza|coloca|coloque|põe|ponha|bota|ouvir|continua|continue)(?: o meu| os meus| meu| meus| o| os| um)? podcasts?(?: (?:no|na|pelo) ($apps))?") { m -> "play my podcast" + on(m.g(1)) },

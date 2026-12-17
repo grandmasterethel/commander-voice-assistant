@@ -58,6 +58,8 @@ class PortugueseTest {
         "toca o meu podcast" to "play my podcast",
         "toca o último episódio do Radiolab" to "play the latest episode of radiolab",
         "coloca o podcast Radiolab" to "play the radiolab podcast",
+        "que música é essa" to "what song is this",
+        "qual é essa música" to "what song is this",
     )
 
     @Test fun meaningsMatch() {

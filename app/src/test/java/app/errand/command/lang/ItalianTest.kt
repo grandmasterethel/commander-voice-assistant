@@ -81,6 +81,8 @@ class ItalianTest {
         "metti il mio podcast" to "play my podcast",
         "riproduci l'ultimo episodio di Radiolab" to "play the latest episode of radiolab",
         "metti il podcast Radiolab" to "play the radiolab podcast",
+        "che canzone è questa" to "what song is this",
+        "come si chiama questa canzone" to "what song is this",
     )
 
     @Test fun meaningsMatch() {

@@ -13,6 +13,8 @@ sealed interface Command {
     /** [hour]/[minute]: "cancel my 7 am alarm". */
     data class CancelAlarm(val all: Boolean, val hour: Int? = null, val minute: Int? = null) : Command
     data object SnoozeAlarm : Command
+    /** "What song is this?": opens the song recognition app (Shazam, SoundHound, Audile…) listening. */
+    data object IdentifySong : Command
 
     data class PlayMedia(
         val query: String,

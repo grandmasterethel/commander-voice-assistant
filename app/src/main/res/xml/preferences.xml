@@ -69,6 +69,7 @@
             <PreferenceCategory app:title="@string/prefcat_media" app:iconSpaceReserved="false">
                 <ListPreference app:key="music_app" app:title="@string/pref_music_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
                 <ListPreference app:key="podcast_app" app:title="@string/pref_podcast_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
+                <ListPreference app:key="song_id_app" app:title="@string/pref_song_id_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
                 <SwitchPreferenceCompat app:key="ytm_lookup" app:title="@string/pref_ytm_lookup_title" app:summary="@string/pref_ytm_lookup_summary" app:defaultValue="true" app:iconSpaceReserved="false" />
                 <ListPreference app:key="video_app" app:title="@string/pref_video_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
             </PreferenceCategory>
@@ -82,6 +83,10 @@
                     app:entries="@array/search_engine_names" app:entryValues="@array/search_engine_values"
                     app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
                 <ListPreference app:key="notes_app" app:title="@string/pref_notes_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
+            </PreferenceCategory>
+            <PreferenceCategory app:key="lists_category" app:title="@string/prefcat_lists" app:isPreferenceVisible="false" app:iconSpaceReserved="false">
+                <ListPreference app:key="shopping_list" app:title="@string/pref_shopping_list_title" app:defaultValue="" app:iconSpaceReserved="false" />
+                <ListPreference app:key="todo_list" app:title="@string/pref_todo_list_title" app:defaultValue="" app:iconSpaceReserved="false" />
             </PreferenceCategory>
             <PreferenceCategory app:title="@string/prefcat_calendar" app:iconSpaceReserved="false">
                 <ListPreference app:key="calendar_app" app:title="@string/pref_calendar_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
@@ -133,6 +138,7 @@
             <Preference app:key="announce_devices" app:title="@string/pref_announce_devices_title" app:iconSpaceReserved="false" />
         </PreferenceScreen>
         <Preference app:key="home_assistant" app:title="@string/pref_home_assistant_title" app:iconSpaceReserved="false" />
+        <Preference app:key="nextcloud" app:title="@string/pref_nextcloud_title" app:iconSpaceReserved="false" />
         <ListPreference app:key="privacy" app:title="@string/pref_privacy_title" app:defaultValue="standard"
             app:entries="@array/privacy_names" app:entryValues="@array/privacy_values"
             app:dialogTitle="@string/pref_privacy_dialog"

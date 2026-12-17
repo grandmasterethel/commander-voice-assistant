@@ -81,6 +81,8 @@ class FrenchTest {
         "mets mon podcast" to "play my podcast",
         "lance le dernier épisode de Radiolab" to "play the latest episode of radiolab",
         "mets le podcast Radiolab sur AntennaPod" to "play the podcast radiolab on antennapod",
+        "c'est quoi cette chanson" to "what song is this",
+        "quelle est cette chanson ?" to "what song is this",
     )
 
     @Test fun meaningsMatch() {

@@ -78,6 +78,17 @@ Settings → Smart home → **Connect to Home Assistant**. Enter the address you
 
 Not available in the offline build or at the Offline privacy level. Plain `http://` addresses are allowed for servers on your own network.
 
+## Nextcloud
+
+Settings › **Nextcloud**. Enter your server's address and tap Log in: Nextcloud opens in the browser, you log in and allow Commander, and Nextcloud gives Commander its own app password (revoke it any time in Nextcloud under Settings › Security). You can also type an app password instead. Commander then adds to your lists directly, without opening an app:
+
+- **Shopping lists** in the [Shopping List](https://github.com/otherworld-dev/Shopping-List) server app. "Add 2 litres of milk to my shopping list" goes to the list you choose under Apps › Lists, and the server works out the quantity and the shop area. Lists can be shared with your household in Nextcloud, and everyone sees them in the [Shopping List for Nextcloud](https://f-droid.org/packages/dev.otherworld.shoppinglist/) app.
+- **To-do lists** in Nextcloud Tasks (any CalDAV task list): "add call the plumber to my to-do list". These sync to Tasks.org or jtx Board through DAVx⁵, and can be shared with other Nextcloud users.
+- **Other lists by name**: "add nails to the hardware list" finds a shopping or task list called Hardware.
+- **Nextcloud Notes** can be chosen as the notes app: "take a note…" makes a note, and a list with no other home becomes a note with one line per item.
+
+Not available in the offline build or at the Offline privacy level.
+
 ## Privacy levels
 
 Settings › Privacy level. Choosing a level sets every default to match and lists what changed.

@@ -30,6 +30,7 @@ object Messengers {
         Messenger("snapchat", "Snapchat", listOf("com.snapchat.android"), Link.SHARE),
         Messenger("wechat", "WeChat", listOf("com.tencent.mm"), Link.SHARE),
         Messenger("element", "Element", listOf("im.vector.app"), Link.SHARE),
+        Messenger("nextcloud talk", "Nextcloud Talk", listOf("com.nextcloud.talk2"), Link.SHARE),
     )
 
     fun byKey(key: String) = ALL.firstOrNull { it.key == key }

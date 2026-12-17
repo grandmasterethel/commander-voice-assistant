@@ -19,6 +19,15 @@ class MoreCommandsTest {
     @Before fun us() = Locale.setDefault(Locale.US)
 
     // ---- units ----
+    // "What song is this?" goes to the song recognition app.
+    @Test fun identifySong() {
+        for (q in listOf("what song is this", "what's this song?", "what song is playing", "what's the name of this song", "who sings this",
+            "shazam this", "identify this song", "what is this song called")) assertEquals(q, IdentifySong, parse(q))
+    }
+    @Test fun songQuestionsThatAreNot() {
+        assertTrue(parse("what is a song") !is IdentifySong); assertTrue(parse("play this song again") !is IdentifySong)
+    }
+
     // Podcasts are their own kind of request, for the podcast app.
     @Test fun podcastEpisode() = assertEquals(Command.PlayMedia("radiolab", MediaFocus.PODCAST), parse("play the latest episode of radiolab"))
     @Test fun podcastNamed() = assertEquals(Command.PlayMedia("radiolab", MediaFocus.PODCAST), parse("play the radiolab podcast"))

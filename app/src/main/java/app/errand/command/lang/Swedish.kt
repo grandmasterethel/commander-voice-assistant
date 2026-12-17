@@ -343,6 +343,8 @@ object Swedish : Language("sv") {
         r("fortsätt(?: spela)?|återuppta(?: musiken)?|spela vidare|play", "resume"),
         r("nästa(?: låt| spår| sång)?|hoppa över(?: den här låten| låten)?|skippa(?: låten)?|byt låt", "next song"),
         r("(?:föregående|förra)(?: låt| låten| spår| spåret)?|tillbaka|backa", "previous song"),
+        // "What song is this?": the song recognition app.
+        r("vilken låt är (?:det här|det där|detta|det)|vad är det här för (?:låt|musik)|vad heter (?:den här låten|låten)|vem sjunger (?:det här|den här låten)|känn igen (?:den här låten|låten)", "what song is this"),
         r("spela (?:låten |den här låten |den )?igen|börja om(?: låten)?|spela om låten", "play this song again"),
         // Podcasts go to the podcast app: "spela min podd", "spela senaste avsnittet av Radiolab", "spela podden Radiolab".
         r("(?:spela|sätt på|fortsätt)$ME(?: min| mina| en)? (?:podd|podden|poddar|podcast|podcasten|poddradio)(?: (?:på|i|med) ($apps))?") { m -> "play my podcast" + on(m.g(1)) },

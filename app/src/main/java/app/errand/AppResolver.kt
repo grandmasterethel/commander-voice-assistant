@@ -31,6 +31,24 @@ class AppResolver(private val context: Context) {
     fun podcastPackage(chosen: String, music: String): String? =
         chosen.takeIf { it.isNotEmpty() && isInstalled(it) } ?: KNOWN_PODCAST.firstOrNull { isInstalled(it) } ?: music.ifEmpty { null }
 
+    /** Song recognition apps that are installed (Google's app only when it has its song search). */
+    fun songIdApps() = SONG_ID.keys.filter { isInstalled(it) && songIdIntent(it) != null }.mapNotNull { p -> label(p)?.let { App(p, it) } }
+
+    /**
+     * How to start [pkg] listening: Shazam and Google's app have a link for it (Shazam's is the one its own shortcuts
+     * use); the others open on their listening screen.
+     */
+    fun songIdIntent(pkg: String): Intent? {
+        SONG_ID[pkg]?.let { action -> Intent(action).setPackage(pkg).takeIf { it.resolveActivity(pm) != null }?.let { return it } }
+        if (pkg == GOOGLE_APP) return null // without its song search, Google's app can't help
+        return pm.getLaunchIntentForPackage(pkg)
+    }
+
+    /** Where "what song is this?" goes: the chosen app, else the first installed (Google's last, and never without Google). */
+    fun songIdPackage(chosen: String, noGoogle: Boolean): String? =
+        chosen.takeIf { it.isNotEmpty() && isInstalled(it) && songIdIntent(it) != null }
+            ?: SONG_ID.keys.firstOrNull { isInstalled(it) && !(noGoogle && it == GOOGLE_APP) && songIdIntent(it) != null }
+
     fun mapsApps() = handlers(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=coffee")))
     fun clockApps() = handlers(Intent(AlarmClock.ACTION_SET_TIMER))
     fun browserApps() = handlers(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")).addCategory(Intent.CATEGORY_BROWSABLE))
@@ -49,9 +67,16 @@ class AppResolver(private val context: Context) {
         val createNote = handlers(Intent(ACTION_CREATE_NOTE)).map { it.pkg }.toSet()
         return shareTargets().filter { it.pkg in createNote || NOTES_LIKE.containsMatchIn(it.label) || NOTES_LIKE.containsMatchIn(it.pkg) }
     }
-    fun galleryApps() = handlers(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_GALLERY)) +
-        listOf(GOOGLE_PHOTOS).filter { p -> isInstalled(p) && handlers(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_GALLERY)).none { it.pkg == p } }
-            .mapNotNull { p -> label(p)?.let { App(p, it) } }
+    /**
+     * Photo apps: those that call themselves the gallery, plus known ones that don't say so (Memories for Nextcloud,
+     * Immich, Ente, Aves…). Commander only opens them, so any app can be chosen under "Other app…".
+     */
+    fun galleryApps() = (handlers(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_GALLERY)) +
+        (KNOWN_GALLERY + GOOGLE_PHOTOS).filter(::isInstalled).mapNotNull { p -> label(p)?.let { App(p, it) } })
+        .distinctBy { it.pkg }.sortedBy { it.label.lowercase() }
+
+    /** Every app with an icon in the app drawer. */
+    fun launcherApps() = handlers(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER))
     fun videoApps() = (listOf(YOUTUBE, NEWPIPE, "app.revanced.android.youtube", "org.schabi.newpipe", "free.rm.skytube.oss", "com.github.libretube")
         .distinct().filter(::isInstalled).mapNotNull { p -> label(p)?.let { App(p, it) } })
 
@@ -121,6 +146,23 @@ class AppResolver(private val context: Context) {
             "antenna pod" to "de.danoeh.antennapod",
             "podcast addict" to "com.bambuna.podcastaddict",
             "castbox" to "fm.castbox.audiobook.radio.podcast",
+        )
+
+        const val GOOGLE_APP = "com.google.android.googlequicksearchbox"
+        /** Photo apps that don't declare themselves a gallery. */
+        val KNOWN_GALLERY = listOf(
+            "gallery.memories", "app.alextran.immich", "io.ente.photos", "io.ente.photos.fdroid", "deckers.thibault.aves",
+            "deckers.thibault.aves.libre", "org.fossify.gallery", "com.simplemobiletools.gallery.pro", "org.lineageos.glimpse",
+            "com.nextcloud.client",
+        )
+        /** Song recognition apps, in the order one is picked when none is chosen, and the action that starts listening. */
+        val SONG_ID = linkedMapOf<String, String?>(
+            "com.mrsep.musicrecognizer" to null, // Audile (open source)
+            "com.shazam.android" to "com.shazam.android.intent.actions.START_TAGGING",
+            "com.melodis.midomiMusicIdentifier.freemium" to null, // SoundHound
+            "com.melodis.midomiMusicIdentifier" to null, // SoundHound ∞
+            "com.musixmatch.android.lyrify" to null,
+            GOOGLE_APP to "com.google.android.googlequicksearchbox.MUSIC_SEARCH",
         )
 
         /** Podcast apps, in the order one is picked when none is chosen: the open-source ones first. */

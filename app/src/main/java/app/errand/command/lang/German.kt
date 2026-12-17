@@ -369,6 +369,8 @@ object German : Language("de") {
         r("weiter(?:spielen| abspielen)?|fortsetzen|setz$V (?:die musik|die wiedergabe) fort|musik weiter|spiel$V weiter|mach weiter|play", "resume"),
         r("nächste[sr]? (?:lied|song|titel|track|stück)|nächste[rs]?|überspring$V(?: das lied| den song| den titel| das)?|überspringen|skip|weiter zum nächsten(?: lied| song)?", "next song"),
         r("vorherige[sr]? (?:lied|song|titel|track|stück)|vorherige[rs]?|zurück|das letzte lied|ein lied zurück", "previous song"),
+        // "What song is this?": the song recognition app.
+        r("(?:welches|was für ein) (?:lied|song|stück) (?:ist das|läuft da|läuft gerade|ist das hier)|was (?:läuft|spielt) (?:da|hier) für (?:ein lied|musik)|wie heißt (?:dieses lied|der song|das lied)|wer singt (?:das|dieses lied)|erkenne (?:dieses lied|den song)", "what song is this"),
         r("(?:spiel$V)(?: das lied| den song| den titel| das)? (?:nochmal|noch einmal|von vorne|nochmal von vorne)|wiederhol$V (?:das lied|den song)|nochmal von vorne", "play this song again"),
         // Podcasts go to the podcast app: "spiel meinen Podcast", "spiel die neueste Folge von Radiolab", "spiel den Radiolab Podcast".
         r("(?:spiel$V|mach$V|setz$V)$ME(?: meinen| meine| einen| den| die)? podcasts?(?: (?:auf|mit|über|bei) ($apps))?(?: an| fort| weiter)?") { m -> "play my podcast" + on(m.g(1)) },

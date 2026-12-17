@@ -115,10 +115,11 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
         fillApps(Prefs.MUSIC_APP, apps.musicApps(), tr(R.string.main_activ_ask_each_time_system_default))
         fillApps(Prefs.PODCAST_APP, apps.podcastApps(), tr(R.string.main_activ_first_podcast_app))
+        fillApps(Prefs.SONG_ID_APP, apps.songIdApps(), tr(R.string.song_id_first_installed))
         fillApps(Prefs.MAPS_APP, apps.mapsApps(), tr(R.string.main_activ_google_maps_if_installed))
         fillApps(Prefs.CLOCK_APP, apps.clockApps(), tr(R.string.main_activ_system_default))
         fillApps(Prefs.CAMERA_APP, apps.cameraApps(), tr(R.string.main_activ_system_default))
-        fillApps(Prefs.GALLERY_APP, apps.galleryApps(), tr(R.string.main_activ_google_photos_if_installed))
+        fillWithOther(Prefs.GALLERY_APP, apps.galleryApps(), tr(R.string.main_activ_google_photos_if_installed), tr(R.string.pref_gallery_app_title)) { apps.launcherApps() }
         fillApps(Prefs.VIDEO_APP, apps.videoApps(), "YouTube")
         fillApps(Prefs.BROWSER_APP, apps.browserApps(), tr(R.string.main_activ_system_default))
         fillApps(Prefs.CALENDAR_APP, apps.calendarApps(), tr(R.string.main_activ_system_default))
@@ -232,6 +233,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         click("extra_models") { ModelSettings.show(this) { refresh() } }
         click(Prefs.VOICE) { VoiceSettings.show(this) { refresh() } }
         click(Prefs.HOME_ASSISTANT) { HomeAssistantSettings.show(this) { refresh() } }
+        click(Prefs.NEXTCLOUD) { NextcloudSettings.show(this) { refresh() } }
         findPreference<ListPreference>(Prefs.RECOGNIZER)?.setOnPreferenceChangeListener { _, value ->
             app.errand.speech.ExtraModels.resolve(value as String, Lang.code)?.let { m ->
                 if (!app.errand.speech.ExtraModels.installed(requireContext(), m)) {
@@ -397,6 +399,9 @@ class SettingsFragment : PreferenceFragmentCompat() {
         findPreference<Preference>(Prefs.VOICE)?.summary = VoiceSettings.summary(this)
         findPreference<Preference>("home_assistant_category")?.isVisible = !BuildConfig.OFFLINE
         findPreference<Preference>(Prefs.HOME_ASSISTANT)?.summary = HomeAssistantSettings.summary(this)
+        findPreference<Preference>(Prefs.NEXTCLOUD)?.apply { isVisible = !BuildConfig.OFFLINE; summary = NextcloudSettings.summary(this@SettingsFragment) }
+        fillLists()
+        fillNotesApps()
         findPreference<SwitchPreferenceCompat>(Prefs.WAKE_ENABLED)?.summary =
             tr(R.string.main_activ_uses_a_lot_of_battery_the) +
                 if (!isAssistant) tr(R.string.main_activ_works_best_with_commander_as_the) else ""
@@ -543,15 +548,43 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
     }
 
-    /** Notes apps, plus "Other app…" to pick from every app that accepts text. */
-    private fun fillNotesApps() = fillWithOther(Prefs.NOTES_APP, apps.notesApps(), tr(R.string.main_activ_ask_each_time), tr(R.string.main_activ_save_notes_with))
+    /** Notes apps (and Nextcloud Notes, when the connected server has it), plus "Other app…" for any app that takes text. */
+    private fun fillNotesApps() {
+        val p = Prefs(requireContext())
+        val nc = if (p.ncConnected && p.ncFeatures?.notes == true) listOf(AppResolver.App(Prefs.NC_NOTES, tr(R.string.nc_notes_option))) else emptyList()
+        // Disconnected or Notes gone: the saved choice no longer works.
+        if (nc.isEmpty() && p.notesApp == Prefs.NC_NOTES) findPreference<ListPreference>(Prefs.NOTES_APP)?.value = ""
+        fillWithOther(Prefs.NOTES_APP, nc + apps.notesApps(), tr(R.string.main_activ_ask_each_time), tr(R.string.main_activ_save_notes_with))
+    }
+
+    /** Shopping and to-do lists on the connected Nextcloud: Shopping List lists and task lists, or "notes app". */
+    private fun fillLists() {
+        val p = Prefs(requireContext())
+        val f = p.ncFeatures
+        findPreference<Preference>("lists_category")?.isVisible = p.ncConnected && f != null
+        if (!p.ncConnected || f == null) return
+        val shopping = f.shopping.orEmpty().map { "sl:${it.id}" to it.title }
+        val tasks = f.tasks.map { "dav:${it.href}" to tr(R.string.nc_task_list, it.name) }
+        fun fill(key: String, options: List<Pair<String, String>>) = findPreference<ListPreference>(key)?.apply {
+            entries = (listOf(tr(R.string.nc_list_notes_app)) + options.map { it.second }).toTypedArray()
+            entryValues = (listOf("") + options.map { it.first }).toTypedArray()
+            if (value == null || options.none { it.first == value }) value = ""
+            summaryProvider = Preference.SummaryProvider<ListPreference> { lp ->
+                options.firstOrNull { it.first == lp.value }?.second ?: tr(R.string.nc_list_notes_app)
+            }
+        }
+        // A to-do list on the Shopping List app is fine too, but task lists come first there.
+        fill(Prefs.SHOPPING_LIST, shopping + tasks)
+        fill(Prefs.TODO_LIST, tasks + shopping)
+    }
 
     /** Known chat apps that are installed, plus "Other app…". */
     private fun fillMessengerApps() =
         fillWithOther(Prefs.MESSENGER_APP, Messengers.installedApps(requireContext()), tr(R.string.main_activ_same_as_text_messages_sms), tr(R.string.main_activ_send_messages_with))
 
-    /** [list], plus the saved app if it isn't in it, plus "Other app…" to choose from every app that accepts text. */
-    private fun fillWithOther(key: String, list: List<AppResolver.App>, defaultLabel: String, otherTitle: String) {
+    /** [list], plus the saved app if it isn't in it, plus "Other app…" to choose from [others] (every app that accepts text). */
+    private fun fillWithOther(key: String, list: List<AppResolver.App>, defaultLabel: String, otherTitle: String,
+                              others: () -> List<AppResolver.App> = { apps.shareTargets() }) {
         val pref = findPreference<ListPreference>(key) ?: return
         val saved = pref.value.orEmpty()
         val shown = if (saved.isEmpty() || list.any { it.pkg == saved }) list
@@ -561,12 +594,12 @@ class SettingsFragment : PreferenceFragmentCompat() {
         pref.entryValues = pref.entryValues + OTHER_APP
         pref.setOnPreferenceChangeListener { p, value ->
             if (value != OTHER_APP) return@setOnPreferenceChangeListener true
-            val all = apps.shareTargets()
+            val all = others()
             AlertDialog.Builder(requireContext())
                 .setTitle(otherTitle)
                 .setItems(all.map { it.label }.toTypedArray()) { _, i ->
                     (p as ListPreference).value = all[i].pkg
-                    fillWithOther(key, list, defaultLabel, otherTitle)
+                    fillWithOther(key, list, defaultLabel, otherTitle, others)
                 }
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()

@@ -79,6 +79,8 @@ class GermanTest {
         "spiel meinen Podcast" to "play my podcast",
         "spiel die neueste Folge von Radiolab" to "play the latest episode of radiolab",
         "spiel den Radiolab Podcast" to "play the radiolab podcast",
+        "welches Lied ist das" to "what song is this",
+        "wie heißt dieses Lied" to "what song is this",
     )
 
     @Test fun meaningsMatch() {

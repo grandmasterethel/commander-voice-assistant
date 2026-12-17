@@ -58,6 +58,8 @@ class SwedishTest {
         "spela min podd" to "play my podcast",
         "spela senaste avsnittet av Radiolab" to "play the latest episode of radiolab",
         "spela podden Radiolab" to "play the radiolab podcast",
+        "vilken låt är det här" to "what song is this",
+        "vad heter den här låten" to "what song is this",
     )
 
     @Test fun meaningsMatch() {

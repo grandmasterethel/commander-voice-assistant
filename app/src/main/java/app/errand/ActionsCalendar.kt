@@ -187,12 +187,41 @@ internal fun CommandExecutor.reminder(c: Command.Reminder): Outcome {
 }
 
 internal fun CommandExecutor.note(c: Command.Note): Outcome {
+    // Lists and notes on the user's Nextcloud, added without opening an app.
+    prefs.ncAccount?.let { account ->
+        NextcloudLists.target(c.title, c.text, prefs.shoppingList, prefs.todoList, prefs.ncFeatures, prefs.notesApp == Prefs.NC_NOTES)
+            ?.let { target -> return background { toNextcloud(account, target, c) } }
+    }
     val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, c.text)
     c.title?.let { i.putExtra(Intent.EXTRA_SUBJECT, it).putExtra(Intent.EXTRA_TITLE, it) }
     if (prefs.notesApp.isNotEmpty() && Intent(i).setPackage(prefs.notesApp).resolveActivity(context.packageManager) != null) {
         start(i.setPackage(prefs.notesApp))
     } else start(Intent.createChooser(i, tr(R.string.calendar_save_note_with)))
     return Outcome(if (c.title != null && c.text.isEmpty()) tr(R.string.calendar_starting_your_list, c.title) else tr(R.string.calendar_here_s_your_note), speak = false, closeNow = true)
+}
+
+/** Blocking: runs in [CommandExecutor.background]. */
+private fun toNextcloud(a: Nextcloud.Account, t: NextcloudLists.Target, c: Command.Note): CommandExecutor.Outcome {
+    val listName = when (t) { is NextcloudLists.Target.Shopping -> t.name; is NextcloudLists.Target.Task -> t.name; else -> "" }
+        .ifEmpty { c.title.orEmpty() }
+    return try {
+        when (t) {
+            is NextcloudLists.Target.Shopping ->
+                if (Nextcloud.addShopping(a, t.id, c.text) == Nextcloud.Added.ALREADY) CommandExecutor.Outcome(tr(R.string.nc_already_on, c.text, listName))
+                else CommandExecutor.Outcome(tr(R.string.nc_added_to, c.text, listName))
+            is NextcloudLists.Target.Task -> { Nextcloud.addTask(a, t.href, c.text); CommandExecutor.Outcome(tr(R.string.nc_added_to, c.text, listName)) }
+            is NextcloudLists.Target.NoteItem -> { Nextcloud.appendToNote(a, t.title, c.text); CommandExecutor.Outcome(tr(R.string.nc_added_to, c.text, t.title)) }
+            is NextcloudLists.Target.NewNote -> {
+                Nextcloud.addNote(a, t.title, c.text)
+                CommandExecutor.Outcome(if (t.title.isNotEmpty() && c.text.isEmpty()) tr(R.string.calendar_starting_your_list, t.title) else tr(R.string.nc_note_saved))
+            }
+        }
+    } catch (e: Nextcloud.Refused) {
+        CommandExecutor.Outcome(tr(R.string.nc_refused), kind = Kind.FAILED)
+    } catch (e: Exception) {
+        android.util.Log.w("Errand", "Nextcloud: $e")
+        CommandExecutor.Outcome(tr(R.string.nc_unreachable), kind = Kind.FAILED)
+    }
 }
 
 internal fun CommandExecutor.uriFor(s: String): Uri = Uri.parse(s)

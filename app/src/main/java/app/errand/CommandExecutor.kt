@@ -89,6 +89,7 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
                 ))
                 Outcome(if (c.all) tr(R.string.command_ex_turning_off_your_alarms) else tr(R.string.command_ex_turning_off_your_next_alarm), false, true)
             }
+            Command.IdentifySong -> identifySong()
             Command.SnoozeAlarm -> { start(clock(AlarmClock.ACTION_SNOOZE_ALARM)); Outcome(tr(R.string.command_ex_snoozed)) }
             is Command.PlayMedia -> play(c)
             is Command.Transport -> transport(c.action)
@@ -344,6 +345,15 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
             TransportAction.PREVIOUS -> tr(R.string.command_ex_going_back)
         }
         return Outcome(msg, speak = false, closeNow = true)
+    }
+
+    /** Hands the microphone to the song recognition app: the card closes at once so the app can listen. */
+    private fun identifySong(): Outcome {
+        val pkg = apps.songIdPackage(prefs.songIdApp, prefs.privacy.noGoogle)
+            ?: return Outcome(tr(R.string.song_id_no_app), kind = Kind.FAILED)
+        val i = apps.songIdIntent(pkg) ?: return Outcome(tr(R.string.song_id_no_app), kind = Kind.FAILED)
+        start(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        return Outcome(tr(R.string.song_id_listening, apps.label(pkg) ?: pkg), speak = false, closeNow = true)
     }
 
     private fun navigate(c: Command.Navigate): Outcome {

@@ -81,6 +81,8 @@ class SpanishTest {
         "pon mi pódcast" to "play my podcast",
         "reproduce el último episodio de Radiolab" to "play the latest episode of radiolab",
         "pon el podcast Radiolab en AntennaPod" to "play the podcast radiolab on antennapod",
+        "¿qué canción es esta?" to "what song is this",
+        "cómo se llama esta canción" to "what song is this",
     )
 
     @Test fun meaningsMatch() {

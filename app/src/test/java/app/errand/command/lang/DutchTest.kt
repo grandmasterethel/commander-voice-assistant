@@ -56,6 +56,8 @@ class DutchTest {
         "speel mijn podcast" to "play my podcast",
         "speel de nieuwste aflevering van Radiolab" to "play the latest episode of radiolab",
         "speel de Radiolab podcast op AntennaPod" to "play the radiolab podcast on antennapod",
+        "welk nummer is dit" to "what song is this",
+        "wat is dit voor nummer" to "what song is this",
     )
 
     @Test fun meaningsMatch() {

@@ -41,6 +41,7 @@ class CommandParser(
         val lower = clean.lowercase()
         val num = Numbers.normalize(lower.replace('-', ' ').replace(Regex("\\s+"), " "))
         return dismiss(lower)
+            ?: identifySong(lower)
             ?: rules.volume(num)
             ?: timer(num)
             ?: alarm(clean, num)
@@ -176,6 +177,16 @@ class CommandParser(
             .trim().removePrefix("the ").ifBlank { null }
         return Command.SetTimer(d.seconds.coerceAtMost(24 * 3600), label)
     }
+
+    // ---- Song recognition ----
+
+    private val songQuestion = Regex(
+        "^(?:hey )?(?:what|which) (?:song|track|tune|music) is (?:this|that|playing|on)(?: called)?|" +
+            "^what(?:'s| is) (?:this|that) (?:song|track|tune|music)(?: called)?|^what(?:'s| is) the name of (?:this|that) (?:song|track|tune)|" +
+            "^(?:name|identify|recognize|recognise|find) (?:this|that|the) (?:song|track|tune)(?: (?:that's |that is )?playing)?|" +
+            "^who sings (?:this|that)(?: song)?|^(?:shazam|soundhound) (?:this|that|it)(?: song)?$")
+    private fun identifySong(lower: String): Command? =
+        if (songQuestion.containsMatchIn(lower.trimEnd('?', ' '))) Command.IdentifySong else null
 
     // ---- Alarms ----
 

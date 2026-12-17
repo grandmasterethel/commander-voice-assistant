@@ -279,6 +279,8 @@ object Italian : Language("it") {
         r("(?:riprendi|continua|fai ripartire|rimetti|riparti)(?: la musica| la riproduzione)?|play", "resume"),
         r("(?:canzone|brano|traccia|pezzo) successiv[oa]|(?:la )?prossim[oa](?: canzone| brano| traccia| pezzo)?|successiv[oa]|avanti|salta(?: questa canzone| questo brano| la canzone)?|passa alla prossima|cambia canzone", "next song"),
         r("(?:canzone|brano|traccia|pezzo) precedente|precedente|indietro|torna indietro|torna alla canzone precedente", "previous song"),
+        // "What song is this?": the song recognition app.
+        r("che (?:canzone|brano|musica) è (?:questa|questo)|che canzone (?:sta suonando|c è)|come si chiama (?:questa canzone|questo brano)|chi canta (?:questa canzone|questa)|(?:riconosci|identifica) (?:questa canzone|questo brano)", "what song is this"),
         r("(?:rimetti|ricomincia|riascolta|ripeti|rifai)(?: questa canzone| questo brano| la canzone| il brano)?(?: da capo| dall'inizio)?", "play this song again"),
         // Podcasts go to the podcast app: "metti il mio podcast", "riproduci l'ultimo episodio di Radiolab".
         r("(?:fai partire|riproduci|ascolta|mettimi|metti|riprendi)(?: il mio| i miei| il| i| un)? podcast(?: (?:su|con) ($apps))?") { m -> "play my podcast" + on(m.g(1)) },

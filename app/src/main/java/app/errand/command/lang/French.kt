@@ -278,6 +278,8 @@ object French : Language("fr") {
         r("(?:remets la musique|reprendre|reprends|continue|reprend|relance|lecture)(?: la musique| la lecture)?", "resume"),
         r("(?:chanson|morceau|titre|piste) suivante?|suivante?|passe(?: à la suivante| au suivant| la chanson| ce morceau| ce titre)?|saute(?: cette chanson| ce morceau)?|zappe", "next song"),
         r("(?:chanson|morceau|titre|piste) précédente?|précédente?|reviens en arrière|retour en arrière|reviens à la chanson précédente", "previous song"),
+        // "What song is this?": the song recognition app.
+        r("(?:c(?:'| )est )?quoi cette (?:chanson|musique|morceau)|c(?:'| )est quoi (?:cette chanson|ce morceau|cette musique)(?: qui passe)?|quel(?:le)? est (?:cette chanson|ce morceau|le titre de cette chanson)|quelle (?:chanson|musique) (?:est ce|est-ce|c(?:'| )est|passe)|comment s(?:'| )appelle (?:cette chanson|ce morceau)|qui chante (?:ça|cette chanson)|(?:reconnais|identifie) (?:cette chanson|ce morceau)", "what song is this"),
         r("(?:remets|rejoue|recommence)(?: cette chanson| ce morceau| la chanson| le morceau)?(?: depuis le début)?", "play this song again"),
         // Podcasts go to the podcast app: "mets mon podcast", "lance le dernier épisode de Radiolab", "mets le podcast Radiolab".
         r("(?:joue|mets|lance|passe|écoute|reprends)(?: moi)? (?:mon|mes|le|les|un|du|des) (?:podcasts?|balados?)(?: (?:sur|avec) ($apps))?") { m -> "play my podcast" + on(m.g(1)) },

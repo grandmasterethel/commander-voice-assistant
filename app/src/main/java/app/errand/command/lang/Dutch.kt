@@ -358,6 +358,8 @@ object Dutch : Language("nl") {
         r("verder(?: spelen| afspelen)?|ga verder|hervat(?: de muziek| het afspelen)?|speel verder|play", "resume"),
         r("volgende(?: nummer| liedje| track| song)?|volgend (?:nummer|liedje)|sla (?:dit|het|dit nummer|dit liedje) over|overslaan|skip", "next song"),
         r("vorige(?: nummer| liedje| track| song)?|vorig (?:nummer|liedje)|terug|een nummer terug", "previous song"),
+        // "What song is this?": the song recognition app.
+        r("(?:welk|wat voor) (?:nummer|liedje|lied) (?:is dit|is dat|is dit nou|speelt er)|wat is dit voor (?:nummer|liedje|muziek)|hoe heet (?:dit nummer|dit liedje)|wie zingt (?:dit|dit nummer)|herken (?:dit nummer|dit liedje)", "what song is this"),
         r("speel (?:dit nummer|het nummer|dit liedje|het liedje) (?:opnieuw|nog een keer|nog eens|vanaf het begin)|opnieuw afspelen|nog een keer|herhaal (?:dit|het) nummer", "play this song again"),
         // Podcasts go to the podcast app: "speel mijn podcast", "speel de nieuwste aflevering van Radiolab", "speel de Radiolab podcast".
         r("(?:speel|zet|hervat)$ME(?: mijn| een| de)? podcasts?(?: (?:op|via|met) ($apps))?(?: op| aan| verder)?") { m -> "play my podcast" + on(m.g(1)) },
