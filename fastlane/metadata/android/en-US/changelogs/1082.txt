@@ -1,0 +1,5 @@
+- Home Assistant: ask Commander anything it doesn't know and it passes it to your Home Assistant, which also announces alerts.
+- Two more downloadable speech engines: Kroko English and NVIDIA NeMo FastConformer.
+- New wake-word engine (keyword spotter), more accurate than Vosk for names.
+- "What time is it in London" now answers for London, not your own time zone.
+- Fixed requests where a detail was dropped: alarm days, weather for other days and rooms, call and message details.
