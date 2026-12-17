@@ -70,7 +70,7 @@ private fun CommandExecutor.addEventDirectly(c: Command.CreateEvent): Outcome {
                 put(CalendarContract.Events.TITLE, title)
                 if (c.hasTime) {
                     put(CalendarContract.Events.DTSTART, start.millis())
-                    put(CalendarContract.Events.DTEND, start.plusHours(1).millis())
+                    put(CalendarContract.Events.DTEND, start.plusMinutes((c.minutes ?: 60).toLong()).millis())
                     put(CalendarContract.Events.EVENT_TIMEZONE, ZoneId.systemDefault().id)
                 } else {
                     // All-day events are stored at UTC midnight.
@@ -96,7 +96,7 @@ internal fun CommandExecutor.createEvent(c: Command.CreateEvent): Outcome {
     c.start?.let { s ->
         if (c.hasTime) {
             i.putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, s.millis())
-            i.putExtra(CalendarContract.EXTRA_EVENT_END_TIME, s.plusHours(1).millis())
+            i.putExtra(CalendarContract.EXTRA_EVENT_END_TIME, s.plusMinutes((c.minutes ?: 60).toLong()).millis())
         } else {
             i.putExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, true)
             i.putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, s.toLocalDate().atStartOfDay().millis())
@@ -151,8 +151,9 @@ internal fun CommandExecutor.agenda(c: Command.Agenda): Outcome {
 internal fun CommandExecutor.nextEvent(c: Command.NextEvent): Outcome {
     if (!has(Manifest.permission.READ_CALENDAR)) return Outcome("I need calendar access to check your schedule.", permissions = calendarPermission)
     val now = LocalDateTime.now()
-    val e = events(now, now.plusDays(60)).firstOrNull { !it.allDay && it.begin >= now.minusMinutes(5) }
-        ?: return Outcome("You don't have anything coming up in the next two months.", kind = Kind.ANSWER)
+    val e = events(now, now.plusDays(60)).firstOrNull { !it.allDay && it.begin >= now.minusMinutes(5) &&
+        (c.with == null || Fuzzy.score(c.with, it.title) >= 0.75 || it.title.contains(c.with, ignoreCase = true)) }
+        ?: return Outcome(if (c.with != null) "I couldn't find anything with ${c.with} in the next two months." else "You don't have anything coming up in the next two months.", kind = Kind.ANSWER)
     val whenText = "${dayText(e.begin.toLocalDate())} at ${timeText(e.begin)}"
     return if (c.askWhere) Outcome(e.location?.let { "${e.title} is at $it, $whenText." } ?: "${e.title} ($whenText) doesn't have a location.", kind = Kind.ANSWER)
     else Outcome("Your next event is ${e.title}, $whenText" + (e.location?.let { ", at $it" } ?: "") + ".", kind = Kind.ANSWER)
@@ -183,6 +184,7 @@ internal fun CommandExecutor.reminder(c: Command.Reminder): Outcome {
     if (Build.VERSION.SDK_INT >= 33 && !has(Manifest.permission.POST_NOTIFICATIONS))
         return Outcome("Allow notifications so I can remind you.", permissions = listOf(Manifest.permission.POST_NOTIFICATIONS))
     Reminders.schedule(context, c.text, at.millis())
+    if (c.repeat != null) return Outcome("I can't repeat reminders yet, so I've set just the first one: ${dayText(at.toLocalDate())} at ${timeText(at)}: ${c.text}.")
     return Outcome("OK, I'll remind you ${dayText(at.toLocalDate())} at ${timeText(at)}: ${c.text}.")
 }
 

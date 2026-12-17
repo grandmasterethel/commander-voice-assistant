@@ -1,0 +1,4 @@
+Wake word model: sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01 (int8 encoder, decoder and joiner)
+https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01.tar.bz2
+SHA-256 of the archive: see checksum.txt in that release.
+Trained by the k2-fsa project (icefall) on GigaSpeech. Licence: Apache License 2.0.

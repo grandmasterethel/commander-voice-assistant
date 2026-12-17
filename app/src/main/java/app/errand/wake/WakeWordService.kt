@@ -41,6 +41,10 @@ class WakeWordService : Service(), WakeBus.Client {
     private var speech: MicService? = null
     private var phrase = Prefs.DEFAULT_WAKE_PHRASE
     private var mic: Pair<Float, Int>? = null
+    /** Which engine is listening: "vosk" or "kws" (sherpa-onnx keyword spotter), plus its sensitivity. */
+    private var engine: Pair<String, String>? = null
+    private var kws: KwsSpotter? = null
+    private var kwsMicHeld = false
     private var screenOn = true
     /** Bumped on every stop, so results Vosk posts after a session has stopped are ignored. */
     private var session = 0
@@ -127,7 +131,8 @@ class WakeWordService : Service(), WakeBus.Client {
         Notifications.cancelResume(this)
         val newPhrase = prefs.wakePhrase
         val newMic = prefs.micGain to prefs.micSource
-        if (newPhrase != phrase || newMic != mic) { phrase = newPhrase; mic = newMic; stopSpotting() }
+        val newEngine = prefs.wakeEngine to prefs.wakeSensitivity
+        if (newPhrase != phrase || newMic != mic || newEngine != engine) { phrase = newPhrase; mic = newMic; engine = newEngine; stopSpotting() }
         waitingShown = null
         conditionsChanged() // settings may have changed
         loadModel()
@@ -169,6 +174,7 @@ class WakeWordService : Service(), WakeBus.Client {
 
     /** Shared storage can be slow to come up after boot: retry the model for a few minutes before giving up. */
     private fun loadModel() {
+        if (prefs.wakeEngine == "kws") { startSpotting(); return } // bundled in the APK: nothing to wait for
         VoskModel.load(this, { loadAttempts = 0; startSpotting() }, { msg ->
             if (++loadAttempts <= 10) {
                 android.util.Log.w("WakeWord", "model not ready ($msg); retrying")
@@ -180,6 +186,29 @@ class WakeWordService : Service(), WakeBus.Client {
     private fun shouldListen() = !WakeBus.paused && (screenOn || prefs.wakeScreenOff) && conditionsMet()
 
     private fun startSpotting() {
+        if (speech != null || kws != null || !shouldListen()) return
+        if (prefs.wakeEngine == "kws") startKws() else startVosk()
+    }
+
+    /** The keyword spotter: if it can't start (say, a phrase it can't spell), Vosk listens instead. */
+    private fun startKws() {
+        try {
+            MicHub.acquire(prefs.micGain, prefs.micSource); kwsMicHeld = true
+            val id = session
+            kws = KwsSpotter(this, phrase, prefs.wakeSensitivity, onFailed = { e ->
+                if (id == session) { Log.w(TAG, "keyword spotter failed ($e); using Vosk"); stopSpotting(); startVosk() }
+            }) { endAt ->
+                if (id == session && kws != null) { Log.i(TAG, "keyword spotter heard the phrase: open"); heardEndAt = endAt; trigger() }
+            }.also { it.start() }
+        } catch (e: Exception) {
+            Log.w(TAG, "keyword spotter failed ($e); using Vosk")
+            kws = null
+            if (kwsMicHeld) { kwsMicHeld = false; MicHub.release() }
+            startVosk()
+        }
+    }
+
+    private fun startVosk() {
         if (speech != null || !shouldListen()) return
         VoskModel.load(this, { model ->
             if (speech != null || !shouldListen()) return@load
@@ -197,6 +226,8 @@ class WakeWordService : Service(), WakeBus.Client {
 
     private fun stopSpotting() {
         session++
+        kws?.stop(); kws = null
+        if (kwsMicHeld) { kwsMicHeld = false; MicHub.release() }
         // cancel() stops and waits for Vosk's audio thread; shutdown() alone only releases the microphone, and
         // closing the recognizer while that thread still feeds it crashes the app inside Kaldi.
         speech?.let { it.cancel(); it.shutdown() }; speech = null

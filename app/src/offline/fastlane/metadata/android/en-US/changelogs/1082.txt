@@ -1,0 +1,3 @@
+- New wake-word engine (keyword spotter), more accurate than Vosk for names.
+- "What time is it in London" now answers for London, not your own time zone.
+- Fixed requests where a detail was dropped: alarm days, dates, call and message details.

@@ -20,12 +20,45 @@ import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 
-internal fun CommandExecutor.tellTime(): Outcome = Outcome("It's ${timeText(LocalDateTime.now())}.", kind = Kind.ANSWER)
+internal fun CommandExecutor.tellTime(place: String? = null): Outcome {
+    if (place == null) return Outcome("It's ${timeText(LocalDateTime.now())}.", kind = Kind.ANSWER)
+    val name = app.errand.command.TimeZones.spoken(place)
+    fun answer(zone: java.time.ZoneId, label: String): Outcome {
+        val there = java.time.ZonedDateTime.now(zone)
+        val day = when (java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), there.toLocalDate())) {
+            1L -> " tomorrow"; -1L -> " yesterday"; else -> ""
+        }
+        return Outcome("In $label it's ${timeText(there.toLocalDateTime())}$day.", kind = Kind.ANSWER)
+    }
+    app.errand.command.TimeZones.zoneFor(place)?.let { return answer(it, name) }
+    if (!prefs.onlineLookups) return Outcome("I don't know the time zone for $name.", kind = Kind.FAILED)
+    return background {
+        val body = Net.get("https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=${Uri.encode(place)}")
+        val r = body?.let { runCatching { JSONObject(it).optJSONArray("results")?.optJSONObject(0) }.getOrNull() }
+        val zone = r?.optString("timezone")?.let { runCatching { java.time.ZoneId.of(it) }.getOrNull() }
+        if (zone == null) Outcome("I don't know the time zone for $name.", kind = Kind.FAILED)
+        else answer(zone, r.optString("name").ifEmpty { name })
+    }
+}
 
-internal fun CommandExecutor.tellDate(): Outcome =
-    Outcome("Today is ${LocalDate.now().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL))}.", kind = Kind.ANSWER)
+internal fun CommandExecutor.tellDate(c: Command.TellDate = Command.TellDate()): Outcome {
+    val full = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
+    if (c.place != null) {
+        val zone = app.errand.command.TimeZones.zoneFor(c.place)
+            ?: return Outcome("I don't know the time zone for ${app.errand.command.TimeZones.spoken(c.place)}.", kind = Kind.FAILED)
+        val there = java.time.ZonedDateTime.now(zone).toLocalDate()
+        return Outcome("In ${app.errand.command.TimeZones.spoken(c.place)} it's ${there.format(full)}.", kind = Kind.ANSWER)
+    }
+    val d = c.date ?: return Outcome("Today is ${LocalDate.now().format(full)}.", kind = Kind.ANSWER)
+    val label = when (d) {
+        LocalDate.now().plusDays(1) -> "Tomorrow is"
+        LocalDate.now().minusDays(1) -> "Yesterday was"
+        else -> if (d.isBefore(LocalDate.now())) "That was" else "That's"
+    }
+    return Outcome("$label ${d.format(full)}.", kind = Kind.ANSWER)
+}
 
-internal fun CommandExecutor.battery(): Outcome {
+internal fun CommandExecutor.battery(other: String? = null): Outcome {
     val bm = context.getSystemService(BatteryManager::class.java)
     val pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
     val status = context.registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
@@ -37,6 +70,7 @@ internal fun CommandExecutor.battery(): Outcome {
         charging -> ", charging"
         else -> ""
     }
+    if (other != null) return Outcome("I can only check this phone's battery, not your $other. The phone is at $pct percent$tail.", kind = Kind.ANSWER)
     return Outcome("Battery is at $pct percent$tail.", kind = Kind.ANSWER)
 }
 
@@ -149,11 +183,20 @@ internal fun CommandExecutor.weather(c: Command.Weather): Outcome {
     val day = when (c.dayOffset) { 0 -> "today"; 1 -> "tomorrow"; else -> dayText(LocalDate.now().plusDays(c.dayOffset.toLong())).removePrefix("on ") }
     val fallback = { webSearch(listOfNotNull("weather", c.place, day.takeIf { c.dayOffset > 0 }).joinToString(" ")) }
     if (prefs.privacy.offline) return Outcome("Weather needs the internet, and Commander is in offline mode.", kind = Kind.FAILED)
+    if (c.dayOffset < 0) return Outcome("I can only tell you the forecast, not past weather.", kind = Kind.FAILED)
     if (!prefs.onlineLookups) return fallback()
     if (c.place == null && !has(Manifest.permission.ACCESS_COARSE_LOCATION) && !hasSavedHome())
         return Outcome("To tell you the local weather I need your approximate location.", permissions = listOf(Manifest.permission.ACCESS_COARSE_LOCATION))
     return background {
-        val place = (if (c.place != null) geocode(c.place) else here()) ?: return@background fallback()
+        val saved = c.place?.lowercase()?.let { p ->
+            when (p) { "home", "my house", "the house" -> "home"; "work", "the office", "my office", "my work" -> "work"; else -> null }
+        }
+        val place = (when {
+            saved != null -> Places.saved(context, saved, allowLookup = prefs.onlineLookups)?.let { Place(it.lat, it.lon, saved) }
+                ?: return@background Outcome("I don't know where $saved is yet. Set your $saved location in Commander's settings.", kind = Kind.FAILED)
+            c.place != null -> geocode(c.place)
+            else -> here()
+        }) ?: return@background fallback()
         val f = if (prefs.tempUnit == "f" || (prefs.tempUnit == "auto" && Locale.getDefault().country in setOf("US", "LR", "MM", "BS", "KY", "PW", "FM", "MH"))) "fahrenheit" else "celsius"
         val body = Net.get("https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}" +
             "&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum" +
@@ -166,8 +209,18 @@ internal fun CommandExecutor.weather(c: Command.Weather): Outcome {
         val code = d.getJSONArray("weather_code").getInt(i)
         val rain = d.getJSONArray("precipitation_probability_max").optInt(i, -1)
         val snow = d.getJSONArray("snowfall_sum").optDouble(i, 0.0)
-        val where = place.name?.let { " in $it" } ?: ""
+        val where = place.name?.let { if (it == "home" || it == "work") " at $it" else " in $it" } ?: ""
         val deg = "°"
+        if (c.week) {
+            // The week ahead: the range of highs, and which days rain is likely.
+            val days = (1..7).filter { it < d.getJSONArray("time").length() }
+            val highs = days.map { d.getJSONArray("temperature_2m_max").getDouble(it).roundToInt() }
+            val wet = days.filter { d.getJSONArray("precipitation_probability_max").optInt(it, 0) >= 50 }
+                .map { LocalDate.now().plusDays(it.toLong()).dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, Locale.getDefault()) }
+            val rainText = when { wet.isEmpty() -> "little chance of rain"; wet.size == 1 -> "rain likely on ${wet[0]}"
+                else -> "rain likely on " + wet.dropLast(1).joinToString(", ") + " and " + wet.last() }
+            return@background Outcome("The week ahead$where: highs from ${highs.min()}$deg to ${highs.max()}$deg, $rainText.", kind = Kind.ANSWER)
+        }
         val summary = "$day${if (c.dayOffset == 0) "" else where}: ${wmo(code)}, high $hi$deg, low $lo$deg" + (if (rain > 0) ", $rain% chance of rain" else "") + "."
         val now = if (c.dayOffset == 0) j.optJSONObject("current")?.let { "It's ${it.getDouble("temperature_2m").roundToInt()}$deg and ${wmo(it.getInt("weather_code"))}$where right now. " } ?: "" else ""
         val answer = when (c.question) {

@@ -5,11 +5,13 @@ sealed interface Command {
     /** seconds == 0 means "open the clock's timer screen". */
     data class SetTimer(val seconds: Int, val label: String? = null) : Command
     /** hour == null means "open the clock's new-alarm screen". days uses java.util.Calendar day constants. */
-    data class SetAlarm(val hour: Int?, val minute: Int?, val label: String? = null, val days: List<Int> = emptyList()) : Command
+    /** [day]: a one-off day ("tomorrow", "on Saturday"); clock apps can only set the next occurrence of a time. */
+    data class SetAlarm(val hour: Int?, val minute: Int?, val label: String? = null, val days: List<Int> = emptyList(), val day: java.time.LocalDate? = null) : Command
     data object ShowTimers : Command
     data object ShowAlarms : Command
     data object CancelTimer : Command
-    data class CancelAlarm(val all: Boolean) : Command
+    /** [hour]/[minute]: "cancel my 7 am alarm". */
+    data class CancelAlarm(val all: Boolean, val hour: Int? = null, val minute: Int? = null) : Command
     data object SnoozeAlarm : Command
 
     data class PlayMedia(
@@ -24,7 +26,8 @@ sealed interface Command {
     ) : Command
     data class Transport(val action: TransportAction) : Command
 
-    data class Navigate(val destination: String, val mode: TravelMode = TravelMode.DRIVE) : Command
+    /** [avoid]: Google Maps letters, "h" motorways, "t" tolls, "f" ferries. */
+    data class Navigate(val destination: String, val mode: TravelMode = TravelMode.DRIVE, val avoid: String? = null, val via: String? = null) : Command
 
     data class RouteOverview(val destination: String) : Command
     data class ShowMap(val query: String) : Command
@@ -37,19 +40,25 @@ sealed interface Command {
 
     // ---- Calendar, reminders, notes ----
     /** [start] null = open an empty new-event screen; [hasTime] false = all-day event. */
-    data class CreateEvent(val title: String?, val start: java.time.LocalDateTime?, val hasTime: Boolean) : Command
+    data class CreateEvent(val title: String?, val start: java.time.LocalDateTime?, val hasTime: Boolean, val minutes: Int? = null) : Command
     data class ShowCalendar(val date: java.time.LocalDate? = null) : Command
     data class Agenda(val date: java.time.LocalDate) : Command
-    data class NextEvent(val askWhere: Boolean) : Command
-    data class Reminder(val text: String, val at: java.time.LocalDateTime?) : Command
+    /** [with]: "my next meeting with Ted", matched against event titles. */
+    data class NextEvent(val askWhere: Boolean, val with: String? = null) : Command
+    /** [repeat]: what was asked for ("every tuesday"), which Commander can't do yet; the first one is still set. */
+    data class Reminder(val text: String, val at: java.time.LocalDateTime?, val repeat: String? = null) : Command
     data class Note(val text: String, val title: String? = null) : Command
 
     // ---- Information ----
-    data object TellTime : Command
-    data object TellDate : Command
-    data object Battery : Command
+    /** [place]: "what time is it in London"; null for here. */
+    data class TellTime(val place: String? = null) : Command
+    /** [date]: "what's the date tomorrow"; [place]: "what day is it in Sydney". */
+    data class TellDate(val date: java.time.LocalDate? = null, val place: String? = null) : Command
+    /** [other]: another device was named ("my headphones"), which Commander can't check. */
+    data class Battery(val other: String? = null) : Command
     data class Calculate(val expression: String, val spoken: String) : Command
-    data class Weather(val place: String?, val dayOffset: Int, val question: WeatherQuestion = WeatherQuestion.GENERAL) : Command
+    /** [dayOffset] -1: a past day (only forecasts are available). [week]: the week ahead. */
+    data class Weather(val place: String?, val dayOffset: Int, val question: WeatherQuestion = WeatherQuestion.GENERAL, val week: Boolean = false) : Command
     data class Define(val word: String, val synonyms: Boolean = false) : Command
     data class WebSearch(val query: String) : Command
     data class ImageSearch(val query: String) : Command

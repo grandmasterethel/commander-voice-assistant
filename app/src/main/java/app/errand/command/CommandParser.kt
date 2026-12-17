@@ -44,7 +44,7 @@ class CommandParser(
             ?: rules.flashlight(lower)
             ?: rules.toggle(lower)
             ?: rules.camera(lower)
-            ?: rules.info(lower)
+            ?: rules.info(lower, num)
             ?: rules.chance(num)
             ?: rules.convert(num)
             ?: rules.calc(num, clean)
@@ -88,7 +88,9 @@ class CommandParser(
             if (right is Command.Unknown || right is Command.Dismiss) continue
             val left = split(text.substring(0, m.range.first))
             if (left.any { it is Command.Unknown || it is Command.Dismiss } || isFreeText(left.last())) continue
-            return left + right
+            // "turn on bluetooth and wifi": the second toggle shares the first's on/off.
+            val r = if (right is Command.Toggle && right.on == null && left.last() is Command.Toggle) right.copy(on = (left.last() as Command.Toggle).on) else right
+            return left + r
         }
         return listOf(parse(text))
     }
@@ -135,6 +137,14 @@ class CommandParser(
         val remind = Regex("^remind me in (.+)$").find(n)
         if (!Regex("\\btimers?\\b").containsMatchIn(n) && remind == null) return null
         if (remind == null && cancelWords.containsMatchIn(n)) return Command.CancelTimer
+        // "set a timer until 3 pm"
+        Regex("\\b(?:until|till|til|'til) (.+)$").find(n)?.let { m ->
+            TimeOfDay.find(m.groupValues[1])?.let { t ->
+                val (h, mi) = TimeOfDay.resolve(t, now())
+                val secs = ((h * 3600 + mi * 60) - now().toSecondOfDay() + 86400) % 86400
+                if (secs > 0) return Command.SetTimer(secs)
+            }
+        }
         val d = Durations.find(n)
             ?: Regex("\\bfor (\\d+)\\b").find(n)?.let { Durations.Found(it.groupValues[1].toInt() * 60, listOf(it.range)) }
         if (d == null) return if (showWords.containsMatchIn(n)) Command.ShowTimers else Command.SetTimer(0)
@@ -152,7 +162,13 @@ class CommandParser(
     private fun alarm(clean: String, n: String): Command? {
         if (!Regex("\\b(alarms?|wake me(?: up)?|get me up)\\b").containsMatchIn(n)) return null
         if (Regex("\\bsnooze\\b").containsMatchIn(n)) return Command.SnoozeAlarm
-        if (cancelWords.containsMatchIn(n)) return Command.CancelAlarm(all = Regex("\\b(all|every)\\b|\\balarms\\b").containsMatchIn(n))
+        if (cancelWords.containsMatchIn(n)) {
+            val all = Regex("\\b(all|every)\\b|\\balarms\\b").containsMatchIn(n)
+            val t = if (all) null else TimeOfDay.find(n)
+            // Which of a.m. or p.m., when not said: the alarm that's due next.
+            val hm = t?.let { TimeOfDay.resolve(it, now()) }
+            return Command.CancelAlarm(all, hm?.first, hm?.second)
+        }
 
         val label = Regex("\\b(?:called|named|labell?ed|that says|saying)\\s+(.+)$", RegexOption.IGNORE_CASE).find(clean)?.groupValues?.get(1)
         val timeText = label?.let { n.substringBefore(" ${Regex("\\b(called|named|labell?ed|that says|saying)\\b").find(n)?.value}") } ?: n
@@ -169,8 +185,15 @@ class CommandParser(
             return if (Regex("\\b(set|new|create|add|make)\\b").containsMatchIn(n) && !showWords.containsMatchIn(n))
                 Command.SetAlarm(null, null, label, days) else Command.ShowAlarms
         }
-        val (h, m) = TimeOfDay.resolve(spoken, now())
-        return Command.SetAlarm(h, m, label, days)
+        // "tomorrow", "on Saturday": a one-off day. Without a.m./p.m., an alarm for another day means the morning.
+        val day = if (days.isNotEmpty()) null else DateTimes.find(timeText, clock())?.takeIf { it.hasDate }?.dateTime?.toLocalDate()
+            ?.takeIf { it != clock().toLocalDate() }
+        val later = Regex("\\b(?:afternoon|evening|tonight|night|pm)\\b").containsMatchIn(timeText)
+        val (h, m) = when {
+            day != null && spoken.meridiem == null && spoken.hour in 1..11 -> (if (later) spoken.hour + 12 else spoken.hour) to spoken.minute
+            else -> TimeOfDay.resolve(spoken, now())
+        }
+        return Command.SetAlarm(h, m, label, days, day)
     }
 
     // ---- Playback ----
@@ -178,7 +201,7 @@ class CommandParser(
     private val pause = Regex("^(pause|stop|be quiet|quiet|shut up|silence)(?: (?:it|the|this|my|playback|playing|music|song|track|audio|podcast)){0,2}$")
     private val resume = Regex("^(play|resume|continue|unpause|keep playing|continue playing|start it again)(?: (?:it|the|my|playback|playing|music|song|track|audio|podcast)){0,2}$")
     private val next = Regex("^(?:next|skip)(?: (?:it|this|the|song|track|one|next song|next track))*$|^play the next (?:song|track)$")
-    private val previous = Regex("^(?:previous|back|go back|last)(?: (?:song|track|one))?$|^play (?:the )?(?:previous|last) (?:song|track)$|^(?:play that again|replay|restart (?:the )?(?:song|track))$")
+    private val previous = Regex("^(?:previous|back|go back|last)(?: (?:song|track|one))?$|^(?:play|go back to) (?:the )?(?:previous|last) (?:song|track)$|^(?:play (?:that|this|the) (?:song |track )?again|play that again|replay|restart (?:this |the )?(?:song|track))$")
 
     private fun transport(lower: String): Command? = when {
         Regex("^(play|resume) (some )?music$|^play something$|^play some(thing| songs)$").matches(lower) -> null // handled by media()
@@ -241,6 +264,14 @@ class CommandParser(
         var dest = navVerb.find(clean)?.groupValues?.get(1) ?: return null
         dest = dest.replace(Regex("^(?:to|towards)\\s+", RegexOption.IGNORE_CASE), "").trim()
         var mode = if (Regex("\\bwalking directions\\b", RegexOption.IGNORE_CASE).containsMatchIn(clean)) TravelMode.WALK else TravelMode.DRIVE
+        // "avoiding motorways", "no tolls"
+        var avoid: String? = null
+        Regex("\\s+(?:avoiding|avoid|without|with no|no)\\s+(?:the )?(motorways?|highways?|freeways?|tolls?|toll roads?|ferries|ferry)(?:\\s+(?:and|or)\\s+(?:the )?(motorways?|highways?|freeways?|tolls?|toll roads?|ferries|ferry))?", RegexOption.IGNORE_CASE).find(dest)?.let { m ->
+            avoid = m.groupValues.drop(1).filter { it.isNotEmpty() }.map { w ->
+                when { w.startsWith("toll", true) -> "t"; w.startsWith("ferr", true) -> "f"; else -> "h" }
+            }.distinct().joinToString("")
+            dest = dest.removeRange(m.range).trim()
+        }
         travelMode.find(dest)?.let { m ->
             val w = m.groupValues[1].ifEmpty { m.groupValues[2] }.lowercase()
             mode = when {
@@ -251,7 +282,10 @@ class CommandParser(
             }
             dest = dest.substring(0, m.range.first).trim()
         }
-        return if (dest.isEmpty()) null else Command.Navigate(dest, mode)
+        // "to London via Oxford"
+        var via: String? = null
+        Regex("\\s+(?:via|through|by way of)\\s+(.+)$", RegexOption.IGNORE_CASE).find(dest)?.let { m -> via = m.groupValues[1].trim(); dest = dest.substring(0, m.range.first).trim() }
+        return if (dest.isEmpty()) null else Command.Navigate(dest, mode, avoid, via)
     }
 
     companion object {

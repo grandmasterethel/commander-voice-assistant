@@ -44,11 +44,11 @@ class ExtendedCommandsTest {
     @Test fun screenshot() = assertEquals(Screenshot, parse("take a screenshot"))
     @Test fun lock() = assertEquals(LockScreen, parse("lock the phone"))
     @Test fun findPhone() = assertEquals(FindPhone, parse("find my phone"))
-    @Test fun battery() = assertEquals(Battery, parse("how much battery do I have left"))
+    @Test fun battery() = assertEquals(Battery(), parse("how much battery do I have left"))
 
     // ---- info ----
-    @Test fun time() = assertEquals(TellTime, parse("what time is it"))
-    @Test fun date() = assertEquals(TellDate, parse("what's the date today"))
+    @Test fun time() = assertEquals(TellTime(), parse("what time is it"))
+    @Test fun date() = assertEquals(TellDate(), parse("what's the date today"))
     @Test fun math() = assertEquals(Calculate("15 * 37", "what's 15 times 37"), parse("what's 15 times 37"))
     @Test fun percentOf() { val c = parse("what is 2.65 percent of 2,045") as Calculate; assertEquals(54.1925, Calc.eval(c.expression), 1e-9) }
     @Test fun sqrt() { val c = parse("square root of 144") as Calculate; assertEquals(12.0, Calc.eval(c.expression), 0.0) }

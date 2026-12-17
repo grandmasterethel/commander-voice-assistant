@@ -184,7 +184,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 }
             }
         }
-        for (key in listOf(Prefs.MIC_BOOST, Prefs.MIC_SOURCE)) findPreference<ListPreference>(key)?.setOnPreferenceChangeListener { _, _ ->
+        for (key in listOf(Prefs.MIC_BOOST, Prefs.MIC_SOURCE, Prefs.WAKE_ENGINE, Prefs.WAKE_SENSITIVITY)) findPreference<ListPreference>(key)?.setOnPreferenceChangeListener { _, _ ->
             view?.post { if (WakeWordService.running) WakeWordService.start(requireContext()) }
             true
         }
@@ -203,6 +203,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
         click("extra_models") { ModelSettings.show(this) { refresh() } }
         click(Prefs.VOICE) { VoiceSettings.show(this) { refresh() } }
+        click(Prefs.HOME_ASSISTANT) { HomeAssistantSettings.show(this) { refresh() } }
         findPreference<ListPreference>(Prefs.RECOGNIZER)?.setOnPreferenceChangeListener { _, value ->
             app.errand.speech.ExtraModels.byId(value as String)?.let { m ->
                 if (!app.errand.speech.ExtraModels.installed(requireContext(), m)) {
@@ -330,6 +331,8 @@ class SettingsFragment : PreferenceFragmentCompat() {
         if (app.errand.speech.Voices.byId(ctx, Prefs(ctx).voice) == null && Prefs(ctx).voice != "system")
             androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx).edit().putString(Prefs.VOICE, "system").apply()
         findPreference<Preference>(Prefs.VOICE)?.summary = VoiceSettings.summary(this)
+        findPreference<Preference>("home_assistant_category")?.isVisible = !BuildConfig.OFFLINE
+        findPreference<Preference>(Prefs.HOME_ASSISTANT)?.summary = HomeAssistantSettings.summary(this)
         findPreference<SwitchPreferenceCompat>(Prefs.WAKE_ENABLED)?.summary =
             "Uses a lot of battery: the microphone and processor stay on. Best only when the phone is plugged in." +
                 if (!isAssistant) " Works best with Commander as the default assistant, so it can open over other apps." else ""

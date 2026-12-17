@@ -63,6 +63,15 @@ Each kind of action has a default-app setting.
 
 **Replies** (Settings › Speech) can be *Spoken* ("Alarm set for 10:00 am"), *Sounds* (a bing when a command worked and an uh-oh when it didn't; answers to questions such as the time or the weather are still read out), or *Silent*. The sounds are generated in code, so there are no audio files.
 
+## Home Assistant
+
+Settings → Smart home → **Connect to Home Assistant**. Enter the address you open Home Assistant with (and, optionally, a second one, such as a home address and a Tailscale address), plus a long-lived access token (in Home Assistant: your profile → Security → Long-lived access tokens). The token stays on the phone and is only sent to your server. Then choose:
+
+- **Control your home by voice.** Anything Commander doesn't recognise goes to Home Assistant's Assist first, for example "turn on the bedroom lamp", "turn off all the lights" or "which lights are on". If Assist doesn't understand either, Commander carries on as usual (a web search, if that's on). Entities need to be exposed to Assist in Home Assistant, and aliases there ("Fridge") help it match what you say.
+- **Read out Home Assistant alerts.** Notifications from the Home Assistant app are read aloud, with no question, while a device chosen under "Announce new messages" is connected.
+
+Not available in the offline build or at the Offline privacy level. Plain `http://` addresses are allowed for servers on your own network.
+
 ## Privacy levels
 
 Settings › Privacy level. Choosing a level sets every default to match and lists what changed.
@@ -97,11 +106,11 @@ The project was called Errand at first; the Kotlin package (`app.errand`) and so
 - `CommandExecutor` — hands commands to the clock, music and maps apps via standard Android intents.
 - `speech/` — recognizers: phone's on-device, FUTO Voice Input (Whisper), offline Vosk, and optional downloadable models (VoxNexus 24M, Parakeet 110M) run with sherpa-onnx; text-to-speech, including downloadable Piper voices (Voices.kt, OnnxMeta.kt).
 - `assistant/` — the VoiceInteractionService that makes Commander selectable as the digital assistant.
-- `wake/` — wake-word foreground service (Vosk keyword grammar).
+- `wake/` — wake-word foreground service: Vosk keyword grammar, or a sherpa-onnx keyword spotter (Settings → Wake word → Engine).
 - `keys/` — accessibility service for volume-key triggers.
 
-The bundled offline model is vosk-model-small-en-us-0.15 (Apache 2.0).
+The bundled offline model is vosk-model-small-en-us-0.15 (Apache 2.0). The bundled keyword-spotting model is sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01 (Apache 2.0).
 
 ## Licence
 
-Commander is free software under the GNU General Public License, version 3 or later (see `LICENSE`). The bundled Vosk model and the Vosk library are Apache-2.0. sherpa-onnx (k2-fsa, included as its release AAR in `app/libs`) is Apache-2.0. The optional downloadable models are not part of Commander and keep their own licences: Parakeet 110M (NVIDIA) is CC BY 4.0; VoxNexus 24M is under the VoxNexus ASR Community License (free for personal use; Powered by VoxNexus). Downloadable voices are chosen by you, not included with Commander, and keep their own licences.
+Commander is free software under the GNU General Public License, version 3 or later (see `LICENSE`). The bundled Vosk model and the Vosk library are Apache-2.0. sherpa-onnx (k2-fsa, included as its release AAR in `app/libs`) is Apache-2.0. The optional downloadable models are not part of Commander and keep their own licences: Parakeet 110M and NeMo FastConformer (NVIDIA) are CC BY 4.0; Kroko English is CC BY-SA 4.0; VoxNexus 24M is under the VoxNexus ASR Community License (free for personal use; Powered by VoxNexus). Downloadable voices are chosen by you, not included with Commander, and keep their own licences.

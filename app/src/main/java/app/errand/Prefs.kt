@@ -75,6 +75,15 @@ class Prefs(context: Context) {
     val onlineLookups get() = sp.getBoolean(ONLINE_LOOKUPS, true) && !privacy.offline
     val tempUnit get() = sp.getString(TEMP_UNIT, "auto")!!
     val btAudio get() = sp.getBoolean(BT_AUDIO, true)
+    /** Home Assistant: the server's address(es), tried in order, and a long-lived access token. */
+    val haAddresses: List<String> get() = listOf(sp.getString(HA_URL, "")!!, sp.getString(HA_URL2, "")!!).filter { it.isNotBlank() }
+    val haToken get() = sp.getString(HA_TOKEN, "")!!
+    /** Not in the offline build or at the Offline privacy level, which promise no network requests. */
+    val haConnected get() = !BuildConfig.OFFLINE && !privacy.offline && haAddresses.isNotEmpty() && haToken.isNotBlank()
+    /** Requests Commander doesn't recognise go to Home Assistant's Assist. */
+    val haVoice get() = haConnected && sp.getBoolean(HA_VOICE, true)
+    /** Home Assistant app notifications are read out, like announced messages. */
+    val haAlerts get() = haConnected && sp.getBoolean(HA_ALERTS, true)
     /** What happens to music and other audio while Commander speaks: "duck", "pause" or "off". */
     val otherAudio get() = sp.getString(OTHER_AUDIO, "duck")!!
     /** Commander's voice: "system" (the phone's text-to-speech) or a downloaded voice's id (see speech.Voices). */
@@ -101,6 +110,8 @@ class Prefs(context: Context) {
     var wakeDevices: Set<String>
         get() = sp.getStringSet(WAKE_DEVICES, emptySet())!!
         set(v) = sp.edit { putStringSet(WAKE_DEVICES, v) }
+    /** Wake word engine: "vosk" (the offline recognizer, limited to the phrase) or "kws" (a dedicated keyword spotter). */
+    val wakeEngine get() = sp.getString(WAKE_ENGINE, "vosk")!!
     val wakeSensitivity get() = sp.getString(WAKE_SENSITIVITY, "normal")!!
     val buttonTrigger get() = sp.getString(BUTTON_TRIGGER, "off")!!
 
@@ -139,6 +150,12 @@ class Prefs(context: Context) {
         const val TEMP_UNIT = "temp_unit"
         const val BT_AUDIO = "bt_audio"
         const val OTHER_AUDIO = "other_audio"
+        const val HOME_ASSISTANT = "home_assistant"
+        const val HA_URL = "ha_url"
+        const val HA_URL2 = "ha_url2"
+        const val HA_TOKEN = "ha_token"
+        const val HA_VOICE = "ha_voice"
+        const val HA_ALERTS = "ha_alerts"
         const val VOICE = "voice"
         const val SPEAK_REMINDERS = "speak_reminders"
         const val REMINDER_VOLUME = "reminder_volume"
@@ -159,6 +176,7 @@ class Prefs(context: Context) {
         const val WAKE_REQUIRE_PAUSE = "wake_require_pause"
         const val WAKE_SCREEN_OFF = "wake_screen_off"
         const val WAKE_SENSITIVITY = "wake_sensitivity"
+        const val WAKE_ENGINE = "wake_engine"
         const val BUTTON_TRIGGER = "button_trigger"
         const val DEFAULT_WAKE_PHRASE = "hey commander"
     }

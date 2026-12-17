@@ -74,7 +74,15 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
                 Outcome("Here are your timers.", speak = false, closeNow = true,
                     followUp = clock(AlarmClock.ACTION_SHOW_TIMERS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
-            is Command.CancelAlarm -> {
+            is Command.CancelAlarm -> if (c.hour != null && c.minute != null) {
+                // One alarm by its time: the clock app finds it (or shows the list if it can't).
+                start(clock(AlarmClock.ACTION_DISMISS_ALARM)
+                    .putExtra(AlarmClock.EXTRA_ALARM_SEARCH_MODE, AlarmClock.ALARM_SEARCH_MODE_TIME)
+                    .putExtra(AlarmClock.EXTRA_HOUR, c.hour).putExtra(AlarmClock.EXTRA_MINUTES, c.minute)
+                    .putExtra(AlarmClock.EXTRA_IS_PM, c.hour >= 12))
+                val time = if (DateFormat.is24HourFormat(context)) "%02d:%02d".format(c.hour, c.minute) else TimeOfDay.format(c.hour, c.minute)
+                Outcome("Turning off your $time alarm.", false, true)
+            } else {
                 start(clock(AlarmClock.ACTION_DISMISS_ALARM).putExtra(
                     AlarmClock.EXTRA_ALARM_SEARCH_MODE,
                     if (c.all) AlarmClock.ALARM_SEARCH_MODE_ALL else AlarmClock.ALARM_SEARCH_MODE_NEXT,
@@ -96,9 +104,9 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
             is Command.NextEvent -> nextEvent(c)
             is Command.Reminder -> reminder(c)
             is Command.Note -> note(c)
-            Command.TellTime -> tellTime()
-            Command.TellDate -> tellDate()
-            Command.Battery -> battery()
+            is Command.TellTime -> tellTime(c.place)
+            is Command.TellDate -> tellDate(c)
+            is Command.Battery -> battery(c.other)
             is Command.Calculate -> calculate(c)
             is Command.Weather -> weather(c)
             is Command.Define -> define(c)
@@ -145,12 +153,30 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
             is Command.NearReminder -> nearReminder(c)
             is Command.ApproachReminder -> approachReminder(c)
             Command.Dismiss -> closed
-            is Command.Unknown -> if (prefs.fallbackSearch && c.text.split(' ').size >= 2) webSearch(c.text)
-                else Outcome("Sorry, I can't do that yet.", kind = Kind.FAILED)
+            is Command.Unknown -> if (prefs.haVoice) homeAssistant(c.text) { unknown(c.text) } else unknown(c.text)
         }
     } catch (e: ActivityNotFoundException) {
         Outcome("I couldn't find an app that can do that.", kind = Kind.FAILED)
     }
+
+    private fun unknown(text: String) = if (prefs.fallbackSearch && text.split(' ').size >= 2) webSearch(text)
+        else Outcome("Sorry, I can't do that yet.", kind = Kind.FAILED)
+
+    /** Asks Home Assistant; if it doesn't understand (or can't be reached and it wasn't clearly for the house), [otherwise]. */
+    private fun homeAssistant(text: String, otherwise: () -> Outcome) = Outcome("One moment\u2026", speak = false, deferred = { done ->
+        Thread {
+            val reply = runCatching { HomeAssistant.ask(prefs, text) }.getOrElse { HomeAssistant.Reply.Failed("") }
+            main.post {
+                done(when (reply) {
+                    is HomeAssistant.Reply.Said -> Outcome(reply.speech, kind = if (reply.answer) Kind.ANSWER else Kind.DONE)
+                    is HomeAssistant.Reply.Refused -> Outcome(reply.speech, kind = Kind.FAILED)
+                    is HomeAssistant.Reply.Failed -> if (HomeAssistant.soundsLikeHome(text))
+                        Outcome(reply.why.ifEmpty { "I couldn't reach Home Assistant." }, kind = Kind.FAILED) else otherwise()
+                    HomeAssistant.Reply.NotUnderstood -> otherwise()
+                })
+            }
+        }.start()
+    })
 
     /** Opens [i]; false (instead of crashing) when no installed app handles it. */
     internal fun start(i: Intent): Boolean = try {
@@ -199,6 +225,18 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
         if (c.hour == null || c.minute == null) {
             start(clock(AlarmClock.ACTION_SET_ALARM))
             return Outcome("What time?", speak = false, closeNow = true)
+        }
+        val time0 = if (DateFormat.is24HourFormat(context)) "%02d:%02d".format(c.hour, c.minute) else TimeOfDay.format(c.hour, c.minute)
+        if (c.day != null) {
+            // Clock apps only take a time (the next one) or repeating days, so check the next one is the day asked for.
+            val now = java.time.LocalDateTime.now()
+            var next = now.toLocalDate().atTime(c.hour, c.minute)
+            if (!next.isAfter(now)) next = next.plusDays(1)
+            if (next.toLocalDate() != c.day) {
+                val dayName = c.day.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault())
+                return Outcome("I can only set an alarm for the next $time0, or one that repeats. " +
+                    "Say \u201cset an alarm for $time0 every $dayName\u201d, or ask me to remind you instead.", kind = Kind.FAILED)
+            }
         }
         val i = clock(AlarmClock.ACTION_SET_ALARM)
             .putExtra(AlarmClock.EXTRA_HOUR, c.hour)
@@ -311,6 +349,9 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
     }
 
     private fun navigate(c: Command.Navigate): Outcome {
+        val avoidNote = listOfNotNull(
+            c.avoid?.let { "what to avoid" }, c.via?.let { "the stop in ${c.via}" },
+        ).takeIf { it.isNotEmpty() }?.let { " (I couldn't pass on ${it.joinToString(" or ")}: add it in your maps app)" } ?: ""
         val dest = when (c.destination.lowercase()) {
             "home", "my house", "my home", "the house" -> prefs.homeAddress.ifEmpty { "home" }
             "work", "my work", "the office", "my office", "my job" -> prefs.workAddress.ifEmpty { "work" }
@@ -322,9 +363,15 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
         val i = when {
             useGoogle && c.mode == TravelMode.TRANSIT -> Intent(Intent.ACTION_VIEW,
                 Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$enc&travelmode=transit")).setPackage(AppResolver.GOOGLE_MAPS)
+            useGoogle && c.via != null -> {
+                val mode = when (c.mode) { TravelMode.WALK -> "walking"; TravelMode.BIKE -> "bicycling"; else -> "driving" }
+                val avoid = c.avoid?.let { a -> "&avoid=" + a.map { when (it) { 't' -> "tolls"; 'f' -> "ferries"; else -> "highways" } }.joinToString(",") } ?: ""
+                Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$enc&waypoints=${Uri.encode(c.via)}&travelmode=$mode&dir_action=navigate$avoid"))
+                    .setPackage(AppResolver.GOOGLE_MAPS)
+            }
             useGoogle -> {
                 val mode = when (c.mode) { TravelMode.WALK -> "w"; TravelMode.BIKE -> "b"; else -> "d" }
-                Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=$enc&mode=$mode")).setPackage(AppResolver.GOOGLE_MAPS)
+                Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=$enc&mode=$mode" + (c.avoid?.let { "&avoid=$it" } ?: ""))).setPackage(AppResolver.GOOGLE_MAPS)
             }
             chosen == AppResolver.WAZE -> Intent(Intent.ACTION_VIEW, Uri.parse("https://waze.com/ul?q=$enc&navigate=yes")).setPackage(AppResolver.WAZE)
             else -> Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$enc")).apply { chosen?.let { setPackage(it) } }
@@ -338,7 +385,7 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
         }
         val note = if ((dest == "home" && prefs.homeAddress.isEmpty()) || (dest == "work" && prefs.workAddress.isEmpty()))
             " Tip: save your ${dest} address in Commander's settings." else ""
-        return Outcome("Getting directions to $dest.$note", speak = false, closeNow = true)
+        return Outcome("Getting directions to $dest.$note" + (if (!useGoogle) avoidNote else ""), speak = false, closeNow = true)
     }
 
     companion object {

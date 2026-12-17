@@ -39,8 +39,12 @@ object ExtraModels {
         "https://huggingface.co/nvidia/parakeet-tdt_ctc-110m", needsToken = false)
     val VOXNEXUS = Model("voxnexus", "VoxNexus 24M", Kind.STREAMING_TRANSDUCER, 27,
         "https://huggingface.co/voxnexusai/VoxNexus-ASR-en-24M-v1", needsToken = true)
+    val NEMO_STREAMING = Model("nemo_streaming", "NeMo FastConformer (NVIDIA)", Kind.STREAMING_TRANSDUCER, 101,
+        "https://huggingface.co/nvidia/stt_en_fastconformer_hybrid_large_streaming_multi", needsToken = false)
+    val KROKO = Model("kroko", "Kroko English", Kind.STREAMING_TRANSDUCER, 54,
+        "https://huggingface.co/Banafo/Kroko-ASR", needsToken = false)
     /** Speech recognizers (the "Speech recognition" setting). */
-    val all = listOf(VOXNEXUS, PARAKEET)
+    val all = listOf(VOXNEXUS, KROKO, NEMO_STREAMING, PARAKEET)
 
     fun byId(id: String) = all.firstOrNull { it.id == id }
 
@@ -49,6 +53,22 @@ object ExtraModels {
         "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet_tdt_ctc_110m-en-36000-int8.tar.bz2"
     private const val PARAKEET_SHA256 = "17f945007b52ccd8b7200ffc7c5652e9e8e961dfdf479cefcabd06cf5703630b"
     private val PARAKEET_FILES = setOf("model.int8.onnx", "tokens.txt")
+
+    /** A sherpa-onnx release archive: its address, published SHA-256, and which files to keep under which names. */
+    private class Archive(val url: String, val sha256: String, val files: Map<String, String>)
+    private const val SHERPA_ASR = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/"
+    /** Streaming transducers are kept as encoder/decoder/joiner.onnx + tokens.txt, whatever the archive calls them. */
+    private val ARCHIVES = mapOf(
+        PARAKEET.id to Archive(PARAKEET_URL, PARAKEET_SHA256, PARAKEET_FILES.associateWith { it }),
+        // NVIDIA's streaming FastConformer (CC BY 4.0), 480 ms chunks: a balance of accuracy and delay.
+        NEMO_STREAMING.id to Archive(SHERPA_ASR + "sherpa-onnx-nemo-streaming-fast-conformer-transducer-en-480ms-int8.tar.bz2",
+            "da93061cbf7b708b6b65976f70b29f519be29df750d8cdcabf98c65645930f13",
+            mapOf("encoder.int8.onnx" to "encoder.onnx", "decoder.int8.onnx" to "decoder.onnx", "joiner.int8.onnx" to "joiner.onnx", "tokens.txt" to "tokens.txt")),
+        // Banafo's Kroko community model (CC BY-SA 4.0), a small streaming Zipformer.
+        KROKO.id to Archive(SHERPA_ASR + "sherpa-onnx-streaming-zipformer-en-kroko-2025-08-06.tar.bz2",
+            "c8676e5ff9ac2a85296e53ee0fd4d5fb1db6770e7a7647166eeafe349ade6834",
+            listOf("encoder.onnx", "decoder.onnx", "joiner.onnx", "tokens.txt").associateWith { it }),
+    )
 
     // VoxNexus: pinned to one revision, so the files can't change underneath; checked against its SHA256SUMS.
     private const val VOX_BASE =
@@ -80,9 +100,13 @@ object ExtraModels {
         val tmp = File(context.filesDir, "models/${m.id}.part").apply { deleteRecursively(); mkdirs() }
         try {
             when (m.id) {
-                PARAKEET.id -> downloadArchive(PARAKEET_URL, PARAKEET_SHA256, tmp, progress, cancelled) { it in PARAKEET_FILES }
-                    .let { if (it.map { f -> f.substringAfterLast('/') }.toSet() != PARAKEET_FILES) throw IOException("The download didn't contain the model files") }
                 VOXNEXUS.id -> downloadVoxNexus(tmp, token, progress, cancelled)
+                else -> {
+                    val a = ARCHIVES[m.id] ?: throw IOException("Unknown model")
+                    val got = downloadArchive(a.url, a.sha256, tmp, progress, cancelled) { it in a.files }
+                    if (got != a.files.keys) throw IOException("The download didn't contain the model files")
+                    for ((from, to) in a.files) if (from != to && !File(tmp, from).renameTo(File(tmp, to))) throw IOException("Couldn't save the model")
+                }
             }
             File(tmp, "ready").writeText("ok")
             SherpaListener.forget(m.id)

@@ -96,7 +96,8 @@ internal fun CommandExecutor.readNotifications(c: Command.ReadNotifications): Ou
 
     val items = wanted.flatMap { s -> itemsOf(s) }
         .filter { i -> c.app == null || Fuzzy.score(c.app, i.app) >= 0.75 }
-        .filter { i -> c.from == null || (i.who != null && Fuzzy.score(c.from, i.who) >= 0.7) }
+        // "from Home Assistant" can mean the app as much as a person.
+        .filter { i -> c.from == null || (i.who != null && Fuzzy.score(c.from, i.who) >= 0.7) || Fuzzy.score(c.from, i.app) >= 0.75 }
         .sortedByDescending { it.time }
 
     val noun = when (c.kind) { NotificationKind.ALL -> "notification"; NotificationKind.MESSAGES -> "message"; NotificationKind.EMAILS -> "email" }
@@ -150,6 +151,7 @@ private fun CommandExecutor.readOut(head: String, shown: List<Item>, quick: Bool
 internal fun CommandExecutor.announceMessage(key: String, since: Long): Outcome {
     val gone = Outcome("", speak = false, closeNow = true)
     val s = runCatching { MediaListener.instance?.activeNotifications?.firstOrNull { it.key == key } }.getOrNull() ?: return gone
+    if (s.packageName in HomeAssistant.APP_PACKAGES) return Announcer.alertText(s.notification)?.let { Outcome(it, kind = Kind.ANSWER) } ?: gone
     val items = itemsOf(s).filter { it.time > since }.ifEmpty { itemsOf(s).takeLast(1) }.sortedByDescending { it.time }
     val newest = items.firstOrNull() ?: return gone
     if (Announcer.chatting(key)) { Announcer.engaged(key); return readOut("", items, quick = true, key = key) }

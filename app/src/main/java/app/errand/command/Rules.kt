@@ -11,9 +11,15 @@ internal class Rules(private val now: () -> LocalDateTime) {
     // ---------- Calendar ----------
 
     fun calendar(clean: String, lower: String, n: String): Command? {
-        Regex("^(?:when|what)(?:'s| is| are)? (?:my )?next (?:meeting|event|appointment|calendar event)").find(lower)?.let { return Command.NextEvent(false) }
-        Regex("^where(?:'s| is) (?:my )?next (?:meeting|event|appointment)").find(lower)?.let { return Command.NextEvent(true) }
-        if (Regex("^(?:what's|what is|whats|what do i have|do i have anything|what have i got|anything)(?: on)?(?: my)?(?: calendar| schedule| agenda| planned)?").containsMatchIn(lower) &&
+        val with = Regex("\\bwith (.+)$").find(lower)?.groupValues?.get(1)?.trim()?.ifEmpty { null }
+        Regex("^(?:when|what)(?:'s| is| are)? (?:my |the )?next (?:meeting|event|appointment|calendar event)").find(lower)?.let {
+            // "my next appointment tomorrow": that day's events.
+            DateTimes.find(n, now())?.takeIf { it.hasDate }?.let { f -> return Command.Agenda(f.dateTime.toLocalDate()) }
+            return Command.NextEvent(false, with)
+        }
+        Regex("^where(?:'s| is) (?:my )?next (?:meeting|event|appointment)").find(lower)?.let { return Command.NextEvent(true, with) }
+        // "what's on tomorrow", "what do I have on Friday", "what's on my calendar" (not "what's the UV index tomorrow").
+        if (Regex("^(?:what's on|what is on|whats on|what do i have|do i have anything|what have i got|anything on)\\b|^(?:what's|what is|whats)(?: on)? (?:my |the )?(?:\\w+ )?(?:calendar|schedule|agenda)\\b").containsMatchIn(lower) &&
             Regex("\\b(calendar|schedule|agenda|planned|today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b").containsMatchIn(lower) &&
             !Regex("\\b(weather|time|date|day is)\\b").containsMatchIn(lower)) {
             val f = DateTimes.find(n, now())
@@ -26,8 +32,12 @@ internal class Rules(private val now: () -> LocalDateTime) {
             Regex("\\b(appointment|event|meeting|calendar)\\b").containsMatchIn(n)
         val scheduleX = Regex("^schedule\\s+").containsMatchIn(n)
         if (!create && !scheduleX) return null
-        val f = DateTimes.find(n, now())
-        val rest = if (f != null) DateTimes.strip(n, f.ranges) else n
+        // "for 2 hours": the event's length, not part of its title.
+        val length = Regex("\\bfor (?:an? |one |half an? |\\d+(?:\\.\\d+)? )(?:and a half )?(?:hours?|hrs?|minutes?|mins?)(?: and (?:a half|\\d+ minutes?))?\\b").find(n)
+        val minutes = length?.let { Durations.find(it.value.removePrefix("for "))?.seconds?.div(60) }
+        val n2 = if (length != null && minutes != null) n.removeRange(length.range).replace(Regex("\\s+"), " ").trim() else n
+        val f = DateTimes.find(n2, now())
+        val rest = if (f != null) DateTimes.strip(n2, f.ranges) else n2
         val title = rest
             .replace(Regex("^(?:create|add|schedule|make|set up|put|book|new)\\b\\s*"), "")
             .replace(Regex("\\b(?:a new|a|an|new)\\s+(?:calendar\\s+)?(?:event|appointment|meeting)\\b"), "")
@@ -37,8 +47,8 @@ internal class Rules(private val now: () -> LocalDateTime) {
             .replace(Regex("\\s+(?:at|on|for)\\s*$"), "")
             .replace(Regex("\\s+"), " ").trim()
         val noun = Regex("\\b(meeting|appointment)\\b").find(n)?.value
-        val full = if (noun != null && Regex("^(with|at|about|for)\\b").containsMatchIn(title)) "$noun $title" else title
-        return Command.CreateEvent(full.ifEmpty { null }?.let { cap(originalCase(it, clean)) }, f?.dateTime, f?.hasTime ?: false)
+        val full = if (noun != null && Regex("^(with|at|about|for)\\b").containsMatchIn(title)) "$noun $title" else title.ifEmpty { noun.orEmpty() }
+        return Command.CreateEvent(full.ifEmpty { null }?.let { cap(originalCase(it, clean)) }, f?.dateTime, f?.hasTime ?: false, minutes)
     }
 
     /** Recover capitalisation ("Sarah") from the un-lowercased text where the words match. */
@@ -51,7 +61,7 @@ internal class Rules(private val now: () -> LocalDateTime) {
 
     /** Answers to a reminder that just went off: "done", "remind me later", "snooze it for an hour". */
     fun reminderFollowUp(n: String): Command? {
-        if (Regex("^(?:(?:what are|what're|show|list|read|tell me|check)(?: me)?(?: all)? my reminders|(?:do i have )?any reminders|my reminders|reminders)$").matches(n))
+        if (Regex("^(?:(?:what are|what're|show|list|read|tell me|check)(?: me)?(?: all)? my reminders(?: for .+)?|(?:do i have )?any reminders(?: for .+)?|my reminders|reminders)$").matches(n))
             return Command.ListReminders
         val it = "(?:it|that|this|the reminder|that reminder|this reminder|my reminder)"
         if (Regex("^(?:(?:i'm|i am|it's|that's|all) )?(?:done|did it|finished|complete|completed)" +
@@ -66,26 +76,38 @@ internal class Rules(private val now: () -> LocalDateTime) {
 
     fun reminder(n: String): Command? {
         // "if I go near a CVS, remind me to get my prescription" → body "to get my prescription if I go near a CVS".
-        val body = Regex("^((?:when|whenever|if|once|as soon as|(?:the )?next time|every time|each time) i\\b.+?),? (?:remind me|set a reminder)\\b\\s*(.*)$").find(n)
+        val said = Regex("^((?:when|whenever|if|once|as soon as|(?:the )?next time|every time|each time) i\\b.+?),? (?:remind me|set a reminder)\\b\\s*(.*)$").find(n)
             ?.let { "${it.groupValues[2]} ${it.groupValues[1]}".trim() }
             ?: Regex("^(?:remind me|set a reminder|set me a reminder|set up a reminder|create a reminder|add a reminder|make a reminder|new reminder|reminder)\\b\\s*(.*)$").find(n)?.groupValues?.get(1)
             ?: return null
-        approachReminder(body)?.let { return it }
-        placeReminder(body)?.let { return it }
-        nearReminder(body)?.let { return it }
-        val f = DateTimes.find(body, now())
+        approachReminder(said)?.let { return it }
+        placeReminder(said)?.let { return it }
+        nearReminder(said)?.let { return it }
+        val every = Regex("\\b(?:every|each) (?:other )?(?:day|morning|evening|night|week|weekday|weekend|month|year|monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\\b").find(said)
+        val body = if (every != null) said.replaceRange(every.range, every.value.replace(Regex("^(?:every|each) (?:other )?"), "").let {
+            when (it.removeSuffix("s")) { "day", "week", "month", "year", "weekday", "weekend" -> "tomorrow"; "morning" -> "tomorrow morning"; "evening" -> "this evening"; "night" -> "tonight"; else -> it.removeSuffix("s") }
+        }) else said
+        // "every tuesday at 7 pm": Commander can't repeat reminders yet, so the first one is set and the executor says so.
+        val f0 = DateTimes.find(body, now())
+        // "next week" (no day given): a week today, at 9.
+        val nextWeek = if (f0?.hasDate == true) null else Regex("\\b(?:next week|in a week(?:'s time)?)\\b").find(body)
+        val f = if (nextWeek != null) DateTimes.Found(now().toLocalDate().plusDays(7).atTime(f0?.takeIf { it.hasTime }?.dateTime?.toLocalTime() ?: java.time.LocalTime.of(9, 0)), true, true,
+            listOf(nextWeek.range) + (f0?.ranges ?: emptyList())) else f0
         val rest = (if (f != null) DateTimes.strip(body, f.ranges) else body)
             .replace(Regex("^(?:for|to|that|about|me to|me that)\\s+"), "")
             .replace(Regex("^(?:to|that|about)\\s+"), "")
             .replace(Regex("\\s+(?:at|on|for|by)$"), "").trim()
         // "set a reminder" on its own: the executor asks what for.
         if (rest.isEmpty()) return if (body.isBlank()) Command.Reminder("", null) else null
-        return Command.Reminder(cap(rest.replace(Regex("\\bmy\\b"), "your")), f?.dateTime)
+        return Command.Reminder(cap(rest.replace(Regex("\\bmy\\b"), "your")), f?.dateTime, every?.value)
     }
 
     fun note(clean: String): Command? {
         Regex("^(?:note to self|take a note|make a note|add a note|new note|write (?:this )?down|jot down|note)(?: that| to self)?[:\\s]+(.+)$", ic).find(clean)?.let {
             return Command.Note(cap(it.groupValues[1]))
+        }
+        Regex("^(?:add|put) (.+?) (?:to|on) (?:my |the )?(.+?) list$", ic).find(clean)?.let {
+            return Command.Note(cap(it.groupValues[1]), title = cap(it.groupValues[2]) + " list")
         }
         Regex("^(?:start|create|make|begin|new)(?: a)?(?: new)? list(?: for| called| named| of)?\\s+(.+)$", ic).find(clean)?.let {
             return Command.Note("", title = cap(it.groupValues[1]))
@@ -235,10 +257,26 @@ internal class Rules(private val now: () -> LocalDateTime) {
         return null
     }
 
-    fun info(lower: String): Command? = when {
-        Regex("^(?:what )?time is it|^what(?:'s| is) the time|^(?:the )?time$|^tell me the time|^current time|^what time is it").containsMatchIn(lower) -> Command.TellTime
-        Regex("^what(?:'s| is)(?: the| today's)? date|^what day is (?:it|today)|^what(?:'s| is) today(?:'s date)?$|^(?:today's )?date$").containsMatchIn(lower) -> Command.TellDate
-        Regex("\\bbattery\\b").containsMatchIn(lower) && !Regex("\\bsaver\\b").containsMatchIn(lower) -> Command.Battery
+    private val otherDevice = Regex("\\b(headphones?|earbuds?|ear buds|earphones?|buds|airpods|headset|watch|tablet|ipad|laptop|computer|car|speaker|controller|mouse|keyboard|pen|pencil|kindle|scooter|bike)\\b")
+
+    fun info(lower: String, n: String = lower): Command? = when {
+        Regex("^(?:what )?time is it|^what(?:'s| is) the time|^(?:the )?time$|^tell me the time|^current time|^what time is it|^(?:what(?:'s| is) )?(?:the )?(?:current |local )?time (?:in|at|on) ").containsMatchIn(lower) ->
+            Command.TellTime(Regex("\\btime\\b.*?\\b(?:in|at|on) (.+?)(?: right now| now| at the moment)?$").find(lower)?.groupValues?.get(1)?.trim()
+                ?.takeIf { it.isNotEmpty() && it !in setOf("the moment", "home", "here", "this moment") })
+        Regex("^what(?:'s| is| was| will be)(?: the| today's)? date|^what day (?:is|was|will) (?:it|today|tomorrow|yesterday)|^what day (?:is|was) (?:it )?(?:yesterday|tomorrow)|^what(?:'s| is) today(?:'s date)?$|^(?:today's )?date$").containsMatchIn(lower) -> {
+            val f = DateTimes.find(n, now())?.takeIf { it.hasDate }
+            val date = f?.dateTime?.toLocalDate()?.takeIf { it != now().toLocalDate() }
+                ?: when { Regex("\\byesterday\\b").containsMatchIn(lower) -> now().toLocalDate().minusDays(1); else -> null }
+            val ahead = Regex("\\bin (\\d+) (days?|weeks?)$").find(n)?.let { m ->
+                now().toLocalDate().plusDays(m.groupValues[1].toLong() * if (m.groupValues[2].startsWith("week")) 7 else 1)
+            }
+            val place = if (ahead != null) null else Regex("\\b(?:in|at) ([a-z][a-z .'-]+?)$").find(lower)?.groupValues?.get(1)?.trim()
+                ?.takeUnless { it in setOf("home", "here", "the moment") || DateTimes.find(it, now())?.hasDate == true }
+            Command.TellDate(ahead ?: date, place)
+        }
+        Regex("\\bbattery\\b").containsMatchIn(lower) && !Regex("\\bsaver\\b").containsMatchIn(lower) ||
+            Regex("^(?:is )?(?:my |the )?(?:phone|it) (?:charging|charged)$|^am i charging$").containsMatchIn(lower) ->
+            Command.Battery(otherDevice.find(lower)?.value)
         else -> null
     }
 
@@ -255,14 +293,22 @@ internal class Rules(private val now: () -> LocalDateTime) {
         val isWeather = Regex("\\b(weather|forecast|temperature)\\b").containsMatchIn(lower) ||
             (q != WeatherQuestion.GENERAL && Regex("^(?:do i need|will it|is it (?:going to|gonna)|is it|should i (?:wear|bring)|how (?:hot|cold|warm) (?:is it|will it be))").containsMatchIn(lower))
         if (!isWeather) return null
-        val place = Regex("\\b(?:in|for|at)\\s+([a-z][a-z .'-]+?)(?:\\s+(?:today|tomorrow|tonight|this week(?:end)?|on \\w+day|next \\w+day|\\w+day))?$").find(lower)
+        // A room: that's a sensor's job (Home Assistant), not the forecast.
+        if (Regex("\\b(?:in|of) (?:the |my )?(bedroom|kitchen|living room|lounge|bathroom|office|study|garage|hall|hallway|nursery|basement|attic|loft|dining room|conservatory|shed|greenhouse|fridge|freezer|house|flat|garden|back garden|yard|backyard|patio|porch|balcony)\\b").containsMatchIn(lower) ||
+            Regex("\\b(?:inside|indoors|upstairs|downstairs)\\b").containsMatchIn(lower)) return Command.Unknown(lower)
+        val past = Regex("\\b(?:yesterday|last (?:night|week|weekend|\\w+day))\\b|^(?:what|how) was\\b|\\bwas it\\b").containsMatchIn(lower)
+        val week = Regex("\\b(?:next|this|the) week\\b|\\bweek ahead\\b|\\bweekly\\b|\\bnext (?:few|7|seven) days\\b").containsMatchIn(n)
+        val place = Regex("\\b(?:in|for|at)\\s+([a-z][a-z .'-]+?)(?:\\s+(?:today|tomorrow|tonight|(?:this|next|the) week(?:end)?|on \\w+day|next \\w+day|\\w+day|(?:over|for) the weekend|next few days))?$").find(lower)
             ?.groupValues?.get(1)?.trim()
             ?.takeUnless { Regex("^(the )?(morning|afternoon|evening|week|weekend|next|this|today|tomorrow|tonight|\\w+day)\\b").containsMatchIn(it) }
-        return Command.Weather(place, DateTimes.dayOffset(n, now().toLocalDate()), q)
+        // "this weekend": Saturday (or today, if it's already the weekend).
+        val weekend = !week && Regex("\\bweekend\\b").containsMatchIn(n)
+        val offset = if (weekend) now().dayOfWeek.value.let { d -> if (d >= 6) 0 else 6 - d } else DateTimes.dayOffset(n, now().toLocalDate())
+        return Command.Weather(place, if (past) -1 else offset, q, week = week && !past)
     }
 
     fun define(lower: String): Command? {
-        Regex("^(?:synonyms?|other words|another word|a word|thesaurus)(?: for| of)\\s+(.+)$").find(lower)?.let { return Command.Define(it.groupValues[1].trim(), synonyms = true) }
+        Regex("^(?:what(?:'s| is| are) )?(?:some |an? )?(?:synonyms?|other words|another word|a word|thesaurus)(?: for| of)\\s+(.+)$").find(lower)?.let { return Command.Define(it.groupValues[1].trim(), synonyms = true) }
         Regex("^(?:define|definition of|meaning of|what(?:'s| is) the (?:definition|meaning) of|look up the word|dictionary)\\s+(?:the word\\s+)?(.+)$").find(lower)?.let { return Command.Define(it.groupValues[1].trim()) }
         Regex("^what does (?:the word\\s+)?(.+?) mean$").find(lower)?.let { return Command.Define(it.groupValues[1].trim()) }
         Regex("^(?:etymology|origin) of (?:the word )?(.+)$").find(lower)?.let { return Command.WebSearch("etymology of ${it.groupValues[1]}") }
@@ -322,6 +368,8 @@ internal class Rules(private val now: () -> LocalDateTime) {
     }
 
     fun volume(n: String): Command? {
+        // "turn up the volume on the TV", "in the kitchen": not this phone's volume.
+        if (Regex("\\b(?:tv|television|telly|soundbar|sound bar|chromecast|stereo|amp|amplifier)\\b|\\b(?:on|in) (?:the )?(?:speakers?|kitchen|living room|lounge|bedroom|bathroom|office|garden|car)\\b").containsMatchIn(n)) return null
         val stream = when {
             Regex("\\b(ring|ringer|ringtone)\\b").containsMatchIn(n) -> AudioStream.RING
             Regex("\\balarms? volume\\b|\\bvolume (?:of|for) (?:the )?alarms?\\b").containsMatchIn(n) -> AudioStream.ALARM
@@ -350,7 +398,7 @@ internal class Rules(private val now: () -> LocalDateTime) {
     }
 
     fun ringer(lower: String): Command? = when {
-        Regex("^(?:put |set |switch |turn )?(?:my |the )?phone (?:on|to|in(?:to)?) silent(?: mode)?$|^silence (?:my |the )?(?:phone|ringer)$|^silent mode(?: on)?$|^(?:turn|switch) (?:off|on) silent mode$".let { it }).containsMatchIn(lower) ->
+        Regex("^(?:put |set |switch |turn )?(?:my |the )?phone (?:on|to|in(?:to)?) silent(?: mode)?$|^(?:silence|mute) (?:my |the )?(?:phone|ringer)$|^silent mode(?: on)?$|^(?:turn|switch) (?:off|on) silent mode$".let { it }).containsMatchIn(lower) ->
             if (Regex("\\boff silent\\b").containsMatchIn(lower)) Command.Ringer(RingerMode.NORMAL) else Command.Ringer(RingerMode.SILENT)
         Regex("^(?:put |set |switch |turn )?(?:my |the )?phone (?:on|to|in(?:to)?) vibrate(?: mode)?$|^vibrate mode(?: on)?$|^(?:turn on|enable) vibrate(?: mode)?$|^vibrate only$").containsMatchIn(lower) -> Command.Ringer(RingerMode.VIBRATE)
         Regex("^(?:turn (?:on|up) the ringer|(?:turn |switch )?(?:the )?ringer on|sound mode|(?:turn |put )?(?:my |the )?(?:phone|sound) (?:back )?(?:on|to) (?:sound|normal|ring)|unsilence (?:my |the )?phone)$").containsMatchIn(lower) -> Command.Ringer(RingerMode.NORMAL)
@@ -373,6 +421,9 @@ internal class Rules(private val now: () -> LocalDateTime) {
         Regex("^give (.+?) a (?:call|ring)$", ic).find(clean)?.let { return Command.Call(it.groupValues[1].trim()) }
         val m = Regex("^(?:call|phone|dial|ring|place a call to|make a call to)(?: up)?\\s+(.+?)(?:\\s+on (?:(?:his|her|their|the) )?(?:mobile|cell|cell phone|home|work|office))?$", ic).find(clean) ?: return null
         val who = m.groupValues[1].trim()
+            .replace(Regex("\\s+on (?:the )?speaker(?: ?phone)?$", ic), "")
+            .replace(Regex("'s (?:mobile|cell|cell phone|home|work|office)(?: number| phone)?$", ic), "")
+            .replace(Regex("\\s+(?:at (?:work|home|the office)|on (?:his|her|their) (?:mobile|cell|work|home)(?: phone)?)$", ic), "").trim()
         if (Regex("^(?:it a day|me\\b|back$)", ic).containsMatchIn(who)) return null
         return Command.Call(who)
     }
@@ -401,8 +452,13 @@ internal class Rules(private val now: () -> LocalDateTime) {
         kind(m.groupValues[1] + m.groupValues[2])
         val rest = m.groupValues[3].trim()
         val parts = split.split(rest, 2)
-        return if (parts.size == 2) Command.Text(parts[0].trim(), parts[1].trim().ifEmpty { null }, app = app)
-        else Command.Text(null, null, combined = rest, app = app)
+        if (parts.size == 2) return Command.Text(parts[0].trim(), parts[1].trim().ifEmpty { null }, app = app)
+        // "message Ted on Signal I'll be there at 5": the app named between the person and the message.
+        Regex("^(.+?)\\s+(?:on|via|using|through)\\s+($names)\\s+(.+)$", ic).find(rest)?.let { mid ->
+            if (!named) app = MessengerNames.keyFor(mid.groupValues[2])
+            return Command.Text(mid.groupValues[1].trim(), mid.groupValues[3].trim(), app = app)
+        }
+        return Command.Text(null, null, combined = rest, app = app)
     }
 
     fun email(clean: String): Command? {
@@ -411,7 +467,7 @@ internal class Rules(private val now: () -> LocalDateTime) {
         var subject: String? = null
         var body: String? = null
         Regex("\\s*\\b(?:message|body|saying|that says)\\b\\s+(.+)$", ic).find(rest)?.let { body = it.groupValues[1].trim(); rest = rest.substring(0, it.range.first) }
-        Regex("\\s*\\b(?:subject|about|regarding|re)\\b\\s+(.+)$", ic).find(rest)?.let { subject = it.groupValues[1].trim(); rest = rest.substring(0, it.range.first) }
+        Regex("\\s*\\b(?:(?:with )?(?:the )?subject(?: line)?|about|regarding|re)\\b\\s+(.+)$", ic).find(rest)?.let { subject = it.groupValues[1].trim(); rest = rest.substring(0, it.range.first) }
         rest = rest.replace(Regex("^to\\s+", ic), "").trim()
         return Command.Email(rest.ifEmpty { null }, subject?.let(::cap), body?.let(::cap))
     }
@@ -446,7 +502,7 @@ internal class Rules(private val now: () -> LocalDateTime) {
                 mode = when { w == "foot" || w == "walking" -> TravelMode.WALK; w.contains("bike") || w == "cycling" || w == "bicycle" -> TravelMode.BIKE; else -> TravelMode.DRIVE }
                 dest = dest.substring(0, m.range.first).trim()
             }
-            dest = dest.replace(Regex("^(?:get |back )?(?:to )?", ic), "").trim()
+            dest = dest.replace(Regex("^(?:get |back )?(?:to )?", ic), "").replace(Regex("\\s+(?:in|with) (?:the )?traffic$|\\s+(?:right )?now$", ic), "").trim()
             if (verb == "commute" && dest.isEmpty()) dest = "work"
             if (dest.isEmpty()) dest = "home".takeIf { verb == "commute" } ?: return null
             if (dest.lowercase() in setOf("the house", "my house", "home")) dest = "home"

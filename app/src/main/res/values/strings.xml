@@ -45,6 +45,8 @@
         <item>FUTO Voice Input (Whisper)</item>
         <item>Offline (Vosk)</item>
         <item>VoxNexus 24M (download)</item>
+        <item>Kroko English (download)</item>
+        <item>NeMo FastConformer (download)</item>
         <item>Parakeet 110M (download, whole sentence)</item>
     </string-array>
     <string-array name="recognizer_values">
@@ -52,6 +54,8 @@
         <item>futo</item>
         <item>vosk</item>
         <item>voxnexus</item>
+        <item>kroko</item>
+        <item>nemo_streaming</item>
         <item>parakeet</item>
     </string-array>
     <string-array name="wake_when_names">
@@ -130,6 +134,14 @@
         <item>Low: fewest false starts, say it clearly</item>
         <item>Normal</item>
         <item>High: hears quieter or farther speech</item>
+    </string-array>
+    <string-array name="wake_engine_names">
+        <item>Vosk (the offline recognizer)</item>
+        <item>Keyword spotter (smaller, made for wake words)</item>
+    </string-array>
+    <string-array name="wake_engine_values">
+        <item>vosk</item>
+        <item>kws</item>
     </string-array>
     <string-array name="wake_sensitivity_values">
         <item>low</item>

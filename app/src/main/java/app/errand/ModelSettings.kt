@@ -17,7 +17,7 @@ object ModelSettings {
 
     fun summary(f: Fragment): String {
         val have = ExtraModels.all.filter { ExtraModels.installed(f.requireContext(), it) }
-        return if (have.isEmpty()) "Optional extra recognizers you can download: VoxNexus 24M (live words) and Parakeet 110M (whole sentence)"
+        return if (have.isEmpty()) "Optional extra recognizers you can download: VoxNexus, Kroko and NeMo (live words) and Parakeet (whole sentence)"
         else "Downloaded: " + have.joinToString(", ") { it.name } + ". Tap to manage"
     }
 
@@ -74,6 +74,14 @@ object ModelSettings {
                 "⚠ Commander decides you've stopped when it goes quiet. With a lot of background noise (a loud car, wind, music) " +
                 "it may keep listening until its ${SherpaListener.MAX_OFFLINE_MS / 1000}-second limit.\n\n" +
                 "Needs more memory than the others, so it may be slow or fail on older devices. Licence: CC BY 4.0 (NVIDIA)."
+        ExtraModels.KROKO.id ->
+            "Kroko, by Banafo: a small, fast English model that shows words as you speak. Built for low-power devices, " +
+                "so it's a good choice for older phones and smart displays.\n\n" +
+                "Open source: CC BY-SA 4.0 (Banafo's community model). No account needed."
+        ExtraModels.NEMO_STREAMING.id ->
+            "NVIDIA's streaming FastConformer: English recognition that shows words as you speak, trained on a large mix of everyday speech.\n\n" +
+                "Bigger than Kroko, so it needs more memory and may lag on older devices.\n\n" +
+                "Open: CC BY 4.0 (NVIDIA). No account needed."
         else ->
             "A small, fast English model that shows words as you speak, like the built-in offline one, but aims to be more accurate.\n\n" +
                 "It's new, and its accuracy claims haven't been checked independently yet.\n\n" +

@@ -52,7 +52,7 @@ class CommandParserTest {
         SetAlarm(6, 30, null, listOf(Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY, Calendar.THURSDAY, Calendar.FRIDAY)),
         parse("set an alarm for 6:30 am every weekday"))
     @Test fun alarmEveryMonday() = assertEquals(SetAlarm(9, 0, null, listOf(Calendar.MONDAY, Calendar.WEDNESDAY)), parse("alarm 9 am every monday and wednesday"))
-    @Test fun alarmOneOffDay() = assertEquals(SetAlarm(9, 0, null), parse("set an alarm for 9 am on friday"))
+    @Test fun alarmOneOffDay() = assertEquals(SetAlarm(9, 0, null, day = java.time.LocalDate.of(2026, 12, 18)), parse("set an alarm for 9 am on friday"))
     @Test fun alarmNoTime() = assertEquals(SetAlarm(null, null), parse("set an alarm"))
     @Test fun showAlarms() = assertEquals(ShowAlarms, parse("what alarms do I have"))
     @Test fun cancelAlarm() = assertEquals(CancelAlarm(false), parse("cancel my alarm"))

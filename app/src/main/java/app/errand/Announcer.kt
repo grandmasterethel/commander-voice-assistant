@@ -69,8 +69,57 @@ object Announcer {
             .maxOfOrNull { it.timestamp } ?: 0L
     }
 
+    /** A chosen Bluetooth device is connected, and nothing else (a call, Commander itself) is using the audio. */
+    private fun canAnnounce(context: Context): Boolean {
+        val wanted = Prefs(context).announceDevices
+        if (wanted.isEmpty()) return false
+        if (connectedNames(context).none { it in wanted }) return false
+        val am = context.getSystemService(AudioManager::class.java)
+        if (am.mode != AudioManager.MODE_NORMAL) return false // on a call
+        return !AssistActivity.showing // already talking to Commander
+    }
+
+    /** What was last read out for each Home Assistant notification, so a re-post with the same words stays quiet. */
+    private val haSaid = HashMap<String, String>()
+
+    /** The words of a Home Assistant alert ("Fridge open. The fridge has been open for 5 minutes."), or null. */
+    fun alertText(n: Notification): String? {
+        val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
+        val body = (n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: n.extras.getCharSequence(Notification.EXTRA_TEXT))
+            ?.toString()?.trim().orEmpty()
+        return joinAlert(title, body)
+    }
+
+    internal fun joinAlert(title: String, body: String): String? {
+        fun end(s: String) = if (s.isEmpty() || s.last() in ".!?…") s else "$s."
+        val t = title.trim(); val b = body.trim()
+        return when {
+            t.isEmpty() && b.isEmpty() -> null
+            t.isEmpty() || b.startsWith(t, ignoreCase = true) -> end(b)
+            b.isEmpty() -> end(t)
+            else -> "${end(t)} ${end(b)}"
+        }
+    }
+
+    /** A Home Assistant alert: read it out (no question) when messages would be announced. */
+    private fun onHomeAssistantAlert(context: Context, sbn: StatusBarNotification) {
+        val n = sbn.notification
+        if (!Prefs(context).haAlerts) return
+        if (n.flags and (Notification.FLAG_GROUP_SUMMARY or Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE) != 0) return
+        if (n.category == Notification.CATEGORY_SERVICE || n.category == Notification.CATEGORY_PROGRESS) return
+        val text = alertText(n) ?: return
+        if (haSaid[sbn.key] == text) return
+        haSaid[sbn.key] = text
+        if (System.currentTimeMillis() - sbn.postTime > 2 * 60_000L) return
+        if (!canAnnounce(context)) return
+        Log.i("Errand", "announcing a Home Assistant alert")
+        val app = context.applicationContext
+        main.postDelayed({ Launcher.launch(app, Bundle().apply { putString(EXTRA_KEY, sbn.key) }) }, 500)
+    }
+
     fun onPosted(context: Context, sbn: StatusBarNotification) {
         val n = sbn.notification
+        if (sbn.packageName in HomeAssistant.APP_PACKAGES) { onHomeAssistantAlert(context, sbn); return }
         val isMessage = n.category == Notification.CATEGORY_MESSAGE || n.extras.containsKey(Notification.EXTRA_MESSAGES)
         if (!isMessage || sbn.packageName == context.packageName) return
         if (n.flags and (Notification.FLAG_GROUP_SUMMARY or Notification.FLAG_ONGOING_EVENT) != 0) return
@@ -81,15 +130,7 @@ object Announcer {
         seen[sbn.key] = newest
         if (System.currentTimeMillis() - newest > 2 * 60_000L) return // old message re-posted
         if (snoozed(sbn.key)) { Log.i("Errand", "message from a muted conversation; not announcing"); return }
-
-        val prefs = Prefs(context)
-        val wanted = prefs.announceDevices
-        if (wanted.isEmpty()) return
-        val connected = connectedNames(context)
-        if (connected.none { it in wanted }) return
-        val am = context.getSystemService(AudioManager::class.java)
-        if (am.mode != AudioManager.MODE_NORMAL) return // on a call
-        if (AssistActivity.showing) return // already talking to Commander
+        if (!canAnnounce(context)) return
 
         // Several messages in a burst: announce once, after it settles, and read them all.
         val since = if (pending != null && pendingKey == sbn.key) pendingSince else if (before == 0L) newest - 1 else before

@@ -96,14 +96,14 @@ class MoreCommandsTest {
     // ---- several commands ----
     @Test fun twoCommands() = assertEquals(listOf(Flashlight(true), SetTimer(300)), all("turn on the flashlight and set a timer for 5 minutes"))
     @Test fun andThen() = assertEquals(listOf(Navigate("home"), PlayMedia("", app = null)), all("take me home and then play some music"))
-    @Test fun three() = assertEquals(listOf(TellTime, Battery, Volume(LevelChange.UP)), all("what time is it and what's my battery and turn the volume up"))
+    @Test fun three() = assertEquals(listOf(TellTime(), Battery(), Volume(LevelChange.UP)), all("what time is it and what's my battery and turn the volume up"))
     @Test fun bandName() = assertEquals(listOf(PlayMedia("salt and pepper")), all("play salt and pepper"))
     @Test fun bandThenTimer() = assertEquals(listOf(PlayMedia("salt and pepper"), SetTimer(600)), all("play salt and pepper and set a timer for 10 minutes"))
     @Test fun reminderKeepsAnd() = assertEquals(1, all("remind me to call mum and dad at 5 pm").size)
     @Test fun reminderBodyNotSplit() = assertEquals(1, all("remind me to call mum and text dad tomorrow").size)
     @Test fun numberRange() = assertEquals(listOf(RandomNumber(1, 10)), all("pick a number between 1 and 10"))
     @Test fun placeName() = assertEquals(1, all("navigate to marks and spencer").size)
-    @Test fun single() = assertEquals(listOf(TellTime), all("what time is it"))
+    @Test fun single() = assertEquals(listOf(TellTime()), all("what time is it"))
 
     // ---- routines ----
     @Test fun routine() = assertEquals(listOf(Weather(null, 0), Agenda(now.toLocalDate())), all("good morning"))
