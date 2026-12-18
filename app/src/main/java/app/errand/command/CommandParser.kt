@@ -19,6 +19,7 @@ class CommandParser(
     private val routines = routines.mapKeys { routineKey(it.key) }.filterKeys { it.isNotEmpty() }
     private val now: () -> LocalTime = { clock().toLocalTime() }
     private val rules = Rules(clock)
+    private val extras = Extras(clock)
     private val apps = musicApps.map { it.lowercase().trim() }.filter { it.isNotEmpty() }.distinct().sortedByDescending { it.length }
 
     private val fillers = listOfNotNull(
@@ -42,6 +43,13 @@ class CommandParser(
         val num = Numbers.normalize(lower.replace('-', ' ').replace(Regex("\\s+"), " "))
         return dismiss(lower)
             ?: identifySong(lower)
+            ?: extras.stopwatch(lower)
+            ?: extras.parking(lower, clean)
+            ?: extras.remember(lower, clean)
+            ?: extras.lists(lower)
+            ?: extras.daysUntil(lower)
+            ?: extras.sun(lower)
+            ?: extras.spell(lower)
             ?: rules.volume(num)
             ?: timer(num)
             ?: alarm(clean, num)
@@ -59,6 +67,7 @@ class CommandParser(
             ?: rules.convert(Calc.spokenNumbers(num))
             ?: rules.calc(num, clean)
             ?: rules.weather(lower, num)
+            ?: extras.translate(lower, clean)
             ?: rules.define(lower)
             ?: rules.notifications(lower)
             ?: rules.call(clean)
@@ -66,7 +75,18 @@ class CommandParser(
             ?: rules.email(clean)
             ?: rules.note(clean)
             ?: rules.website(clean)
-            ?: navigate(clean)
+            ?: extras.recall(lower)?.let { r ->
+                // Only questions nothing else answers ("where are my keys") are checked against remembered things.
+                val rest = tail(clean)
+                if (rest is Command.Unknown || rest is Command.WebSearch || rest is Command.ShowMap) Command.Recall(lower, rest) else rest
+            }
+            ?: tail(clean)
+    }
+
+    /** The last rules, for requests that are none of the above; also what a question nothing remembered answers becomes. */
+    private fun tail(clean: String): Command {
+        val lower = clean.lowercase()
+        return navigate(clean)
             ?: rules.maps(clean, lower)
             ?: rules.video(clean, lower)
             ?: rules.photos(clean, lower)
@@ -184,7 +204,8 @@ class CommandParser(
         "^(?:hey )?(?:what|which) (?:song|track|tune|music) is (?:this|that|playing|on)(?: called)?|" +
             "^what(?:'s| is) (?:this|that) (?:song|track|tune|music)(?: called)?|^what(?:'s| is) the name of (?:this|that) (?:song|track|tune)|" +
             "^(?:name|identify|recognize|recognise|find) (?:this|that|the) (?:song|track|tune)(?: (?:that's |that is )?playing)?|" +
-            "^who sings (?:this|that)(?: song)?|^(?:shazam|soundhound) (?:this|that|it)(?: song)?$")
+            "^who sings (?:this|that)(?: song)?|^(?:shazam|soundhound) (?:this|that|it)(?: song)?$|" +
+            "^what(?:'s| is)(?: currently| now)? playing(?: now| right now| at the moment)?$|^what(?:'s| is) (?:this|that) playing$")
     private fun identifySong(lower: String): Command? =
         if (songQuestion.containsMatchIn(lower.trimEnd('?', ' '))) Command.IdentifySong else null
 

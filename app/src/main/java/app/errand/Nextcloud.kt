@@ -46,9 +46,9 @@ object Nextcloud {
 
     private fun basic(a: Account) = "Basic " + Base64.getEncoder().encodeToString("${a.login}:${a.password}".toByteArray())
 
-    private fun call(url: String, method: String, auth: Account?, body: String? = null, type: String? = null,
+    internal fun call(url: String, method: String, auth: Account?, body: String? = null, type: String? = null,
                      headers: Map<String, String> = emptyMap()): Response {
-        if (method == "PROPFIND") return Raw.request(url, method, headers + listOfNotNull(
+        if (method == "PROPFIND" || method == "REPORT") return Raw.request(url, method, headers + listOfNotNull(
             "Authorization" to auth?.let(::basic), "Content-Type" to (type ?: "application/xml"), "Accept" to "application/xml",
         ).filter { it.second != null }.associate { it.first to it.second!! }, body.orEmpty())
         val c = URL(url).openConnection() as HttpURLConnection
@@ -214,10 +214,10 @@ object Nextcloud {
     }
 
     /** The Shopping List app's API (OCS only, as its own Android app uses it); answers come as {"ocs":{"data":…}}. */
-    private const val SHOPPING_API = "/ocs/v2.php/apps/shopping_list/api/v1"
+    internal const val SHOPPING_API = "/ocs/v2.php/apps/shopping_list/api/v1"
 
     /** Pantry's API for apps that add to shopping lists (OCS). */
-    private const val PANTRY_API = "/ocs/v2.php/apps/pantry/api/shoppinglist/v1"
+    internal const val PANTRY_API = "/ocs/v2.php/apps/pantry/api/shoppinglist/v1"
 
     internal fun parsePantryLists(json: String): List<PantryList> {
         val a = ocsData(json) as JSONArray
@@ -230,7 +230,7 @@ object Nextcloud {
         check(call("${a.server}$PANTRY_API/lists/${enc(listId)}/items", "POST", a, body.toString()))
     }
 
-    private fun ocsData(json: String): Any = JSONObject(json).getJSONObject("ocs").get("data")
+    internal fun ocsData(json: String): Any = JSONObject(json).getJSONObject("ocs").get("data")
 
     internal fun parseShoppingLists(json: String): List<ShoppingList> {
         val a = ocsData(json) as JSONArray
@@ -309,15 +309,15 @@ object Nextcloud {
     }
 
     class Refused : Exception("refused")
-    private fun check(r: Response) {
+    internal fun check(r: Response) {
         if (r.code == 401 || r.code == 403) throw Refused()
         if (r.code !in 200..299) error("HTTP ${r.code}")
     }
 
-    private fun absolute(a: Account, href: String) =
+    internal fun absolute(a: Account, href: String) =
         if (href.startsWith("http")) href else URL(URL(a.server), href).toString()
 
-    private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
+    internal fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 
     // ---------- iCalendar ----------
 

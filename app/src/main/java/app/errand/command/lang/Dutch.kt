@@ -305,6 +305,24 @@ object Dutch : Language("nl") {
 
     private const val ME = "(?: me| mij| ons)?"
 
+    override val holidayNames = mapOf(
+        "kerstavond" to "christmas eve",
+        "kerst|kerstmis|eerste kerstdag" to "christmas",
+        "tweede kerstdag" to "boxing day",
+        "oudejaarsavond|oudjaar" to "new year's eve",
+        "nieuwjaar|nieuwjaarsdag" to "new year's day",
+        "halloween" to "halloween",
+        "valentijnsdag|valentijn" to "valentine's day",
+        "pasen|paaszondag|eerste paasdag" to "easter",
+        "goede vrijdag" to "good friday",
+        "tweede paasdag|paasmaandag" to "easter monday",
+        "moederdag" to "mother's day",
+        "vaderdag" to "father's day",
+        "thanksgiving" to "thanksgiving",
+        "black friday" to "black friday",
+    )
+    override val languageNames = mapOf("engels" to "english", "nederlands" to "dutch", "duits" to "german", "frans" to "french", "spaans" to "spanish", "italiaans" to "italian", "portugees" to "portuguese", "zweeds" to "swedish", "noors" to "norwegian", "deens" to "danish", "fins" to "finnish", "pools" to "polish", "russisch" to "russian", "oekraïens" to "ukrainian", "japans" to "japanese", "chinees" to "chinese", "koreaans" to "korean", "arabisch" to "arabic", "grieks" to "greek", "turks" to "turkish", "latijn" to "latin")
+
     override val rules by lazy { listOf(
         r("laat maar(?: zitten)?|annuleer|annuleren|niks|niets|maakt niet uit|vergeet het|nee dank je|nee bedankt|houd je mond|hou je mond|doei|tot ziens|dat was het|dat is alles|laat maar gaan", "never mind"),
         r("stop|stoppen|hou op|houd op|ophouden", "stop"),
@@ -469,6 +487,46 @@ object Dutch : Language("nl") {
             val who = (m.g(1) + m.g(2)).replace(Regex(" (?:op (?:zijn|haar|de) (?:mobiel|vaste telefoon|werk))$"), "")
             "call ${asSaid(who)}" + if (m.value.contains("luidspreker")) " on speaker" else "" },
 
+        r("hoeveel (?:dingen|items|artikelen|punten) (?:staan er|zijn er|staan) (?:op|in) (?:de |mijn |onze )?((?:\\p{L}+ )*?\\p{L}*lijst(?: .+)?)") { m -> "how many items on my ${listEn(m.g(1))}" },
+        // Lists on Nextcloud: read them, tick things off, take things off.
+        r("wat staat er (?:op|in) (?:de |mijn |onze )?((?:\\p{L}+ )*?\\p{L}*lijst(?: .+)?)|lees$ME (?:de |mijn |onze )?((?:\\p{L}+ )*?\\p{L}*lijst(?: .+)?)(?: voor)?") { m -> "what's on my ${listEn(m.g(1) + m.g(2))}" },
+        r("wat (?:moet ik|moeten we|heb ik nodig|hebben we nodig)(?: nog)?(?: kopen| halen| uit de winkel)?", "what do i need"),
+        r("(?:haal|verwijder|schrap) (.+?) (?:van|uit) (?:de |mijn |onze )?((?:\\p{L}+ )*?\\p{L}*lijst(?: .+)?)(?: af| weg)?") { m -> "remove ${asSaid(m.g(1))} from my ${listEn(m.g(2))}" },
+        r("(?:vink|streep|kruis) (.+?)(?: (?:op|van) (?:de |mijn |onze )?((?:\\p{L}+ )*?\\p{L}*lijst(?: .+)?))? af|vink af (.+)|markeer (.+?) als (?:gedaan|gekocht)") { m ->
+            val item = m.g(1) + m.g(3) + m.g(4); if (pronoun(item)) null else "cross ${asSaid(item)} off my ${listEn(m.g(2))}" },
+        // Stopwatch.
+        r("(?:stop|zet)(?: de)? stopwatch(?: uit| stop)?|stopwatch (?:stoppen|uit)", "stop the stopwatch"),
+        r("hoe lang loopt de stopwatch(?: al)?|wat (?:staat|zegt) de stopwatch(?: op)?|hoeveel staat de stopwatch", "what's the stopwatch at"),
+        r("(?:start|begin|zet)(?: een| de)? stopwatch(?: aan)?|stopwatch(?: starten| aan)?", "start a stopwatch"),
+        // Where I parked.
+        r("(?:onthoud|bewaar|sla op|noteer) waar ik (?:geparkeerd (?:heb|ben|sta)|parkeer|de auto (?:heb )?(?:geparkeerd|neergezet)(?: heb)?)|ik (?:heb|sta) (?:de auto )?(?:hier )?geparkeerd|ik parkeer hier", "i parked here"),
+        r("ik (?:heb|sta) (?:de auto )?(.+) geparkeerd") { m -> "i parked ${asSaid(m.g(1))}" },
+        r("waar (?:heb ik (?:geparkeerd|de auto (?:geparkeerd|gelaten|neergezet))|sta ik geparkeerd|staat (?:mijn|de) auto)|vind mijn auto", "where did i park"),
+        r("(?:breng|leid|navigeer) me (?:terug )?naar (?:mijn|de) auto", "take me to my car"),
+        // Days until.
+        r("hoeveel (dagen|weken|nachtjes|nachten) (?:is het |zijn het )?(?:nog )?(?:tot|voor) (.+)") { m ->
+            "how many ${if (m.g(1) == "weken") "weeks" else if (m.g(1).startsWith("nacht")) "sleeps" else "days"} until ${dayOrHoliday(m.g(2))}" },
+        r("hoe lang (?:is het |duurt het )?(?:nog )?tot (.+)") { m -> holiday(m.g(1))?.let { "how long until $it" } },
+        r("hoeveel (dagen|weken) (?:is het |zijn het )?(?:geleden )?sinds (.+)|hoe lang (?:is|was) (.+) geleden|hoe lang geleden (?:is|was) (.+)") { m ->
+            "how many ${if (m.g(1) == "weken") "weeks" else "days"} since ${dayOrHoliday(m.g(2) + m.g(3) + m.g(4))}" },
+        r("(?:wanneer is|wanneer valt|op welke dag valt|welke dag is) (.+?)(?: dit jaar| volgend jaar)?") { m ->
+            holiday(m.g(1))?.let { "when is $it" + if (m.value.endsWith("volgend jaar")) " next year" else "" } },
+        // Sunrise and sunset.
+        r("(?:wanneer|hoe laat) (?:komt|gaat) de zon (.*?)op(.*)|(?:wanneer|hoe laat) is (?:de )?zonsopkomst(.*)|wanneer wordt het licht(.*)") { m -> "when is sunrise ${slot(m.g(1) + m.g(2) + m.g(3) + m.g(4))}" },
+        r("(?:wanneer|hoe laat) gaat de zon (.*?)onder(.*)|(?:wanneer|hoe laat) is (?:de )?zonsondergang(.*)|wanneer wordt het donker(.*)") { m -> "when is sunset ${slot(m.g(1) + m.g(2) + m.g(3) + m.g(4))}" },
+        // Spelling.
+        r("hoe (?:spel|schrijf) je (?:het woord )?(.+)|hoe wordt (?:het woord )?(.+) (?:gespeld|geschreven)|spel (?:het woord )?(.+)") { m -> "how do you spell ${asSaid(m.g(1) + m.g(2) + m.g(3))}" },
+        // Things to remember.
+        r("wat (?:weet|onthoud) je(?: nog)?|wat heb ik je verteld(?: te onthouden)?", "what do you remember"),
+        r("wat weet je (?:over|van) (.+)") { m -> "what do you remember about my ${asSaid(m.g(1))}" },
+        r("onthoud (?:goed )?dat (.+)") { m -> "remember that ${asSaid(m.g(1))}" },
+        r("vergeet alles(?: wat je weet| wat ik je verteld heb)?", "forget everything"),
+        r("vergeet (?:dat |het van )?(.+)") { m -> if (pronoun(m.g(1))) null else "forget ${asSaid(m.g(1))}" },
+        // Translating.
+        r("hoe zeg je (.+) in het (\\p{L}+)|wat is (.+) in het (\\p{L}+)|vertaal (.+) (?:naar|in) het (\\p{L}+)") { m ->
+            language(m.g(2) + m.g(4) + m.g(6))?.let { "how do you say ${asSaid(m.g(1) + m.g(3) + m.g(5))} in $it" } },
+        // What this phone is playing.
+        r("wat (?:speelt|draait) er(?: nu| op dit moment)?|wat wordt er (?:nu )?(?:gespeeld|afgespeeld)", "what's playing"),
         // Notes and lists.
         r("(?:zet|voeg|schrijf) (.+?) (?:op|aan|toe aan|bij) (?:de |mijn )?(\\p{L}*lijst(?: .+)?)(?: toe)?") { m -> "add ${asSaid(m.g(1))} to my ${asSaid(m.g(2))} list" },
         r("(?:maak|begin|start)(?: een)?(?: nieuwe)? lijst(?: (?:voor|genaamd|met de naam))? (.+?)(?: aan)?|(?:maak|begin|start)(?: een)?(?: nieuwe)? (\\p{L}+lijst)(?: aan)?|nieuwe (\\p{L}+lijst)") { m ->
@@ -513,5 +571,7 @@ object Dutch : Language("nl") {
         // Apps and search.
         r("(?:open|start)(?: de app| app)?(?: de| het| mijn)? (.+)") { m -> "open ${asSaid(m.g(1))}" },
         r("(?:zoek|google)(?: (?:op internet|op google|online))?(?: naar| op)? (.+)") { m -> "search for ${asSaid(m.g(1))}" },
+        // A question about my own things, which something remembered may answer.
+        r("(?:waar|wat|wanneer|wie|welke?|hoe) .*(?<!\\p{L})(?:mijn|ik|we|wij|ons|onze|me|mij)(?!\\p{L}).*") { m -> "what do you remember about my ${asSaid(m.value)}" },
     ) }
 }

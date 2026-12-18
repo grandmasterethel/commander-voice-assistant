@@ -153,6 +153,18 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
             } ?: Outcome(tr(R.string.command_ex_there_s_no_reminder_to_snooze), kind = Kind.FAILED)
             is Command.NearReminder -> nearReminder(c)
             is Command.ApproachReminder -> approachReminder(c)
+            is Command.ReadList -> readList(c)
+            is Command.ListItemDone -> listItemDone(c)
+            is Command.Stopwatch -> stopwatch(c)
+            is Command.Parking -> parking(c)
+            is Command.DaysUntil -> daysUntil(c)
+            is Command.Sun -> sun(c)
+            is Command.Spell -> spell(c)
+            is Command.Remember -> remember(c)
+            is Command.Recall -> recall(c)
+            is Command.Forget -> forget(c)
+            Command.ListMemories -> listMemories()
+            is Command.Translate -> translate(c)
             Command.Dismiss -> closed
             is Command.Unknown -> if (prefs.haVoice) homeAssistant(c.text) { unknown(c.text) } else unknown(c.text)
         }
@@ -348,7 +360,15 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
     }
 
     /** Hands the microphone to the song recognition app: the card closes at once so the app can listen. */
+    /**
+     * "What's playing?": the song this phone is playing, if it is; otherwise the song recognition app listens (music
+     * from another device). At the Offline level, only this phone's own song.
+     */
     private fun identifySong(): Outcome {
+        playingHere()?.let { (title, artist) ->
+            return Outcome(if (artist != null) tr(R.string.now_playing_by, title, artist) else tr(R.string.now_playing, title), kind = Kind.ANSWER)
+        }
+        if (prefs.privacy.offline) return Outcome(tr(R.string.now_playing_none), kind = Kind.FAILED)
         val pkg = apps.songIdPackage(prefs.songIdApp, prefs.privacy.noGoogle)
             ?: return Outcome(tr(R.string.song_id_no_app), kind = Kind.FAILED)
         val i = apps.songIdIntent(pkg) ?: return Outcome(tr(R.string.song_id_no_app), kind = Kind.FAILED)
@@ -356,7 +376,30 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
         return Outcome(tr(R.string.song_id_listening, apps.label(pkg) ?: pkg), speak = false, closeNow = true)
     }
 
+    /**
+     * Navigation, first checking (when there are "remind me at…" places, and lookups are allowed) whether one is
+     * just off the route, to offer it as a stop.
+     */
     private fun navigate(c: Command.Navigate): Outcome {
+        val check = c.via == null && prefs.onlineLookups && has(android.Manifest.permission.ACCESS_FINE_LOCATION) &&
+            PlaceWatch.all(context).any { it.optString("type") == "near" }
+        if (!check) return go(c)
+        val dest = when (c.destination.lowercase()) {
+            "home", "my house", "my home", "the house" -> prefs.homeAddress
+            "work", "my work", "the office", "my office", "my job" -> prefs.workAddress
+            else -> c.destination
+        }
+        if (dest.isEmpty()) return go(c)
+        return background {
+            // At most 8 seconds of checking: past that, navigation simply starts.
+            val result = java.util.concurrent.atomic.AtomicReference<Outcome?>(null)
+            val t = Thread { result.set(runCatching { stopOnTheWay(c, dest) { go(it) } }.getOrNull()) }.apply { start() }
+            t.join(8_000)
+            result.get() ?: go(c)
+        }
+    }
+
+    private fun go(c: Command.Navigate): Outcome {
         val avoidNote = listOfNotNull(
             c.avoid?.let { tr(R.string.command_ex_what_to_avoid) }, c.via?.let { tr(R.string.command_ex_the_stop_in, c.via) },
         ).takeIf { it.isNotEmpty() }?.let { tr(R.string.command_ex_i_couldn_t_pass_on_add, it.joinToString(" or ")) } ?: ""
@@ -369,16 +412,18 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
         val enc = Uri.encode(dest)
         val useGoogle = (chosen == AppResolver.GOOGLE_MAPS || (chosen == null && !prefs.privacy.noGoogle)) && apps.isInstalled(AppResolver.GOOGLE_MAPS)
         // Vela Maps, chosen or (without Google) simply installed: it reads Google's links, so the travel mode and stop carry over.
-        val useVela = !useGoogle && (chosen == AppResolver.VELA || (chosen == null && prefs.privacy.noGoogle)) && apps.isInstalled(AppResolver.VELA)
+        // A chosen Vela build (the store one or a side-by-side copy) gets Vela's links; otherwise the store one.
+        val velaPkg = chosen?.takeIf { AppResolver.isVela(it) } ?: AppResolver.VELA
+        val useVela = !useGoogle && (AppResolver.isVela(chosen) || (chosen == null && prefs.privacy.noGoogle)) && apps.isInstalled(velaPkg)
         val i = when {
             useVela && (c.mode == TravelMode.TRANSIT || c.via != null) -> {
                 val mode = when (c.mode) { TravelMode.WALK -> "walking"; TravelMode.BIKE -> "bicycling"; TravelMode.TRANSIT -> "transit"; else -> "driving" }
                 Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$enc&travelmode=$mode" +
-                    (c.via?.let { "&waypoints=" + Uri.encode(it) } ?: ""))).setPackage(AppResolver.VELA)
+                    (c.via?.let { "&waypoints=" + Uri.encode(it) } ?: ""))).setPackage(velaPkg)
             }
             useVela -> {
                 val mode = when (c.mode) { TravelMode.WALK -> "w"; TravelMode.BIKE -> "b"; else -> "d" }
-                Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=$enc&mode=$mode")).setPackage(AppResolver.VELA)
+                Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=$enc&mode=$mode")).setPackage(velaPkg)
             }
             useGoogle && c.mode == TravelMode.TRANSIT -> Intent(Intent.ACTION_VIEW,
                 Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$enc&travelmode=transit")).setPackage(AppResolver.GOOGLE_MAPS)

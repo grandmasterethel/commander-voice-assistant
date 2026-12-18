@@ -109,6 +109,31 @@ sealed interface Command {
     /** "Remind me later" / "snooze it for an hour": the last reminder again after [seconds] (null: 10 minutes). */
     data class SnoozeReminder(val seconds: Int?) : Command
 
+    // ---- Lists (on Nextcloud) ----
+    /** "What's on my shopping list?": [title] as said ("Shopping list"). */
+    data class ReadList(val title: String, val countOnly: Boolean = false) : Command
+    /** "Cross milk off my shopping list" ([remove] false) or "take milk off…" ([remove] true). */
+    data class ListItemDone(val item: String, val title: String, val remove: Boolean) : Command
+
+    // ---- Small helpers ----
+    data class Stopwatch(val action: StopwatchAction) : Command
+    /** [save]: "I parked here" ([note]: "on level 3"); otherwise "where did I park?" ([go]: "take me to my car"). */
+    data class Parking(val save: Boolean, val note: String? = null, val go: Boolean = false) : Command
+    /** "How many days until Christmas?" ([since]: "…since"); [name] as it should be said ("Christmas"). [weeks]: answer in weeks. */
+    data class DaysUntil(val date: java.time.LocalDate, val name: String, val since: Boolean = false, val weeks: Boolean = false) : Command
+    /** "When is sunset (tomorrow)?" */
+    data class Sun(val rise: Boolean, val date: java.time.LocalDate) : Command
+    data class Spell(val word: String) : Command
+    /** "Remember that my locker is 42": [fact] as said. */
+    data class Remember(val fact: String) : Command
+    /** A question that something remembered may answer ("what's my locker number?"); otherwise handled as unknown. */
+    data class Recall(val question: String, val otherwise: Command = Unknown(question)) : Command
+    /** "Forget my locker number"; [all]: "forget everything you remember". */
+    data class Forget(val what: String, val all: Boolean = false) : Command
+    data object ListMemories : Command
+    /** "How do you say thank you in Spanish?": [language] as an ISO code. */
+    data class Translate(val text: String, val language: String) : Command
+
     data object Dismiss : Command
     data class Unknown(val text: String) : Command
 }
@@ -116,6 +141,7 @@ sealed interface Command {
 /** [PODCAST] goes to the podcast app (Settings › Apps), never the music app; an empty query resumes it. */
 enum class MediaFocus { ANY, ARTIST, ALBUM, SONG, PLAYLIST, PODCAST }
 enum class TransportAction { PLAY, PAUSE, NEXT, PREVIOUS }
+enum class StopwatchAction { START, STOP, CHECK }
 enum class TravelMode { DRIVE, WALK, BIKE, TRANSIT }
 enum class LevelChange { UP, DOWN, SET, MAX, MIN, MUTE, UNMUTE, AUTO_ON, AUTO_OFF }
 enum class AudioStream { MEDIA, RING, ALARM, NOTIFICATION, CALL }

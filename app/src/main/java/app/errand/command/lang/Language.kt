@@ -211,8 +211,40 @@ abstract class Language(val code: String) {
     }
 
     /** Corrections after parsing: free text that was meant to stay as said. */
+    /** This language's names for holidays → the English the parser knows ("noël" → "christmas"). */
+    protected open val holidayNames: Map<String, String> = emptyMap()
+    /** This language's names for languages → English ("espagnol" → "spanish"), for translating. */
+    protected open val languageNames: Map<String, String> = emptyMap()
+
+    /** A holiday's English name, or null if [s] isn't one this language knows. */
+    protected fun holiday(s: String): String? {
+        val t = s.trim().removeSuffix("?").trim()
+        return holidayNames[t] ?: holidayNames.entries.firstOrNull { (k, _) -> Regex("^(?:\\p{L}+ )?(?:$k)$").matches(t) }?.value
+    }
+    /** A date ("le 3 mars") or holiday, in English. */
+    protected fun dayOrHoliday(s: String): String = holiday(s) ?: slot(s)
+    protected fun language(s: String): String? = languageNames[s.trim()]
+
+    private val bareListWord = Regex("^(?:lists?|listan|listen|listor|liste|lista|lijst)$")
+    private val shoppingAlone = Regex("^(?:spesa|compra|compras|courses|boodschappen|einkauf|einkäufe)$")
+    /** A list as said, in the English the parser takes: "inköpslistan" → "inköpslistan list"; "listan" → "list" (the shopping list). */
+    protected fun listEn(name: String): String {
+        val n = name.trim()
+        return when {
+            n.isEmpty() || bareListWord.matches(n) -> "list"
+            shoppingAlone.matches(n) -> "shopping list"
+            else -> asSaid(n) + " list"
+        }
+    }
+    /** "It", "that": a reminder that just went off, not a list item. */
+    protected fun pronoun(s: String) = s.trim() in setOf("det", "den", "dem", "detta", "es", "das", "sie", "het", "dat", "ze", "le", "la", "les", "ça", "ca",
+        "lo", "li", "questo", "quello", "eso", "esto", "o", "a", "isso", "isto")
+
     open fun fix(c: Command, said: String): Command = when (c) {
         is Command.Unknown -> Command.Unknown(said)
+        is Command.Recall -> c.copy(otherwise = Command.Unknown(said))
+        is Command.ReadList -> c.copy(title = c.title.removeSuffix(" list").replaceFirstChar { it.uppercase() })
+        is Command.ListItemDone -> c.copy(title = c.title.removeSuffix(" list").replaceFirstChar { it.uppercase() })
         is Command.Note -> c.copy(title = c.title?.removeSuffix(" list")?.replaceFirstChar { it.uppercase() })
         else -> c
     }

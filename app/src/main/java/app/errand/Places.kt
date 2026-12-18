@@ -151,9 +151,40 @@ object Places {
         return Route(r.getDouble("duration"), r.getDouble("distance"))
     }
 
+    /** The road route's shape (simplified), start to end; null if the router can't be reached. */
+    fun routeLine(from: Spot, to: Spot, profile: String): List<Spot>? {
+        val body = Net.get("https://routing.openstreetmap.de/routed-$profile/route/v1/driving/" +
+            "${from.lon},${from.lat};${to.lon},${to.lat}?overview=simplified&geometries=geojson", readTimeoutMs = 8000) ?: return null
+        val coords = org.json.JSONObject(body).optJSONArray("routes")?.optJSONObject(0)?.optJSONObject("geometry")?.optJSONArray("coordinates") ?: return null
+        return (0 until coords.length()).map { coords.getJSONArray(it) }.map { Spot(it.getDouble(1), it.getDouble(0), null) }
+    }
+
+    /** Metres from [p] to the nearest point of the line through [line] (flat-earth maths, fine at these distances). */
+    fun distanceToLine(p: Spot, line: List<Spot>): Double {
+        if (line.isEmpty()) return Double.MAX_VALUE
+        val kx = 111_320.0 * Math.cos(Math.toRadians(p.lat)); val ky = 110_540.0
+        fun x(s: Spot) = (s.lon - p.lon) * kx
+        fun y(s: Spot) = (s.lat - p.lat) * ky
+        if (line.size == 1) return Math.hypot(x(line[0]), y(line[0]))
+        var best = Double.MAX_VALUE
+        for (i in 0 until line.size - 1) {
+            val ax = x(line[i]); val ay = y(line[i]); val bx = x(line[i + 1]); val by = y(line[i + 1])
+            val dx = bx - ax; val dy = by - ay
+            val len = dx * dx + dy * dy
+            val t = if (len == 0.0) 0.0 else ((-ax) * dx + (-ay) * dy) / len
+            val c = t.coerceIn(0.0, 1.0)
+            best = minOf(best, Math.hypot(ax + c * dx, ay + c * dy))
+        }
+        return best
+    }
+
+    /** Metres between [a] and [b] along the earth's surface (haversine: within a fraction of a percent of Android's
+     *  own sum, and it works in plain JVM tests). */
     fun distance(a: Spot, b: Spot): Float {
-        val out = FloatArray(1)
-        Location.distanceBetween(a.lat, a.lon, b.lat, b.lon, out)
-        return out[0]
+        val r = 6_371_008.8
+        val dLat = Math.toRadians(b.lat - a.lat); val dLon = Math.toRadians(b.lon - a.lon)
+        val h = Math.sin(dLat / 2).let { it * it } +
+            Math.cos(Math.toRadians(a.lat)) * Math.cos(Math.toRadians(b.lat)) * Math.sin(dLon / 2).let { it * it }
+        return (2 * r * Math.asin(Math.sqrt(h).coerceAtMost(1.0))).toFloat()
     }
 }

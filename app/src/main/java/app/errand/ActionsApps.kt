@@ -103,7 +103,7 @@ internal fun CommandExecutor.routeOverview(dest: String): Outcome {
     val maps = prefs.mapsApp.ifEmpty { if (!prefs.privacy.noGoogle) AppResolver.GOOGLE_MAPS else if (apps.isInstalled(AppResolver.VELA)) AppResolver.VELA else "" }
     if (maps.isEmpty()) return showMap(d)
     // Vela opens the same directions link on its route screen, with times and traffic.
-    if (maps == AppResolver.VELA && apps.isInstalled(maps)) { start(i.setPackage(maps)); return Outcome(tr(R.string.apps_here_s_the_route_to, d), speak = false, closeNow = true) }
+    if (AppResolver.isVela(maps) && apps.isInstalled(maps)) { start(i.setPackage(maps)); return Outcome(tr(R.string.apps_here_s_the_route_to, d), speak = false, closeNow = true) }
     if (maps == AppResolver.GOOGLE_MAPS && apps.isInstalled(maps)) i.setPackage(maps)
     else if (maps != AppResolver.GOOGLE_MAPS) return showMap(d)
     if (i.`package` == null) { openUrl(url); return Outcome(tr(R.string.apps_here_s_the_route_to, dest), speak = false, closeNow = true) }

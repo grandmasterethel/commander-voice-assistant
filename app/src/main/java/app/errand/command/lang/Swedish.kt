@@ -292,8 +292,28 @@ object Swedish : Language("sv") {
 
     private const val ME = "(?: mig| oss)?"
 
+    override val holidayNames = mapOf(
+        "julafton" to "christmas eve",
+        "jul|julen|juldagen" to "christmas",
+        "annandag jul|annandagen" to "boxing day",
+        "nyårsafton" to "new year's eve",
+        "nyår|nyåret|nyårsdagen" to "new year's day",
+        "halloween" to "halloween",
+        "alla hjärtans dag" to "valentine's day",
+        "första april" to "april fool's day",
+        "påsk|påsken|påskdagen" to "easter",
+        "långfredag|långfredagen" to "good friday",
+        "annandag påsk" to "easter monday",
+        "mors dag" to "mother's day",
+        "fars dag" to "father's day",
+        "thanksgiving" to "thanksgiving",
+        "black friday" to "black friday",
+    )
+    override val languageNames = mapOf("engelska" to "english", "svenska" to "swedish", "tyska" to "german", "franska" to "french", "spanska" to "spanish", "italienska" to "italian", "portugisiska" to "portuguese", "nederländska" to "dutch", "holländska" to "dutch", "danska" to "danish", "norska" to "norwegian", "finska" to "finnish", "isländska" to "icelandic", "polska" to "polish", "ryska" to "russian", "ukrainska" to "ukrainian", "japanska" to "japanese", "kinesiska" to "chinese", "koreanska" to "korean", "arabiska" to "arabic", "grekiska" to "greek", "turkiska" to "turkish", "latin" to "latin")
+
     override val rules by lazy { listOf(
         r("glöm det|strunta i det|avbryt|ingenting|det var inget|nej tack|hej då|hejdå|det var allt|det var bara det|tack det var allt|håll tyst|tyst med dig", "never mind"),
+        r("hur många (?:saker|grejer|varor|punkter) (?:står|finns|är det) (?:på|i) (?:min |mitt |mina |vår |den )?((?:\\p{L}+ )*?\\p{L}*list(?:an|a|or)?(?: .+)?)") { m -> "how many items on my ${listEn(m.g(1))}" },
         r("stopp|stoppa|sluta|tyst", "stop"),
 
         // Timers.
@@ -449,6 +469,45 @@ object Swedish : Language("sv") {
             val who = m.g(1).replace(Regex(" (?:på (?:mobilen|jobbet|hemtelefonen))$"), "")
             "call ${asSaid(who)}" + if (m.value.contains("högtalar")) " on speaker" else "" },
 
+        // Lists on Nextcloud: read them, tick things off, take things off.
+        r("(?:vad (?:står|finns|har (?:jag|vi)) (?:på|i)|läs(?: upp)?$ME|gå igenom) (?:min |mitt |mina |vår |den |det )?((?:\\p{L}+ )*?\\p{L}*list(?:an|a|or)?(?: .+)?)") { m -> "what's on my ${listEn(m.g(1))}" },
+        r("vad (?:behöver|ska) (?:jag|vi) (?:köpa|handla)(?: i affären| på affären)?", "what do i need"),
+        r("(?:ta bort|radera|plocka bort) (.+?) (?:från|ur|på) (?:min |mitt |mina |vår |den )?((?:\\p{L}+ )*?\\p{L}*list(?:an|a|or)?(?: .+)?)") { m -> "remove ${asSaid(m.g(1))} from my ${listEn(m.g(2))}" },
+        r("(?:stryk|bocka av|pricka av|kryssa av|kryssa för|markera) (.+?)(?: som (?:klar|klart|köpt|köpta|gjord|gjort))?(?: (?:på|i|från) (?:min |mitt |mina |vår |den )?((?:\\p{L}+ )*?\\p{L}*list(?:an|a|or)?(?: .+)?))?") { m ->
+            if (pronoun(m.g(1))) null else "cross ${asSaid(m.g(1))} off my ${listEn(m.g(2))}" },
+        // Stopwatch.
+        r("(?:stoppa|stäng av|avsluta|nollställ) (?:stoppuret|tidtagaruret)", "stop the stopwatch"),
+        r("(?:hur länge har|vad (?:står|visar)) (?:stoppuret|tidtagaruret)(?: gått| på)?", "what's the stopwatch at"),
+        r("(?:starta|sätt igång|sätt på)(?: ett| en)? (?:stoppur|stoppuret|tidtagarur|tidtagaruret)|stoppur|tidtagarur", "start a stopwatch"),
+        // Where I parked.
+        r("(?:kom ihåg|spara|notera) var jag (?:har )?parkera(?:t|de)(?: bilen)?|spara (?:min )?parkering(?:splats|en)?|jag (?:har parkerat|parkerade|står parkerad)(?: bilen)?(?: här)?", "i parked here"),
+        r("jag (?:har parkerat|parkerade|står parkerad)(?: bilen)? (.+)") { m -> "i parked ${asSaid(m.g(1))}" },
+        r("var (?:har jag parkerat|parkerade jag|ställde jag bilen|står (?:min |)bilen|är (?:min |)bilen(?: parkerad)?)|hitta (?:min |)bilen", "where did i park"),
+        r("(?:ta|led|guida|visa) mig (?:tillbaka )?till (?:min )?bil(?:en)?", "take me to my car"),
+        // Days until.
+        r("hur många (dagar|veckor|nätter) (?:är det )?(?:kvar )?(?:till|tills|innan) (.+)") { m ->
+            "how many ${if (m.g(1) == "veckor") "weeks" else if (m.g(1) == "nätter") "sleeps" else "days"} until ${dayOrHoliday(m.g(2))}" },
+        r("hur länge (?:är det )?(?:kvar )?(?:till|tills) (.+)") { m -> holiday(m.g(1))?.let { "how long until $it" } },
+        r("hur många (dagar|veckor) (?:har gått )?sedan (.+)|hur många (dagar|veckor) sen (.+)|hur länge sedan (?:var )?(.+)") { m ->
+            "how many ${if ((m.g(1) + m.g(3)) == "veckor") "weeks" else "days"} since ${dayOrHoliday(m.g(2) + m.g(4) + m.g(5))}" },
+        r("(?:när|vilken dag) (?:är|infaller|blir|kommer) (.+?)(?: i år| nästa år)?") { m ->
+            holiday(m.g(1))?.let { "when is $it" + if (m.value.endsWith("nästa år")) " next year" else "" } },
+        // Sunrise and sunset.
+        r("(?:när|vilken tid) (?:går|gick|kommer) solen upp(.*)|(?:när|vilken tid) är soluppgången(.*)|när (?:gryr det|blir det ljust)(.*)") { m -> "when is sunrise ${slot(m.g(1) + m.g(2) + m.g(3))}" },
+        r("(?:när|vilken tid) (?:går|gick) solen ner(.*)|(?:när|vilken tid) är solnedgången(.*)|när blir det mörkt(.*)") { m -> "when is sunset ${slot(m.g(1) + m.g(2) + m.g(3))}" },
+        // Spelling.
+        r("hur stavas (?:ordet )?(.+)|hur stavar (?:man|du) (?:till )?(?:ordet )?(.+)|stava (?:till )?(?:ordet )?(.+)") { m -> "how do you spell ${asSaid(m.g(1) + m.g(2) + m.g(3))}" },
+        // Things to remember.
+        r("vad kommer du ihåg|vad har jag (?:sagt|bett) (?:åt )?dig att komma ihåg", "what do you remember"),
+        r("vad kommer du ihåg om (.+)") { m -> "what do you remember about my ${asSaid(m.g(1))}" },
+        r("kom ihåg att ((?:jag|min|mitt|mina|vi|vår|vårt|våra) .+)") { m -> "remember that ${asSaid(m.g(1))}" },
+        r("glöm allt(?: du kommer ihåg| jag har sagt)?", "forget everything"),
+        r("glöm (?:att |det om )?(.+)") { m -> if (pronoun(m.g(1))) null else "forget ${asSaid(m.g(1))}" },
+        // Translating.
+        r("hur säger (?:man|du) (.+) på (\\p{L}+)|vad (?:heter|betyder) (.+) på (\\p{L}+)|översätt (.+) till (\\p{L}+)") { m ->
+            language(m.g(2) + m.g(4) + m.g(6))?.let { "how do you say ${asSaid(m.g(1) + m.g(3) + m.g(5))} in $it" } },
+        // What this phone is playing.
+        r("vad (?:spelas|spelar du|spelar telefonen)(?: nu| just nu)?|vad är det som spelas(?: nu)?", "what's playing"),
         // Notes and lists.
         r("(?:lägg till|lägg|sätt upp|skriv upp|skriv) (.+?) (?:på|i|till) (?:min |mina )?(\\p{L}*list(?:an|a|or)?(?: .+)?)") { m -> "add ${asSaid(m.g(1))} to my ${asSaid(m.g(2))} list" },
         r("(?:skapa|gör|starta|börja)(?: en)?(?: ny)? lista(?: (?:som heter|med namnet|kallad|för))? (.+)|(?:skapa|gör|starta|börja)(?: en)?(?: ny)? (\\p{L}+lista)|ny (\\p{L}+lista)") { m ->
@@ -494,5 +553,7 @@ object Swedish : Language("sv") {
         // Apps and search.
         r("(?:öppna|starta)(?: appen)? (.+)") { m -> "open ${asSaid(m.g(1))}" },
         r("(?:sök|googla|leta)(?: på nätet| på internet| på google)?(?: efter| på| upp)? (.+)") { m -> "search for ${asSaid(m.g(1))}" },
+        // A question about my own things, which something remembered may answer.
+        r("(?:var|vad|när|vem|vilken|vilket|vilka|hur) .*(?<!\\p{L})(?:min|mitt|mina|jag|vi|vår|vårt|våra|mig)(?!\\p{L}).*") { m -> "what do you remember about my ${asSaid(m.value)}" },
     ) }
 }

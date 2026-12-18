@@ -228,8 +228,30 @@ object Italian : Language("it") {
         return slot(if (Regex("^(?:alle|all'|a |ad |verso|mezzogiorno|mezzanotte|domani|stasera|oggi|tra|fra|il |la |lunedì|martedì|mercoledì|giovedì|venerdì|sabato|domenica)").containsMatchIn(t)) t else "alle $t")
     }
 
+    override val holidayNames = mapOf(
+        "vigilia di natale" to "christmas eve",
+        "natale" to "christmas",
+        "santo stefano" to "boxing day",
+        "ultimo dell'anno|san silvestro|notte di san silvestro" to "new year's eve",
+        "capodanno|primo dell'anno" to "new year's day",
+        "halloween" to "halloween",
+        "san valentino" to "valentine's day",
+        "pesce d'aprile|primo aprile" to "april fool's day",
+        "san patrizio" to "st patrick's day",
+        "pasqua" to "easter",
+        "venerdì santo" to "good friday",
+        "pasquetta|lunedì dell'angelo" to "easter monday",
+        "festa della mamma" to "mother's day",
+        "festa del papà" to "father's day",
+        "ringraziamento|giorno del ringraziamento" to "thanksgiving",
+        "black friday" to "black friday",
+    )
+    override val languageNames = mapOf("inglese" to "english", "italiano" to "italian", "tedesco" to "german", "francese" to "french", "spagnolo" to "spanish", "portoghese" to "portuguese", "olandese" to "dutch", "svedese" to "swedish", "norvegese" to "norwegian", "danese" to "danish", "finlandese" to "finnish", "polacco" to "polish", "russo" to "russian", "ucraino" to "ukrainian", "giapponese" to "japanese", "cinese" to "chinese", "coreano" to "korean", "arabo" to "arabic", "greco" to "greek", "turco" to "turkish", "latino" to "latin", "catalano" to "catalan")
+
     override val rules by lazy { listOf(
         r("annulla|lascia stare|lascia perdere|niente|non importa|dimentica|basta così|no grazie|zitto|silenzio|ciao ciao|arrivederci|è tutto|nient'altro", "never mind"),
+        r("quant[ie] (?:cose|articoli|voci|elementi) (?:ci sono )?(?:sulla|nella) (?:mia )?(lista(?: della| delle| dei| degli| del| di| per)? .+|lista|spesa)") { m -> "how many items on my ${listEn(m.g(1))}" },
+        r("(?:cosa|che cosa|che) c(?:'| )è (?:sulla|nella) (?:mia )?(lista(?: della| delle| dei| degli| del| di| per)? .+|lista|spesa)|(?:leggi|leggimi) (?:la )?(?:mia )?(lista(?: della| delle| dei| degli| del| di| per)? .+|lista|spesa)") { m -> "what's on my ${listEn(m.g(1) + m.g(2))}" },
         r("stop|basta|fermati|ferma", "stop"),
 
         // Timers.
@@ -368,6 +390,44 @@ object Italian : Language("it") {
             val who = m.g(1).replace(Regex(" (?:al|sul) (?:cellulare|fisso|lavoro|ufficio)$"), "")
             "call ${asSaid(who)}" + if (m.value.contains("vivavoce")) " on speaker" else "" },
 
+        // Lists on Nextcloud: read them, tick things off, take things off.
+        r("cosa (?:devo|dobbiamo) (?:comprare|prendere)(?: al supermercato)?", "what do i need"),
+        r("(?:togli|rimuovi|elimina|cancella|leva) (.+?) dalla (?:mia )?(lista(?: della| delle| dei| degli| del| di| per)? .+|lista|spesa)") { m -> "remove ${asSaid(m.g(1))} from my ${listEn(m.g(2))}" },
+        r("(?:spunta|barra|depenna) (.+?)(?: (?:sulla|dalla|nella) (?:mia )?(lista(?: della| delle| dei| degli| del| di| per)? .+|lista|spesa))?|segna (.+?) come (?:fatto|fatta|fatti|comprato|comprata|comprati|preso|presa)(?: (?:sulla|nella) (?:mia )?(lista(?: della| delle| dei| degli| del| di| per)? .+|lista|spesa))?") { m ->
+            val item = m.g(1) + m.g(3); if (pronoun(item)) null else "cross ${asSaid(item)} off my ${listEn(m.g(2) + m.g(4))}" },
+        // Stopwatch.
+        r("(?:ferma|stoppa|blocca|spegni)(?: il)? cronometro", "stop the stopwatch"),
+        r("(?:a che punto è|quanto segna|cosa segna) il cronometro|da quanto (?:va|gira) il cronometro", "what's the stopwatch at"),
+        r("(?:avvia|fai partire|inizia|metti|attiva)(?: un| il)? cronometro|cronometro", "start a stopwatch"),
+        // Where I parked.
+        r("(?:ricorda|ricordati|salva|segna) dove (?:ho parcheggiato|ho lasciato (?:la macchina|l(?:'| )auto)|parcheggio)|ho parcheggiato(?: la macchina| l(?:'| )auto)?(?: qui| qua)?|ho lasciato la macchina qui", "i parked here"),
+        r("ho parcheggiato(?: la macchina| l(?:'| )auto)? (.+)") { m -> "i parked ${asSaid(m.g(1))}" },
+        r("dove (?:ho parcheggiato|ho lasciato (?:la macchina|l(?:'| )auto))|dov(?:'| )è (?:la mia|la) (?:macchina|auto)|trova la mia (?:macchina|auto)", "where did i park"),
+        r("(?:portami|guidami|riportami) (?:alla|fino alla) (?:mia )?(?:macchina|auto)", "take me to my car"),
+        // Days until.
+        r("quant[ie] (giorni|settimane|notti) (?:mancano |ci sono |restano |rimangono )?(?:fino )?(?:a |al |alla |allo |all(?:'| )|ad |prima di )(.+)") { m ->
+            "how many ${if (m.g(1) == "settimane") "weeks" else if (m.g(1) == "notti") "sleeps" else "days"} until ${dayOrHoliday(m.g(2))}" },
+        r("quanto (?:tempo )?manca (?:a |al |alla |allo |all(?:'| )|ad |fino a )(.+)") { m -> holiday(m.g(1))?.let { "how long until $it" } },
+        r("quant[ie] (giorni|settimane) (?:sono passat[ie] )?(?:da |dal |dalla |dall(?:'| ))(.+)|quanto tempo è passato (?:da |dal |dalla |dall(?:'| ))(.+)") { m ->
+            "how many ${if (m.g(1) == "settimane") "weeks" else "days"} since ${dayOrHoliday(m.g(2) + m.g(3))}" },
+        r("(?:quando (?:è|cade)|che giorno (?:è|cade)) (.+?)(?: quest(?:'| )anno| l(?:'| )anno prossimo)?") { m ->
+            holiday(m.g(1))?.let { "when is $it" + if (m.value.endsWith("anno prossimo")) " next year" else "" } },
+        // Sunrise and sunset.
+        r("(?:a che ora|quando) (?:sorge|sorgerà) il sole(.*)|(?:a che ora|quando) è l(?:'| )alba(.*)|(?:a che ora|quando) fa giorno(.*)") { m -> "when is sunrise ${slot(m.g(1) + m.g(2) + m.g(3))}" },
+        r("(?:a che ora|quando) (?:tramonta|tramonterà) il sole(.*)|(?:a che ora|quando) è il tramonto(.*)|(?:a che ora|quando) fa buio(.*)") { m -> "when is sunset ${slot(m.g(1) + m.g(2) + m.g(3))}" },
+        // Spelling.
+        r("come si (?:scrive|scrivono) (?:la parola )?(.+)|(?:fai lo spelling di|fammi lo spelling di|sillaba) (?:la parola )?(.+)") { m -> "how do you spell ${asSaid(m.g(1) + m.g(2))}" },
+        // Things to remember.
+        r("cosa (?:ricordi|ti ricordi)|cosa ti ho detto(?: di ricordare)?", "what do you remember"),
+        r("cosa (?:sai|ricordi) (?:su|di) (.+)") { m -> "what do you remember about my ${asSaid(m.g(1))}" },
+        r("(?:ricorda|ricordati) che (.+)") { m -> "remember that ${asSaid(m.g(1))}" },
+        r("dimentica tutto(?: quello che (?:sai|ti ho detto))?", "forget everything"),
+        r("dimentica (?:che |quello che ti ho detto su )?(.+)") { m -> if (pronoun(m.g(1))) null else "forget ${asSaid(m.g(1))}" },
+        // Translating.
+        r("come si dice (.+) in (\\p{L}+)|traduci (.+) in (\\p{L}+)|cosa (?:vuol dire|significa) (.+) in (\\p{L}+)") { m ->
+            language(m.g(2) + m.g(4) + m.g(6))?.let { "how do you say ${asSaid(m.g(1) + m.g(3) + m.g(5))} in $it" } },
+        // What this phone is playing.
+        r("cosa (?:sta suonando|c(?:'| )è in riproduzione|sto ascoltando|suona)(?: adesso| ora)?", "what's playing"),
         // Notes and lists.
         r("(?:aggiungi|metti|scrivi|segna) (.+?) (?:alla|nella|sulla) (?:mia )?(lista(?: della| delle| dei| degli| del| di)? .+|spesa)") { m ->
             "add ${asSaid(m.g(1))} to my ${asSaid(m.g(2)).let { if (it.equals("spesa", true)) "lista della spesa" else it }} list" },
@@ -410,5 +470,7 @@ object Italian : Language("it") {
         // Apps and search.
         r("(?:fai partire|aprire|lancia|aprimi|avvia|apri)(?: l'applicazione| applicazione| l'app| app)? (.+)") { m -> "open ${asSaid(m.g(1))}" },
         r("(?:ricerca|cercami|google|cerca|trova)(?: su (?:internet|google|il web))? (.+)") { m -> "search for ${asSaid(m.g(1))}" },
+        // A question about my own things, which something remembered may answer.
+        r("(?:dove|cosa|che cosa|che|quando|chi|quale|quali|quanto|quanti|com(?:'| )?è) .*(?<!\\p{L})(?:mio|mia|miei|mie|io|ho|noi|nostro|nostra|nostri|mi)(?!\\p{L}).*") { m -> "what do you remember about my ${asSaid(m.value)}" },
     ) }
 }

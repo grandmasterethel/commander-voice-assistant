@@ -224,6 +224,25 @@ object French : Language("fr") {
         return t.trim()
     }
 
+    override val holidayNames = mapOf(
+        "veille de noël|réveillon de noël|réveillon" to "christmas eve",
+        "noël" to "christmas",
+        "saint sylvestre|réveillon du nouvel an" to "new year's eve",
+        "nouvel an|jour de l'an|premier de l'an" to "new year's day",
+        "halloween" to "halloween",
+        "saint valentin" to "valentine's day",
+        "poisson d'avril|premier avril" to "april fool's day",
+        "saint patrick" to "st patrick's day",
+        "pâques" to "easter",
+        "vendredi saint" to "good friday",
+        "lundi de pâques" to "easter monday",
+        "fête des mères" to "mother's day",
+        "fête des pères" to "father's day",
+        "thanksgiving" to "thanksgiving",
+        "black friday" to "black friday",
+    )
+    override val languageNames = mapOf("anglais" to "english", "français" to "french", "allemand" to "german", "espagnol" to "spanish", "italien" to "italian", "portugais" to "portuguese", "néerlandais" to "dutch", "hollandais" to "dutch", "suédois" to "swedish", "norvégien" to "norwegian", "danois" to "danish", "finnois" to "finnish", "polonais" to "polish", "russe" to "russian", "ukrainien" to "ukrainian", "japonais" to "japanese", "chinois" to "chinese", "coréen" to "korean", "arabe" to "arabic", "grec" to "greek", "turc" to "turkish", "latin" to "latin", "catalan" to "catalan", "breton" to "welsh")
+
     override val rules by lazy { listOf(
         // Never mind.
         r("annule|laisse tomber|rien|oublie|oublie ça|c'est bon|ça ira|non merci|rien du tout|tais toi|silence|ferme la|au revoir|à plus|merci c'est tout|c'est tout", "never mind"),
@@ -371,6 +390,47 @@ object French : Language("fr") {
             val who = m.g(1).replace(Regex(" (?:sur son|sur le|au) (?:portable|mobile|fixe|travail|bureau)$"), "")
             "call ${asSaid(who)}" + if (m.value.contains("haut parleur")) " on speaker" else "" },
 
+        r("combien (?:d'articles|de choses|d'éléments|de trucs) (?:il y a |y a t il |sont |reste t il )?(?:sur|dans) (?:ma |la |mes |les )?(liste(?: (?:de |des |d'|du |pour )?.+)?|courses)") { m -> "how many items on my ${listEn(m.g(1))}" },
+        // Lists on Nextcloud: read them, tick things off, take things off.
+        r("(?:qu'est ce qu'il y a|qu'y a t il|il y a quoi|qu'est ce que j'ai|c'est quoi) (?:sur|dans) (?:ma |la |mes |les )?(liste(?: (?:de |des |d'|du |pour )?.+)?|courses)|(?:lis|lit|lire)(?: moi)? (?:ma |la |mes |les )?(liste(?: (?:de |des |d'|du |pour )?.+)?|courses)") { m -> "what's on my ${listEn(m.g(1) + m.g(2))}" },
+        r("qu'est ce que (?:je dois|j'ai besoin d'|on doit|il faut) (?:acheter|prendre)(?: au magasin| au supermarché)?", "what do i need"),
+        r("(?:enlève|retire|supprime|efface|ôte) (.+?) (?:de|des|du) (?:ma |la |mes |les )?(liste(?: (?:de |des |d'|du |pour )?.+)?|courses)") { m -> "remove ${asSaid(m.g(1))} from my ${listEn(m.g(2))}" },
+        r("(?:coche|raye|barre) (.+?)(?: (?:sur|de|dans) (?:ma |la |mes |les )?(liste(?: (?:de |des |d'|du |pour )?.+)?|courses))?|marque (.+?) comme (?:fait|faite|faits|acheté|achetée|achetés)(?: (?:sur|dans) (?:ma |la )?(liste(?: (?:de |des |d'|du |pour )?.+)?|courses))?") { m ->
+            val item = m.g(1) + m.g(3); if (pronoun(item)) null else "cross ${asSaid(item)} off my ${listEn(m.g(2) + m.g(4))}" },
+        // Stopwatch.
+        r("(?:arrête|stoppe|stop|coupe)(?: le)? chrono(?:mètre)?", "stop the stopwatch"),
+        r("(?:où en est|que dit|qu'indique|combien indique) le chrono(?:mètre)?|depuis combien de temps (?:tourne le chrono(?:mètre)?|le chrono(?:mètre)? tourne)", "what's the stopwatch at"),
+        r("(?:lance|démarre|commence|mets|déclenche)(?: un| le)? chrono(?:mètre)?|chrono(?:mètre)?", "start a stopwatch"),
+        // Where I parked.
+        r("(?:souviens toi|rappelle toi|retiens|note|enregistre|mémorise) (?:de )?(?:l'endroit )?où (?:je me suis garée?|je suis garée?|j'ai garé (?:la|ma) voiture|je me gare)|je (?:me suis|suis) garée?(?: ici)?|j'ai garé (?:la|ma) voiture(?: ici)?", "i parked here"),
+        r("je (?:me suis|suis) garée? (.+)|j'ai garé (?:la|ma) voiture (.+)") { m -> "i parked ${asSaid(m.g(1) + m.g(2))}" },
+        r("où (?:est ce que )?(?:je me suis garée?|je suis garée?|j'ai garé (?:la|ma) voiture|j'ai laissé (?:la|ma) voiture)|où est (?:ma|la) voiture|trouve ma voiture", "where did i park"),
+        r("(?:emmène|ramène|guide|conduis) moi (?:à|jusqu'à|vers) (?:ma|la) voiture", "take me to my car"),
+        // Days until.
+        r("combien (?:de|d') ?(jours|semaines|dodos|nuits) (?:reste t il |il reste |encore )?(?:avant|jusqu'à) (.+)|dans combien de (jours|semaines) (?:est|c'est|sera|tombe|arrive) (.+)") { m ->
+            val unit = m.g(1) + m.g(3)
+            "how many ${if (unit == "semaines") "weeks" else if (unit == "dodos" || unit == "nuits") "sleeps" else "days"} until ${dayOrHoliday(m.g(2) + m.g(4))}" },
+        r("combien de temps (?:reste t il |il reste |encore )?(?:avant|jusqu'à) (.+)") { m -> holiday(m.g(1))?.let { "how long until $it" } },
+        r("(?:il y a )?combien de (jours|semaines) (?:depuis|que) (.+)|il y a combien de (jours|semaines) (?:était|c'était) (.+)") { m ->
+            "how many ${if ((m.g(1) + m.g(3)) == "semaines") "weeks" else "days"} since ${dayOrHoliday(m.g(2) + m.g(4))}" },
+        r("(?:quand (?:est|tombe|sera|c'est)|c'est quand|quel jour (?:est|tombe|sera)) (.+?)(?: cette année| l'année prochaine)?") { m ->
+            holiday(m.g(1))?.let { "when is $it" + if (m.value.endsWith("l'année prochaine")) " next year" else "" } },
+        // Sunrise and sunset.
+        r("(?:à quelle heure|quand) (?:se lève|va se lever|se lèvera) le soleil(.*)|(?:à quelle heure|quand) (?:est|a lieu) le lever du soleil(.*)|lever du soleil(.*)|(?:à quelle heure|quand) (?:fait il|il fait) jour(.*)") { m -> "when is sunrise ${slot(m.g(1) + m.g(2) + m.g(3) + m.g(4))}" },
+        r("(?:à quelle heure|quand) (?:se couche|va se coucher|se couchera) le soleil(.*)|(?:à quelle heure|quand) (?:est|a lieu) le coucher du soleil(.*)|coucher du soleil(.*)|(?:à quelle heure|quand) (?:fait il|il fait|est ce qu'il fait) nuit(.*)") { m -> "when is sunset ${slot(m.g(1) + m.g(2) + m.g(3) + m.g(4))}" },
+        // Spelling.
+        r("comment (?:s'écrit|on écrit|épelle t on|on épelle|épeler|écrire) (?:le mot )?(.+)|épelle(?: moi)? (?:le mot )?(.+)") { m -> "how do you spell ${asSaid(m.g(1) + m.g(2))}" },
+        // Things to remember.
+        r("(?:de )?quoi (?:te souviens tu|tu te souviens)|qu'est ce que tu (?:sais|retiens|as retenu)|qu'est ce que je t'ai dit(?: de retenir)?", "what do you remember"),
+        r("qu'est ce que tu sais (?:sur|de) (.+)") { m -> "what do you remember about my ${asSaid(m.g(1))}" },
+        r("(?:retiens|souviens toi|rappelle toi|mémorise) (?:que |qu')(.+)") { m -> "remember that ${asSaid(m.g(1))}" },
+        r("oublie tout(?: ce que (?:tu sais|je t'ai dit))?", "forget everything"),
+        r("oublie (?:que |qu'|ce que je t'ai dit sur )?(.+)") { m -> if (pronoun(m.g(1)) || m.g(1) == "tout ça") null else "forget ${asSaid(m.g(1))}" },
+        // Translating.
+        r("comment (?:dit on|on dit|dire) (.+) en (\\p{L}+)|tradui[st] (.+) en (\\p{L}+)|(?:que veut dire|c'est quoi) (.+) en (\\p{L}+)") { m ->
+            language(m.g(2) + m.g(4) + m.g(6))?.let { "how do you say ${asSaid(m.g(1) + m.g(3) + m.g(5))} in $it" } },
+        // What this phone is playing.
+        r("qu'est ce qui (?:passe|joue)(?: en ce moment| maintenant)?|qu'est ce que (?:ça|ca) joue|qu'est ce qu'on écoute(?: en ce moment)?", "what's playing"),
         // Notes and lists.
         r("(?:ajoute|mets|rajoute|note) (.+?) (?:à|a|dans|sur) (?:ma |la |mes |les )?(liste (?:de |des |d'|du )?.+|courses)") { m ->
             "add ${asSaid(m.g(1))} to my ${asSaid(m.g(2))} list" },
@@ -412,5 +472,7 @@ object French : Language("fr") {
         // Websites, apps, search.
         r("(?:démarrer|démarre|affiche|ouvrir|lancer|ouvre|lance)(?: l'application| l'appli| l'app| application| appli)? (.+)") { m -> "open ${asSaid(m.g(1))}" },
         r("(?:rechercher|recherche|chercher|cherche|google|trouve)(?: moi)?(?: sur (?:internet|le web|google))? (.+)") { m -> "search for ${asSaid(m.g(1))}" },
+        // A question about my own things, which something remembered may answer.
+        r("(?:où|que|qu'est ce que|quel|quelle|quels|quelles|quand|qui|combien|c'est quoi) .*(?<!\\p{L})(?:mon|ma|mes|je|j|nous|notre|nos|moi|m)(?!\\p{L}).*") { m -> "what do you remember about my ${asSaid(m.value)}" },
     ) }
 }

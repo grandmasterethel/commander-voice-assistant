@@ -85,12 +85,57 @@ object PlaceWatch {
         return Found("point", "${spot.lat},${spot.lon}", spot.name ?: place.trim(), listOf(spot))
     }
 
+    /** A reminder's place near a route: the reminder, where the place is, and how far it is from the route. */
+    class OnTheWay(val reminder: JSONObject, val spot: Places.Spot, val offRoute: Double)
+
+    /**
+     * The "near" reminder whose place is closest to [line] (a route), within [maxOff] metres of it and not at either
+     * end (arriving there sets the reminder off anyway). Looks along the route with OpenStreetMap's search as well as
+     * at the places already watched. Blocking.
+     */
+    fun onTheWay(c: Context, line: List<Places.Spot>, maxOff: Double): OnTheWay? = onTheWay(all(c), line, maxOff)
+
+    /** [onTheWay] over the given reminders, with [search] for the places along the route (separate for tests). */
+    internal fun onTheWay(
+        reminders: List<JSONObject>, line: List<Places.Spot>, maxOff: Double,
+        search: (String, List<Places.Spot>) -> List<Places.Spot> = ::searchAlong,
+    ): OnTheWay? {
+        if (line.size < 2) return null
+        val start = line.first(); val end = line.last()
+        var best: OnTheWay? = null
+        for (o in reminders.filter { it.getString("type") == "near" }.take(4)) {
+            val candidates = ArrayList<Places.Spot>()
+            o.optJSONArray("points")?.let { a -> for (i in 0 until a.length()) a.getJSONArray(i).let { p -> candidates += Places.Spot(p.getDouble(0), p.getDouble(1), null) } }
+            val query = when (o.optString("mode")) { "kind" -> KINDS[o.getString("value")]; "name" -> o.getString("value"); else -> null }
+            if (query != null) candidates += search(query, line)
+            for (s in candidates) {
+                if (Places.distance(s, start) < 400 || Places.distance(s, end) < 400) continue
+                val off = Places.distanceToLine(s, line)
+                if (off <= maxOff && (best == null || off < best.offRoute)) best = OnTheWay(o, s, off)
+            }
+        }
+        return best
+    }
+
+    /** Matches for [query] in the box around a route (skipped for very long routes, where the box is too big to search). */
+    private fun searchAlong(query: String, line: List<Places.Spot>): List<Places.Spot> {
+        val pad = 0.01
+        val minLat = line.minOf { it.lat } - pad; val maxLat = line.maxOf { it.lat } + pad
+        val minLon = line.minOf { it.lon } - pad; val maxLon = line.maxOf { it.lon } + pad
+        if (maxLat - minLat > 1.5 || maxLon - minLon > 1.5) return emptyList()
+        val body = Net.get("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=50&bounded=1&viewbox=$minLon,$maxLat,$maxLon,$minLat&q=${java.net.URLEncoder.encode(query, "UTF-8")}")
+            ?: return emptyList()
+        val arr = runCatching { JSONArray(body) }.getOrNull() ?: return emptyList()
+        return (0 until arr.length()).map { arr.getJSONObject(it) }
+            .map { Places.Spot(it.getString("lat").toDouble(), it.getString("lon").toDouble(), it.optString("name").ifEmpty { null }) }
+    }
+
     /** Matches for [query] within about [SEARCH_M] of [here], nearest first. */
     private fun search(query: String, here: Places.Spot): List<Places.Spot> {
         val dLat = SEARCH_M / 111_000.0
         val dLon = dLat / Math.cos(Math.toRadians(here.lat)).coerceAtLeast(0.2)
         val box = "${here.lon - dLon},${here.lat + dLat},${here.lon + dLon},${here.lat - dLat}"
-        val body = Net.get("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=40&bounded=1&viewbox=$box&q=${Uri.encode(query)}")
+        val body = Net.get("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=40&bounded=1&viewbox=$box&q=${java.net.URLEncoder.encode(query, "UTF-8")}")
             ?: return emptyList()
         val arr = runCatching { JSONArray(body) }.getOrNull() ?: return emptyList()
         return (0 until arr.length()).map { arr.getJSONObject(it) }

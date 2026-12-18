@@ -114,6 +114,8 @@ class AppResolver(private val context: Context) {
         const val WAZE = "com.waze"
         /** Vela Maps (FOSS, no Google services): takes Google's navigation and directions links, with the travel mode. */
         const val VELA = "app.vela"
+        /** Vela or one of its own builds side by side with it (app.vela.dev, app.vela.debug): all read the same links. */
+        fun isVela(pkg: String?) = pkg != null && (pkg == VELA || pkg.startsWith("$VELA."))
         const val FUTO_VOICE = "org.futo.voiceinput"
         private const val ACTION_CREATE_NOTE = "android.intent.action.CREATE_NOTE"
         private val NOTES_LIKE = Regex(
