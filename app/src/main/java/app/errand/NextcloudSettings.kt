@@ -60,6 +60,7 @@ object NextcloudSettings {
         val lines = listOfNotNull(
             tr(R.string.nc_connected_as, a.server.removePrefix("https://").removePrefix("http://"), a.login),
             "",
+            features?.pantry?.let { tr(R.string.nc_found_pantry, it.size) } ?: tr(R.string.nc_no_pantry),
             features?.shopping?.let { tr(R.string.nc_found_shopping, it.size) } ?: tr(R.string.nc_no_shopping),
             tr(R.string.nc_found_tasks, features?.tasks?.size ?: 0),
             if (features?.notes == true) tr(R.string.nc_notes_found) else tr(R.string.nc_no_notes),

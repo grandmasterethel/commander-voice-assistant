@@ -202,13 +202,16 @@ internal fun CommandExecutor.note(c: Command.Note): Outcome {
 
 /** Blocking: runs in [CommandExecutor.background]. */
 private fun toNextcloud(a: Nextcloud.Account, t: NextcloudLists.Target, c: Command.Note): CommandExecutor.Outcome {
-    val listName = when (t) { is NextcloudLists.Target.Shopping -> t.name; is NextcloudLists.Target.Task -> t.name; else -> "" }
+    val listName = when (t) {
+        is NextcloudLists.Target.Shopping -> t.name; is NextcloudLists.Target.Pantry -> t.name; is NextcloudLists.Target.Task -> t.name; else -> ""
+    }
         .ifEmpty { c.title.orEmpty() }
     return try {
         when (t) {
             is NextcloudLists.Target.Shopping ->
                 if (Nextcloud.addShopping(a, t.id, c.text) == Nextcloud.Added.ALREADY) CommandExecutor.Outcome(tr(R.string.nc_already_on, c.text, listName))
                 else CommandExecutor.Outcome(tr(R.string.nc_added_to, c.text, listName))
+            is NextcloudLists.Target.Pantry -> { Nextcloud.addPantry(a, t.id, c.text); CommandExecutor.Outcome(tr(R.string.nc_added_to, c.text, listName)) }
             is NextcloudLists.Target.Task -> { Nextcloud.addTask(a, t.href, c.text); CommandExecutor.Outcome(tr(R.string.nc_added_to, c.text, listName)) }
             is NextcloudLists.Target.NoteItem -> { Nextcloud.appendToNote(a, t.title, c.text); CommandExecutor.Outcome(tr(R.string.nc_added_to, c.text, t.title)) }
             is NextcloudLists.Target.NewNote -> {

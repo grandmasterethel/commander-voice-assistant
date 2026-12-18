@@ -803,4 +803,7 @@
     <string name="prefcat_lists">Listor</string>
     <string name="pref_shopping_list_title">Inköpslista</string>
     <string name="pref_todo_list_title">Att göra-lista</string>
+    <string name="nc_pantry_list">Pantry: %1$s</string>
+    <string name="nc_found_pantry">Pantry: %1$d listor</string>
+    <string name="nc_no_pantry">Pantry: finns inte på servern</string>
 </resources>

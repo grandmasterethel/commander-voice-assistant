@@ -899,4 +899,7 @@
     <string name="prefcat_lists">Lists</string>
     <string name="pref_shopping_list_title">Shopping list</string>
     <string name="pref_todo_list_title">To-do list</string>
+    <string name="nc_pantry_list">Pantry: %1$s</string>
+    <string name="nc_found_pantry">Pantry: %1$d lists</string>
+    <string name="nc_no_pantry">Pantry: not on this server</string>
 </resources>

@@ -803,4 +803,7 @@
     <string name="prefcat_lists">Lijsten</string>
     <string name="pref_shopping_list_title">Boodschappenlijst</string>
     <string name="pref_todo_list_title">Takenlijst</string>
+    <string name="nc_pantry_list">Pantry: %1$s</string>
+    <string name="nc_found_pantry">Pantry: %1$d lijsten</string>
+    <string name="nc_no_pantry">Pantry: niet op deze server</string>
 </resources>

@@ -8,6 +8,8 @@ object NextcloudLists {
     sealed interface Target {
         /** A Shopping List list. */
         data class Shopping(val id: Long, val name: String) : Target
+        /** A Pantry checklist. */
+        data class Pantry(val id: String, val name: String) : Target
         /** A CalDAV task list (Nextcloud Tasks). */
         data class Task(val href: String, val name: String) : Target
         /** Add "- item" to the Nextcloud note called [title] (or start it). */
@@ -30,6 +32,7 @@ object NextcloudLists {
         }
         if (chosen != null) return chosen
         // A list named like one on the server: "add nails to the hardware list" → the "Hardware" list.
+        features?.pantry?.firstOrNull { Nextcloud.sameName(it.name, title) }?.let { return Target.Pantry(it.id, it.name) }
         features?.shopping?.firstOrNull { Nextcloud.sameName(it.title, title) }?.let { return Target.Shopping(it.id, it.title) }
         features?.tasks?.firstOrNull { Nextcloud.sameName(it.name, title) }?.let { return Target.Task(it.href, it.name) }
         return if (notesInNextcloud) Target.NoteItem(title) else null
@@ -39,6 +42,9 @@ object NextcloudLists {
     fun decode(pref: String, features: Nextcloud.Features?): Target? = when {
         pref.startsWith("sl:") -> pref.removePrefix("sl:").toLongOrNull()?.let { id ->
             Target.Shopping(id, features?.shopping?.firstOrNull { it.id == id }?.title ?: "")
+        }
+        pref.startsWith("pantry:") -> pref.removePrefix("pantry:").let { id ->
+            Target.Pantry(id, features?.pantry?.firstOrNull { it.id == id }?.name ?: "")
         }
         pref.startsWith("dav:") -> pref.removePrefix("dav:").let { href ->
             Target.Task(href, features?.tasks?.firstOrNull { it.href == href }?.name ?: "")

@@ -557,13 +557,17 @@ class SettingsFragment : PreferenceFragmentCompat() {
         fillWithOther(Prefs.NOTES_APP, nc + apps.notesApps(), tr(R.string.main_activ_ask_each_time), tr(R.string.main_activ_save_notes_with))
     }
 
-    /** Shopping and to-do lists on the connected Nextcloud: Shopping List lists and task lists, or "notes app". */
+    /** Shopping and to-do lists on the connected Nextcloud: Pantry, Shopping List and task lists, or "notes app". */
     private fun fillLists() {
         val p = Prefs(requireContext())
         val f = p.ncFeatures
         findPreference<Preference>("lists_category")?.isVisible = p.ncConnected && f != null
         if (!p.ncConnected || f == null) return
-        val shopping = f.shopping.orEmpty().map { "sl:${it.id}" to it.title }
+        val pantry = f.pantry.orEmpty().let { l ->
+            val houses = l.map { it.household }.distinct().size
+            l.map { "pantry:${it.id}" to tr(R.string.nc_pantry_list, if (houses > 1 && it.household.isNotEmpty()) "${it.household}: ${it.name}" else it.name) }
+        }
+        val shopping = pantry + f.shopping.orEmpty().map { "sl:${it.id}" to it.title }
         val tasks = f.tasks.map { "dav:${it.href}" to tr(R.string.nc_task_list, it.name) }
         fun fill(key: String, options: List<Pair<String, String>>) = findPreference<ListPreference>(key)?.apply {
             entries = (listOf(tr(R.string.nc_list_notes_app)) + options.map { it.second }).toTypedArray()

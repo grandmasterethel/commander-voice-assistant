@@ -813,4 +813,7 @@
     <string name="prefcat_lists">Liste</string>
     <string name="pref_shopping_list_title">Lista della spesa</string>
     <string name="pref_todo_list_title">Cose da fare</string>
+    <string name="nc_pantry_list">Pantry: %1$s</string>
+    <string name="nc_found_pantry">Pantry: %1$d liste</string>
+    <string name="nc_no_pantry">Pantry: non presente su questo server</string>
 </resources>

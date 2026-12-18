@@ -78,6 +78,7 @@ class NextcloudTest {
         shopping = listOf(Nextcloud.ShoppingList(3, "Groceries"), Nextcloud.ShoppingList(9, "Hardware")),
         tasks = listOf(Nextcloud.TaskList("/dav/tasks/", "Tasks"), Nextcloud.TaskList("/dav/packing/", "Packing")),
         notes = true,
+        pantry = listOf(Nextcloud.PantryList("a1b2", "Groceries", "Home"), Nextcloud.PantryList("c3", "Costco", "Home")),
     )
 
     @Test fun shoppingGoesToTheChosenList() {
@@ -151,5 +152,20 @@ class NextcloudTest {
         assertTrue(request.contains("\nDepth: 1\n"))
         assertTrue(request.contains("\nAuthorization: Basic dG9tOnNlY3JldA==\n"))
         assertTrue(request.endsWith("</d:propfind>"))
+    }
+
+    @Test fun pantryLists() {
+        val json = """{"ocs":{"meta":{"status":"ok","statuscode":200},"data":[{"id":"a1b2","name":"Groceries","household":"Home"}]}}"""
+        val l = Nextcloud.parsePantryLists(json)
+        assertEquals(listOf("a1b2" to "Groceries"), l.map { it.id to it.name })
+        assertEquals("Home", l[0].household)
+    }
+
+    @Test fun pantryChosenAndByName() {
+        assertEquals(Target.Pantry("a1b2", "Groceries"), NextcloudLists.target("Shopping list", "Milk", "pantry:a1b2", "", features, false))
+        assertEquals(Target.Pantry("c3", "Costco"), NextcloudLists.target("Costco list", "Paper towels", "", "", features, false))
+        val back = Nextcloud.Features.fromJson(features.toJson())!!
+        assertEquals(listOf("a1b2", "c3"), back.pantry!!.map { it.id })
+        assertNull(Nextcloud.Features.fromJson(Nextcloud.Features(null, emptyList(), false).toJson())!!.pantry)
     }
 }

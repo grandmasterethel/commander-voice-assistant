@@ -95,7 +95,7 @@ class Prefs(context: Context) {
     val ncConnected get() = ncAccount != null
     /** What the server offered when last asked (lists and Notes). */
     val ncFeatures get() = Nextcloud.Features.fromJson(sp.getString(NC_FEATURES, null))
-    /** Where shopping and to-do items go: "" (the notes app), "sl:<list id>" (Shopping List) or "dav:<href>" (a task list). */
+    /** Where shopping and to-do items go: "" (the notes app), "pantry:<id>" (Pantry), "sl:<list id>" (Shopping List) or "dav:<href>" (a task list). */
     val shoppingList get() = sp.getString(SHOPPING_LIST, "")!!
     val todoList get() = sp.getString(TODO_LIST, "")!!
     /** Not in the offline build or at the Offline privacy level, which promise no network requests. */

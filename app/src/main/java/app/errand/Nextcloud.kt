@@ -18,6 +18,8 @@ import javax.xml.parsers.DocumentBuilderFactory
  * The user's own Nextcloud: lists and notes that Commander adds to without opening an app.
  *  - Shopping lists in the Shopping List server app (github.com/otherworld-dev/Shopping-List, its OCS API), which reads one spoken
  *    line ("2 litres of milk") itself and can be shared with a household.
+ *  - Checklists in Pantry (github.com/chenasraf/nextcloud-pantry), through its shopping-list API, made for apps that
+ *    add items; Pantry has its own Android and iPhone apps for the household.
  *  - Task lists (Nextcloud Tasks, or any CalDAV list of to-dos), written as VTODOs over CalDAV.
  *  - Nextcloud Notes: new notes, and items added to a note named like the list.
  * Signs in with Nextcloud's Login Flow v2 (the browser gives Commander an app password), or a typed app password.
@@ -170,20 +172,25 @@ object Nextcloud {
 
     class ShoppingList(val id: Long, val title: String)
     class TaskList(val href: String, val name: String)
+    /** A Pantry checklist; [household] is the Pantry "house" it belongs to. */
+    class PantryList(val id: String, val name: String, val household: String)
 
     /** What this Nextcloud offers Commander: kept in settings so the lists can be chosen without asking it each time. */
-    class Features(val shopping: List<ShoppingList>?, val tasks: List<TaskList>, val notes: Boolean) {
+    class Features(val shopping: List<ShoppingList>?, val tasks: List<TaskList>, val notes: Boolean, val pantry: List<PantryList>? = null) {
         fun toJson(): String = JSONObject()
             .put("shopping", shopping?.let { l -> JSONArray(l.map { JSONObject().put("id", it.id).put("title", it.title) }) })
             .put("tasks", JSONArray(tasks.map { JSONObject().put("href", it.href).put("name", it.name) }))
-            .put("notes", notes).toString()
+            .put("notes", notes)
+            .put("pantry", pantry?.let { l -> JSONArray(l.map { JSONObject().put("id", it.id).put("name", it.name).put("household", it.household) }) })
+            .toString()
 
         companion object {
             fun fromJson(s: String?): Features? = runCatching {
                 val o = JSONObject(s ?: return null)
                 val sh = o.optJSONArray("shopping")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) }.map { ShoppingList(it.getLong("id"), it.getString("title")) } }
                 val t = o.getJSONArray("tasks").let { a -> (0 until a.length()).map { a.getJSONObject(it) }.map { TaskList(it.getString("href"), it.getString("name")) } }
-                Features(sh, t, o.optBoolean("notes"))
+                val pa = o.optJSONArray("pantry")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) }.map { PantryList(it.getString("id"), it.getString("name"), it.optString("household")) } }
+                Features(sh, t, o.optBoolean("notes"), pa)
             }.getOrNull()
         }
     }
@@ -199,11 +206,29 @@ object Nextcloud {
             val r = call("${a.server}/ocs/v2.php/cloud/capabilities?format=json", "GET", a)
             r.code == 200 && JSONObject(r.body).getJSONObject("ocs").getJSONObject("data").getJSONObject("capabilities").has("notes")
         }.getOrDefault(false)
-        return Features(shopping, tasks, notes)
+        val pantry = runCatching {
+            val r = call("${a.server}$PANTRY_API/lists", "GET", a)
+            if (r.code != 200) null else parsePantryLists(r.body)
+        }.getOrNull()
+        return Features(shopping, tasks, notes, pantry)
     }
 
     /** The Shopping List app's API (OCS only, as its own Android app uses it); answers come as {"ocs":{"data":…}}. */
     private const val SHOPPING_API = "/ocs/v2.php/apps/shopping_list/api/v1"
+
+    /** Pantry's API for apps that add to shopping lists (OCS). */
+    private const val PANTRY_API = "/ocs/v2.php/apps/pantry/api/shoppinglist/v1"
+
+    internal fun parsePantryLists(json: String): List<PantryList> {
+        val a = ocsData(json) as JSONArray
+        return (0 until a.length()).map { a.getJSONObject(it) }.map { PantryList(it.getString("id"), it.getString("name"), it.optString("household")) }
+    }
+
+    /** An item on a Pantry checklist. Pantry takes [text] as the item's name. */
+    fun addPantry(a: Account, listId: String, text: String) {
+        val body = JSONObject().put("items", JSONArray().put(JSONObject().put("raw", text).put("source", JSONObject().put("app", "Commander"))))
+        check(call("${a.server}$PANTRY_API/lists/${enc(listId)}/items", "POST", a, body.toString()))
+    }
 
     private fun ocsData(json: String): Any = JSONObject(json).getJSONObject("ocs").get("data")
 
