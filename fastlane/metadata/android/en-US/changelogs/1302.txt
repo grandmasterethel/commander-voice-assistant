@@ -1,0 +1,5 @@
+- Nextcloud: lists, notes and Pantry as the shopping list, sorted by aisle. Lists are read out, counted and ticked off by voice.
+- Song recognition: "what song is this".
+- Taxis and ride apps: "call me a cab", "get me a taxi to Times Square".
+- A "remind me at" place on your route is offered as a stop.
+- Stopwatch, parking, days until, sunrise and sunset, spelling, translating, and remembering things you tell it.
