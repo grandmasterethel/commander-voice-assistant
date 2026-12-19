@@ -23,7 +23,10 @@ class Extras(private val now: () -> LocalDateTime) {
     private val rideApps = setOf("uber", "lyft", "curb", "bolt", "cabify")
 
     /** "Call me a cab", "get me a taxi to Times Square", "I need a ride to 123 Fake St", "order an Uber". */
-    fun ride(lower: String, clean: String): Command? {
+    fun ride(lower0: String, clean0: String): Command? {
+        // "Book a cab for me", "call a taxi for us": who it is for, not where.
+        val forMe = Regex(" for (?:me|us|myself)(?= to | for |$)", ic)
+        val lower = lower0.replace(forMe, ""); val clean = clean0.replace(forMe, "")
         val patterns = listOf(
             Regex("^(?:can you |could you |please )?(?:call|get|order|book|find|hail|send|grab)(?: me| us)? (?:a |an )?$rideWord(?: ride)?(?: (?:to|for) (.+))?$"),
             Regex("^(?:i|we)(?: need| want| would like|'d like| need to get) (?:a |an )?$rideWord(?: ride)?(?: (?:to|for) (.+))?$"),

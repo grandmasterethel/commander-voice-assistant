@@ -35,6 +35,8 @@ class RideLanguagesTest {
             "Take me to the airport in a taxi" to RideHail("the airport"),
             "book a ride to the hotel" to RideHail("the hotel"),
             "Uber to Main Street" to RideHail("Main Street", "uber"),
+            "Book a cab for me" to RideHail(null),
+            "Call a taxi for us to the station" to RideHail("the station"),
         ))
         val parser = p(null)
         // Still a phone call, navigation and the car.
