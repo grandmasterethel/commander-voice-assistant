@@ -119,6 +119,65 @@ internal fun CommandExecutor.stopwatch(c: Command.Stopwatch): Outcome {
     }
 }
 
+// ---------- Taxis and ride apps ----------
+
+/**
+ * "Call me a cab": opens the ride app (named in the request, chosen in settings, or the first installed). Uber and
+ * Lyft take the destination, found on the map, so the ride is ready to confirm; the others open for it to be typed in.
+ * Nothing is booked: the app asks the user to confirm, with the price.
+ */
+internal fun CommandExecutor.rideHail(c: Command.RideHail): Outcome {
+    val installed = AppResolver.RIDE.keys.filter { apps.isInstalled(it) }
+    val named = c.app?.let { w -> AppResolver.RIDE.entries.firstOrNull { it.value == w }?.key }
+    val pkg = when {
+        named != null -> named.takeIf { apps.isInstalled(it) }
+            ?: return Outcome(tr(R.string.ride_app_not_installed, apps.label(named) ?: c.app.replaceFirstChar { it.uppercase() }), kind = Kind.FAILED)
+        prefs.rideApp.isNotEmpty() && apps.isInstalled(prefs.rideApp) -> prefs.rideApp
+        else -> installed.firstOrNull() ?: return Outcome(tr(R.string.ride_no_app), kind = Kind.FAILED)
+    }
+    val name = apps.label(pkg) ?: pkg
+    val dest = c.destination?.let { d ->
+        when (d.lowercase()) {
+            "home", "my house", "my home", "the house" -> prefs.homeAddress.ifEmpty { null }
+            "work", "my work", "the office", "my office", "my job" -> prefs.workAddress.ifEmpty { null }
+            else -> d
+        }
+    }
+    val launch = context.packageManager.getLaunchIntentForPackage(pkg)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        ?: return Outcome(tr(R.string.ride_no_app), kind = Kind.FAILED)
+    if (dest == null) {
+        start(launch)
+        return Outcome(if (c.destination != null) tr(R.string.ride_opening_set_dest, name, c.destination) else tr(R.string.ride_opening, name), speak = false, closeNow = true)
+    }
+    if ((pkg != AppResolver.UBER && pkg != AppResolver.LYFT) || !prefs.onlineLookups) {
+        start(launch)
+        return Outcome(tr(R.string.ride_opening_set_dest, name, c.destination ?: dest), speak = false, closeNow = true)
+    }
+    return background {
+        val here = if (has(Manifest.permission.ACCESS_FINE_LOCATION) || has(Manifest.permission.ACCESS_COARSE_LOCATION))
+            Places.current(context, maxAgeMs = 5 * 60_000L, timeoutMs = 4_000L) else null
+        val spot = runCatching { Places.geocode(dest, here) }.getOrNull()
+        val link = spot?.let { rideLink(pkg, it, dest) }
+        if (link != null && handled(link)) start(link) else start(launch)
+        Outcome(
+            if (link != null) tr(R.string.ride_to, name, c.destination ?: dest) else tr(R.string.ride_opening_set_dest, name, c.destination ?: dest),
+            speak = false, closeNow = true,
+        )
+    }
+}
+
+/** Uber's and Lyft's own links for a ride from where the phone is to [to]. */
+private fun rideLink(pkg: String, to: Places.Spot, label: String): Intent? {
+    fun e(s: String): String = Uri.encode(s)
+    val uri = when (pkg) {
+        AppResolver.UBER -> "uber://?action=setPickup&pickup=my_location&dropoff[latitude]=${to.lat}&dropoff[longitude]=${to.lon}" +
+            "&dropoff[nickname]=${e(label)}&dropoff[formatted_address]=${e(label)}"
+        AppResolver.LYFT -> "lyft://ridetype?id=lyft&destination[latitude]=${to.lat}&destination[longitude]=${to.lon}"
+        else -> return null
+    }
+    return Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+}
+
 // ---------- Parking ----------
 
 private const val PARK_KEY = "parking"

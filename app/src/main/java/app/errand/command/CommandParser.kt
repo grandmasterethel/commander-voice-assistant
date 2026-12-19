@@ -50,6 +50,7 @@ class CommandParser(
             ?: extras.daysUntil(lower)
             ?: extras.sun(lower)
             ?: extras.spell(lower)
+            ?: extras.ride(lower, clean)
             ?: rules.volume(num)
             ?: timer(num)
             ?: alarm(clean, num)

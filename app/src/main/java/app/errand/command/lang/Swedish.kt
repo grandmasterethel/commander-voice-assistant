@@ -311,10 +311,16 @@ object Swedish : Language("sv") {
     )
     override val languageNames = mapOf("engelska" to "english", "svenska" to "swedish", "tyska" to "german", "franska" to "french", "spanska" to "spanish", "italienska" to "italian", "portugisiska" to "portuguese", "nederländska" to "dutch", "holländska" to "dutch", "danska" to "danish", "norska" to "norwegian", "finska" to "finnish", "isländska" to "icelandic", "polska" to "polish", "ryska" to "russian", "ukrainska" to "ukrainian", "japanska" to "japanese", "kinesiska" to "chinese", "koreanska" to "korean", "arabiska" to "arabic", "grekiska" to "greek", "turkiska" to "turkish", "latin" to "latin")
 
+    private val HOMES = setOf("hem", "hemma", "mig")
+
     override val rules by lazy { listOf(
         r("glöm det|strunta i det|avbryt|ingenting|det var inget|nej tack|hej då|hejdå|det var allt|det var bara det|tack det var allt|håll tyst|tyst med dig", "never mind"),
         r("hur många (?:saker|grejer|varor|punkter) (?:står|finns|är det) (?:på|i) (?:min |mitt |mina |vår |den )?((?:\\p{L}+ )*?\\p{L}*list(?:an|a|or)?(?: .+)?)") { m -> "how many items on my ${listEn(m.g(1))}" },
         r("stopp|stoppa|sluta|tyst", "stop"),
+
+        // Taxis and ride apps.
+        r("(?:ring|beställ|boka|skaffa|fixa|ordna)(?: mig| oss| åt mig| åt oss)? (?:en )?(taxi|uber|lyft|bolt|bil|skjuts)(?: (?:till|hem till) (.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
+        r("(?:jag|vi) (?:behöver|vill ha|skulle vilja ha|vill beställa) (?:en )?(taxi|uber|lyft|bolt|skjuts)(?: (?:till|hem till) (.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
 
         // Timers.
         r("(?:sätt|ställ|starta|gör|skapa)$ME(?: en| ett)? (?:timer|äggklocka|nedräkning)(?: på| för| om| i)? (.+?)(?: (?:för|till) (.+))?") { m ->

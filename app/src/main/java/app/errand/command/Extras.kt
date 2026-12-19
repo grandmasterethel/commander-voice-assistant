@@ -17,6 +17,32 @@ class Extras(private val now: () -> LocalDateTime) {
         return if (n.isEmpty()) "Shopping list" else cap(n) + " list"
     }
 
+    // ---------- Taxis and ride apps ----------
+
+    private val rideWord = "(?:cab|taxi|taxicab|ride|car|uber|lyft|curb|bolt|cabify)"
+    private val rideApps = setOf("uber", "lyft", "curb", "bolt", "cabify")
+
+    /** "Call me a cab", "get me a taxi to Times Square", "I need a ride to 123 Fake St", "order an Uber". */
+    fun ride(lower: String, clean: String): Command? {
+        val patterns = listOf(
+            Regex("^(?:can you |could you |please )?(?:call|get|order|book|find|hail|send|grab)(?: me| us)? (?:a |an )?$rideWord(?: ride)?(?: (?:to|for) (.+))?$"),
+            Regex("^(?:i|we)(?: need| want| would like|'d like| need to get) (?:a |an )?$rideWord(?: ride)?(?: (?:to|for) (.+))?$"),
+            Regex("^(?:(?:can you |could you |please )?(?:call|get|order|book|find|send|grab)(?: me| us)?|(?:i|we)(?: need| want|'d like)) (?:a |an )?$rideWord(?: ride)? (home)$"),
+            Regex("^(?:take|get) (?:me|us) to (.+?) (?:in|by|with|on) (?:a |an )?$rideWord$"),
+            Regex("^(?:open )?(?:uber|lyft|curb|bolt) (?:me )?to (.+)$"),
+        )
+        for (p in patterns) {
+            val m = p.find(lower) ?: continue
+            val word = Regex("\\b(uber|lyft|curb|bolt|cabify)\\b").find(lower.substring(0, m.groups[1]?.range?.first ?: lower.length))?.value
+            // "Get me a car" alone is too wide (a car on the map, a rental): only with a place or a ride word.
+            if (Regex("\\bcar\\b").containsMatchIn(lower) && m.groups[1] == null && !Regex("\\b(?:cab|taxi|ride|uber|lyft)\\b").containsMatchIn(lower)) return null
+            val dest = m.groups[1]?.let { g -> clean.substring(g.range.first.coerceAtMost(clean.length), (g.range.last + 1).coerceAtMost(clean.length)).trim().removeSuffix(".").ifBlank { null } }
+            if (dest != null && dest.lowercase() in setOf("me", "us", "here")) return null
+            return Command.RideHail(dest, word?.takeIf { it in rideApps })
+        }
+        return null
+    }
+
     // ---------- Lists ----------
 
     fun lists(lower: String): Command? {

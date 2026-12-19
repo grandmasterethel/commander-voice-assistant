@@ -117,6 +117,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         fillApps(Prefs.PODCAST_APP, apps.podcastApps(), tr(R.string.main_activ_first_podcast_app))
         fillApps(Prefs.SONG_ID_APP, apps.songIdApps(), tr(R.string.song_id_first_installed))
         fillApps(Prefs.MAPS_APP, apps.mapsApps(), tr(R.string.main_activ_google_maps_if_installed))
+        fillApps(Prefs.RIDE_APP, apps.rideApps(), tr(R.string.ride_first_installed))
         fillApps(Prefs.CLOCK_APP, apps.clockApps(), tr(R.string.main_activ_system_default))
         fillApps(Prefs.CAMERA_APP, apps.cameraApps(), tr(R.string.main_activ_system_default))
         fillWithOther(Prefs.GALLERY_APP, apps.galleryApps(), tr(R.string.main_activ_google_photos_if_installed), tr(R.string.pref_gallery_app_title)) { apps.launcherApps() }

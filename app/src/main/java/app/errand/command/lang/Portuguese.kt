@@ -279,11 +279,17 @@ object Portuguese : Language("pt") {
     )
     override val languageNames = mapOf("inglês" to "english", "português" to "portuguese", "alemão" to "german", "francês" to "french", "espanhol" to "spanish", "italiano" to "italian", "holandês" to "dutch", "neerlandês" to "dutch", "sueco" to "swedish", "norueguês" to "norwegian", "dinamarquês" to "danish", "finlandês" to "finnish", "polaco" to "polish", "polonês" to "polish", "russo" to "russian", "ucraniano" to "ukrainian", "japonês" to "japanese", "chinês" to "chinese", "coreano" to "korean", "árabe" to "arabic", "grego" to "greek", "turco" to "turkish", "latim" to "latin", "catalão" to "catalan")
 
+    private val HOMES = setOf("casa", "minha casa")
+
     override val rules by lazy { listOf(
         r("deixa pra lá|deixa para lá|deixa|esquece|esqueça|cancela|cancelar|nada|não importa|tchau|até logo|até mais|é só isso|só isso|era só isso|cala a boca|cala te|fica quieto|obrigado é tudo", "never mind"),
         r("quantos (?:itens|artigos|produtos) (?:há |tem |estão )?na (?:minha )?(lista(?: de| do| da| para)? .+|lista)|quantas coisas (?:há |tem |estão )?na (?:minha )?(lista(?: de| do| da| para)? .+|lista)") { m -> "how many items on my ${listEn(m.g(1) + m.g(2))}" },
         r("(?:lembra te|lembre se|memoriza|memorize|guarda|grava) (?:de )?que (.+)") { m -> "remember that ${asSaid(m.g(1))}" },
         r("para|pare|parar|chega|stop|basta", "stop"),
+
+        // Taxis and ride apps.
+        r("(?:chama|chame|pede|peça|pedir|reserva|reserve|arranja|arranje|consegue|consiga)(?:-me|-nos| me| nos)? (?:um |uma )?(táxi|taxi|uber|lyft|bolt|carro|boleia|corrida)(?: (?:para|pra|até) (?:os |as |o |a )?(.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
+        r("(?:preciso de|precisamos de|quero|queremos) (?:um |uma )?(táxi|taxi|uber|lyft|bolt|carro|boleia|corrida)(?: (?:para|pra|até) (?:os |as |o |a )?(.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
 
         // Timers.
         r("$SET(?: (?:um|o))? $TIMER(?: (?:de|para|pra|por|em) | )(.+?)(?: (?:para|pra) (?:o |a |os |as )(.+))?") { m ->

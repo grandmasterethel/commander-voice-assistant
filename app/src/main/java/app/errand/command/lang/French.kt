@@ -243,10 +243,17 @@ object French : Language("fr") {
     )
     override val languageNames = mapOf("anglais" to "english", "français" to "french", "allemand" to "german", "espagnol" to "spanish", "italien" to "italian", "portugais" to "portuguese", "néerlandais" to "dutch", "hollandais" to "dutch", "suédois" to "swedish", "norvégien" to "norwegian", "danois" to "danish", "finnois" to "finnish", "polonais" to "polish", "russe" to "russian", "ukrainien" to "ukrainian", "japonais" to "japanese", "chinois" to "chinese", "coréen" to "korean", "arabe" to "arabic", "grec" to "greek", "turc" to "turkish", "latin" to "latin", "catalan" to "catalan", "breton" to "welsh")
 
+    private val HOMES = setOf("maison", "la maison", "moi", "chez moi")
+
     override val rules by lazy { listOf(
         // Never mind.
         r("annule|laisse tomber|rien|oublie|oublie ça|c'est bon|ça ira|non merci|rien du tout|tais toi|silence|ferme la|au revoir|à plus|merci c'est tout|c'est tout", "never mind"),
         r("stop|arrête|arrête toi", "stop"),
+
+        // Taxis and ride apps.
+        r("(?:appelle|appelez|commande|commandez|réserve|réservez|trouve|trouvez)(?:-moi|-nous| moi| nous)? (?:un |une )?(taxi|uber|lyft|bolt|vtc|voiture)(?: (?:pour (?:aller )?|jusqu'|vers )(?:à |au |aux |à la |chez )?(.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
+        r("(?:j'ai|on a|nous avons) besoin d'(?:un |une )?(taxi|uber|lyft|bolt|vtc|voiture)(?: (?:pour (?:aller )?|jusqu'|vers )(?:à |au |aux |à la |chez )?(.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
+        r("(?:je|nous) (?:veux|voudrais|voulons|voudrions) (?:un |une )?(taxi|uber|lyft|bolt|vtc)(?: (?:pour (?:aller )?|jusqu'|vers )(?:à |au |aux |à la |chez )?(.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
 
         // Timers.
         r("(?:programme|enclenche|commence|démarrer|démarre|active|ajoute|lancer|mettre|lance|règle|mets|crée|fais|met)(?: moi)? (?:un |une |le )?(?:minuteur|minuterie|compte à rebours|chrono|timer)(?: (?:de|pour|sur) | d'| )(.+?)(?: pour (?:le |la |les |l')?(.+))?") { m ->

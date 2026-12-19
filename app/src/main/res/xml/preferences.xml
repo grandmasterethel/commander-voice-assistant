@@ -75,6 +75,7 @@
             </PreferenceCategory>
             <PreferenceCategory app:title="@string/prefcat_everyday" app:iconSpaceReserved="false">
                 <ListPreference app:key="maps_app" app:title="@string/pref_maps_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
+                <ListPreference app:key="ride_app" app:title="@string/pref_ride_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
                 <ListPreference app:key="clock_app" app:title="@string/pref_clock_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
                 <ListPreference app:key="camera_app" app:title="@string/pref_camera_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
                 <ListPreference app:key="gallery_app" app:title="@string/pref_gallery_app_title" app:defaultValue="" app:iconSpaceReserved="false" />

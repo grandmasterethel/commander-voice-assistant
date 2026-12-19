@@ -117,6 +117,9 @@ sealed interface Command {
 
     // ---- Small helpers ----
     data class Stopwatch(val action: StopwatchAction) : Command
+    /** "Call me a cab", "get me an Uber to Times Square": [destination] as said (null: none given), [app] a ride app
+     *  named in the request ("uber", "lyft"; null: the chosen one). */
+    data class RideHail(val destination: String?, val app: String? = null) : Command
     /** [save]: "I parked here" ([note]: "on level 3"); otherwise "where did I park?" ([go]: "take me to my car"). */
     data class Parking(val save: Boolean, val note: String? = null, val go: Boolean = false) : Command
     /** "How many days until Christmas?" ([since]: "…since"); [name] as it should be said ("Christmas"). [weeks]: answer in weeks. */

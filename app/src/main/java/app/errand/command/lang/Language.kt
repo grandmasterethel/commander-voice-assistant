@@ -236,6 +236,16 @@ abstract class Language(val code: String) {
             else -> asSaid(n) + " list"
         }
     }
+    /**
+     * A ride request in the English the parser takes: [word] the ride word said ("taxi", "uber"; an app's name keeps
+     * it), [dest] the place or "" for none, home when it is one of [homes].
+     */
+    protected fun rideEn(word: String, dest: String, homes: Set<String> = emptySet()): String {
+        val app = word.trim().lowercase().takeIf { it in setOf("uber", "lyft", "bolt", "curb", "cabify") }
+        val d = dest.trim().removeSuffix(".").let { if (it.lowercase() in homes) "home" else it }
+        return "get me ${if (app == "uber") "an uber" else "a ${app ?: "taxi"}"}" + if (d.isNotEmpty()) " to ${if (d == "home") d else asSaid(d)}" else ""
+    }
+
     /** "It", "that": a reminder that just went off, not a list item. */
     protected fun pronoun(s: String) = s.trim() in setOf("det", "den", "dem", "detta", "es", "das", "sie", "het", "dat", "ze", "le", "la", "les", "ça", "ca",
         "lo", "li", "questo", "quello", "eso", "esto", "o", "a", "isso", "isto")

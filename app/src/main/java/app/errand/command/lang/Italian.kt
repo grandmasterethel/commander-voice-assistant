@@ -248,11 +248,17 @@ object Italian : Language("it") {
     )
     override val languageNames = mapOf("inglese" to "english", "italiano" to "italian", "tedesco" to "german", "francese" to "french", "spagnolo" to "spanish", "portoghese" to "portuguese", "olandese" to "dutch", "svedese" to "swedish", "norvegese" to "norwegian", "danese" to "danish", "finlandese" to "finnish", "polacco" to "polish", "russo" to "russian", "ucraino" to "ukrainian", "giapponese" to "japanese", "cinese" to "chinese", "coreano" to "korean", "arabo" to "arabic", "greco" to "greek", "turco" to "turkish", "latino" to "latin", "catalano" to "catalan")
 
+    private val HOMES = setOf("casa", "a casa", "casa mia")
+
     override val rules by lazy { listOf(
         r("annulla|lascia stare|lascia perdere|niente|non importa|dimentica|basta così|no grazie|zitto|silenzio|ciao ciao|arrivederci|è tutto|nient'altro", "never mind"),
         r("quant[ie] (?:cose|articoli|voci|elementi) (?:ci sono )?(?:sulla|nella) (?:mia )?(lista(?: della| delle| dei| degli| del| di| per)? .+|lista|spesa)") { m -> "how many items on my ${listEn(m.g(1))}" },
         r("(?:cosa|che cosa|che) c(?:'| )è (?:sulla|nella) (?:mia )?(lista(?: della| delle| dei| degli| del| di| per)? .+|lista|spesa)|(?:leggi|leggimi) (?:la )?(?:mia )?(lista(?: della| delle| dei| degli| del| di| per)? .+|lista|spesa)") { m -> "what's on my ${listEn(m.g(1) + m.g(2))}" },
         r("stop|basta|fermati|ferma", "stop"),
+
+        // Taxis and ride apps.
+        r("(?:chiamami|chiamaci|chiama|prenotami|prenota|ordinami|ordina|trovami|trova)(?: un)? (taxi|uber|lyft|bolt|passaggio)(?: (?:fino alla|fino al|fino a|per|alla|allo|al|a|in) (.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
+        r("(?:ho bisogno di|abbiamo bisogno di|voglio|vogliamo|vorrei|vorremmo) un (taxi|uber|lyft|bolt|passaggio)(?: (?:fino alla|fino al|fino a|per|alla|allo|al|a|in) (.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
 
         // Timers.
         r("(?:fai partire|programma|impostami|aggiungi|imposta|mettimi|inizia|attiva|metti|avvia|fammi|crea)(?: un| il)? (?:timer|conto alla rovescia|countdown|cronometro)(?: (?:di|da|per) | )(.+?)(?: per (?:il |la |lo |i |le |gli |l')(.+))?") { m ->

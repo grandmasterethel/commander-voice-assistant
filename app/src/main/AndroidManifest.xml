@@ -107,6 +107,17 @@
         <package android:name="com.github.libretube" />
         <package android:name="com.google.android.apps.maps" />
         <package android:name="com.waze" />
+        <!-- Taxi and ride apps (AppResolver.RIDE) -->
+        <package android:name="com.ubercab" />
+        <package android:name="me.lyft.android" />
+        <package android:name="com.ridecharge.android.taximagic" />
+        <package android:name="ee.mtakso.client" />
+        <package android:name="taxi.android.client" />
+        <package android:name="com.cabify.rider" />
+        <package android:name="com.grabtaxi.passenger" />
+        <package android:name="com.didiglobal.passenger" />
+        <package android:name="com.olacabs.customer" />
+        <package android:name="com.careem.acma" />
         <package android:name="com.spotify.music" />
         <package android:name="com.google.android.apps.youtube.music" />
         <package android:name="com.google.android.youtube" />

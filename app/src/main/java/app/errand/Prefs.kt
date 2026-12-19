@@ -29,6 +29,7 @@ class Prefs(context: Context) {
     val podcastApp get() = sp.getString(PODCAST_APP, "")!!
     /** "What song is this?" opens this; empty: the first one installed. */
     val songIdApp get() = sp.getString(SONG_ID_APP, "")!!
+    val rideApp get() = sp.getString(RIDE_APP, "")!!
     val mapsApp get() = sp.getString(MAPS_APP, "")!!
     val clockApp get() = sp.getString(CLOCK_APP, "")!!
     val homeAddress get() = sp.getString(HOME_ADDRESS, "")!!.trim()
@@ -136,6 +137,7 @@ class Prefs(context: Context) {
         const val MUSIC_APP = "music_app"
         const val PODCAST_APP = "podcast_app"
         const val SONG_ID_APP = "song_id_app"
+        const val RIDE_APP = "ride_app"
         const val MAPS_APP = "maps_app"
         const val CLOCK_APP = "clock_app"
         const val HOME_ADDRESS = "home_address"

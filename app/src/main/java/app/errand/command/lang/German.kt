@@ -332,9 +332,16 @@ object German : Language("de") {
     )
     override val languageNames = mapOf("englisch" to "english", "englische" to "english", "deutsch" to "german", "deutsche" to "german", "französisch" to "french", "französische" to "french", "spanisch" to "spanish", "spanische" to "spanish", "italienisch" to "italian", "italienische" to "italian", "portugiesisch" to "portuguese", "niederländisch" to "dutch", "holländisch" to "dutch", "schwedisch" to "swedish", "norwegisch" to "norwegian", "dänisch" to "danish", "finnisch" to "finnish", "polnisch" to "polish", "russisch" to "russian", "ukrainisch" to "ukrainian", "tschechisch" to "czech", "ungarisch" to "hungarian", "japanisch" to "japanese", "chinesisch" to "chinese", "koreanisch" to "korean", "arabisch" to "arabic", "griechisch" to "greek", "türkisch" to "turkish", "latein" to "latin")
 
+    private val HOMES = setOf("hause", "haus", "heim", "zu hause", "nach hause")
+
     override val rules by lazy { listOf(
         r("abbrechen|vergiss es|egal|nichts|schon gut|nein danke|ruhe|sei still|tschüss|auf wiedersehen|das wars|das war's|das ist alles|nichts weiter|lass gut sein", "never mind"),
         r("stopp|stop|halt|hör auf|aufhören", "stop"),
+
+        // Taxis and ride apps.
+        r("(?:ruf$V|bestell$V|hol$V|besorg$V|buch$V|organisier$V)(?: mir| uns)? (?:ein(?:en)? )?(taxi|uber|lyft|bolt|fahrdienst)(?: (?:zu[mr]?|nach|bis zu[mr]?|zu der|zu dem) (.+?))?(?: an)?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
+        r("(?:ich|wir) (?:brauche|brauchen|möchte|möchten|will|wollen|hätte gern|hätten gern) (?:ein(?:en)? )?(taxi|uber|lyft|bolt|fahrt|mitfahrgelegenheit)(?: (?:zu[mr]?|nach|bis zu[mr]?) (.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
+        r("(?:bring$V|fahr$V) (?:mich|uns) mit (?:dem |einem )?(taxi|uber|lyft|bolt) (?:zu[mr]?|nach) (.+)") { m -> rideEn(m.g(1), m.g(2), HOMES) },
 
         // Timers.
         r("(?:stell|setz|start|mach|erstell|aktivier|programmier)$V$ME(?: einen| den| ein)? (?:timer|countdown|kurzzeitwecker|eieruhr)(?: (?:auf|für|von|über|mit) | )(.+?)(?: für (?:die|den|das|meine|meinen|mein) (.+?))?(?: ein| an)?") { m ->

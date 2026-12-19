@@ -244,11 +244,17 @@ object Spanish : Language("es") {
     )
     override val languageNames = mapOf("inglés" to "english", "español" to "spanish", "castellano" to "spanish", "alemán" to "german", "francés" to "french", "italiano" to "italian", "portugués" to "portuguese", "neerlandés" to "dutch", "holandés" to "dutch", "sueco" to "swedish", "noruego" to "norwegian", "danés" to "danish", "finlandés" to "finnish", "polaco" to "polish", "ruso" to "russian", "ucraniano" to "ukrainian", "japonés" to "japanese", "chino" to "chinese", "coreano" to "korean", "árabe" to "arabic", "griego" to "greek", "turco" to "turkish", "latín" to "latin", "catalán" to "catalan", "gallego" to "galician", "euskera" to "basque")
 
+    private val HOMES = setOf("casa", "mi casa")
+
     override val rules by lazy { listOf(
         r("cancela|cancelar|déjalo|olvídalo|nada|no importa|olvida|eso es todo|no gracias|cállate|silencio|adiós|hasta luego|ya está|nada más", "never mind"),
         r("cuántos (?:artículos|productos|elementos) (?:hay |tengo |quedan )?en (?:mi |la )?(lista(?: de la| del| de| para)? .+|lista|compra)|cuántas cosas (?:hay |tengo |quedan )?en (?:mi |la )?(lista(?: de la| del| de| para)? .+|lista|compra)") { m -> "how many items on my ${listEn(m.g(1) + m.g(2))}" },
         r("qué (?:hay|tengo|tenemos) en (?:mi |la )?(lista(?: de la| del| de| para)? .+|lista|compra)|(?:lee|léeme|leer) (?:mi |la )?(lista(?: de la| del| de| para)? .+|lista|compra)") { m -> "what's on my ${listEn(m.g(1) + m.g(2))}" },
         r("para|detente|basta|stop|alto|para ya", "stop"),
+
+        // Taxis and ride apps.
+        r("(?:pídeme|pide(?:nos)?|pídenos|llámame|llama(?:nos)?|consígueme|consigue|resérvame|reserva|búscame|busca)(?: un| una)? (taxi|uber|lyft|cabify|bolt|coche|carro)(?: (?:para ir a la|para ir al|para ir a|hasta la|hasta el|hasta|a la|al|a) (.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
+        r("(?:necesito|necesitamos|quiero|queremos) (?:un |una )?(taxi|uber|lyft|cabify|bolt|coche|carro|viaje)(?: (?:para ir a la|para ir al|para ir a|hasta la|hasta el|hasta|a la|al|a) (.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
 
         // Timers.
         r("(?:configura|establece|programa|empieza|arranca|inicia|activa|ponme|poner|crea|pon|haz)(?: un| el)? (?:temporizador|cronómetro|timer|contador|cuenta atrás|cuenta regresiva)(?: (?:de|para|por) | )(.+?)(?: para (?:el |la |los |las )(.+))?") { m ->

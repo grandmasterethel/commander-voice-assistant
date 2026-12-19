@@ -157,6 +157,7 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
             is Command.ListItemDone -> listItemDone(c)
             is Command.Stopwatch -> stopwatch(c)
             is Command.Parking -> parking(c)
+            is Command.RideHail -> rideHail(c)
             is Command.DaysUntil -> daysUntil(c)
             is Command.Sun -> sun(c)
             is Command.Spell -> spell(c)
@@ -440,7 +441,10 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
             chosen == AppResolver.WAZE -> Intent(Intent.ACTION_VIEW, Uri.parse("https://waze.com/ul?q=$enc&navigate=yes")).setPackage(AppResolver.WAZE)
             else -> Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$enc")).apply { chosen?.let { setPackage(it) } }
         }
-        if (handled(i)) start(i)
+        val ok = handled(i)
+        android.util.Log.i("Errand", "maps: chosen=${chosen ?: "-"} google=$useGoogle vela=$useVela${if (useVela) " ($velaPkg)" else ""} " +
+            "stop=${c.via != null} opens=${if (ok) i.`package` ?: "any" else "web"}")
+        if (ok) start(i)
         else {
             // No maps app at all: directions on the web.
             val mode = when (c.mode) { TravelMode.WALK -> "walking"; TravelMode.BIKE -> "bicycling"; TravelMode.TRANSIT -> "transit"; else -> "driving" }

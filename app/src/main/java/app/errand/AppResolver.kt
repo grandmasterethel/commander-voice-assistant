@@ -32,6 +32,9 @@ class AppResolver(private val context: Context) {
         chosen.takeIf { it.isNotEmpty() && isInstalled(it) } ?: KNOWN_PODCAST.firstOrNull { isInstalled(it) } ?: music.ifEmpty { null }
 
     /** Song recognition apps that are installed (Google's app only when it has its song search). */
+    /** Installed taxi and ride apps, in [RIDE]'s order. */
+    fun rideApps() = RIDE.keys.filter { isInstalled(it) }.mapNotNull { p -> label(p)?.let { App(p, it) } }
+
     fun songIdApps() = SONG_ID.keys.filter { isInstalled(it) && songIdIntent(it) != null }.mapNotNull { p -> label(p)?.let { App(p, it) } }
 
     /**
@@ -158,6 +161,21 @@ class AppResolver(private val context: Context) {
             "com.nextcloud.client",
         )
         /** Song recognition apps, in the order one is picked when none is chosen, and the action that starts listening. */
+        /** Taxi and ride apps, by package, with the word a request names each by. */
+        val RIDE = linkedMapOf(
+            UBER to "uber", LYFT to "lyft",
+            "com.ridecharge.android.taximagic" to "curb",
+            "ee.mtakso.client" to "bolt",
+            "taxi.android.client" to "free now",
+            "com.cabify.rider" to "cabify",
+            "com.grabtaxi.passenger" to "grab",
+            "com.didiglobal.passenger" to "didi",
+            "com.olacabs.customer" to "ola",
+            "com.careem.acma" to "careem",
+        )
+        const val UBER = "com.ubercab"
+        const val LYFT = "me.lyft.android"
+
         val SONG_ID = linkedMapOf<String, String?>(
             "com.mrsep.musicrecognizer" to null, // Audile (open source)
             "com.shazam.android" to "com.shazam.android.intent.actions.START_TAGGING",
