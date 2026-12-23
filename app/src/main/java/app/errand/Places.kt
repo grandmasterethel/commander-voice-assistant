@@ -4,7 +4,11 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
+import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Build
+import android.os.Bundle
+import android.os.Looper
 import android.net.Uri
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
@@ -41,8 +45,21 @@ object Places {
         var fresh: Location? = null
         val exec = Executors.newSingleThreadExecutor()
         try {
-            lm.getCurrentLocation(provider, null, exec) { fresh = it; latch.countDown() }
-            latch.await(timeoutMs, TimeUnit.MILLISECONDS)
+            if (Build.VERSION.SDK_INT >= 30) {
+                lm.getCurrentLocation(provider, null, exec) { fresh = it; latch.countDown() }
+                latch.await(timeoutMs, TimeUnit.MILLISECONDS)
+            } else {
+                // Android 10 calls all four of these, and crashes on any that isn't written out.
+                val listener = object : LocationListener {
+                    override fun onLocationChanged(l: Location) { fresh = l; latch.countDown() }
+                    @Deprecated("Android 10 still calls it") override fun onStatusChanged(p: String?, status: Int, extras: Bundle?) = Unit
+                    override fun onProviderEnabled(p: String) = Unit
+                    override fun onProviderDisabled(p: String) = latch.countDown()
+                }
+                @Suppress("DEPRECATION")
+                lm.requestSingleUpdate(provider, listener, Looper.getMainLooper())
+                try { latch.await(timeoutMs, TimeUnit.MILLISECONDS) } finally { lm.removeUpdates(listener) }
+            }
         } catch (_: SecurityException) {
         } finally { exec.shutdown() }
         return (fresh ?: last)?.let { Spot(it.latitude, it.longitude) }

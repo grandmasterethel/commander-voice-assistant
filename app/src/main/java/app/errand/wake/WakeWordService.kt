@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.os.Build
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
@@ -114,7 +115,9 @@ class WakeWordService : Service(), WakeBus.Client {
             return START_NOT_STICKY
         }
         try {
-            startForeground(Notifications.ID_WAKE, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+            // Android 10 has no microphone type, and lets any foreground service listen.
+            if (Build.VERSION.SDK_INT >= 30) startForeground(Notifications.ID_WAKE, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+            else startForeground(Notifications.ID_WAKE, notification())
         } catch (e: Exception) {
             // Started from the background without an exemption: ask the user for a tap instead.
             Notifications.postResume(this)

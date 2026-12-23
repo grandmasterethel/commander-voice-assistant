@@ -232,7 +232,7 @@ private fun CommandExecutor.itemsOf(s: StatusBarNotification): List<Item> {
     val reply = replyAction(n)
     x.getParcelableArray(Notification.EXTRA_MESSAGES)?.let { arr ->
         // A message with no sender is one you sent (e.g. an earlier reply); don't read those back.
-        val msgs = Notification.MessagingStyle.Message.getMessagesFromBundleArray(arr).filter { it.senderPerson != null }
+        val msgs = Compat.messages(arr).filter { it.senderPerson != null }
         if (msgs.isNotEmpty()) {
             val convo = x.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()
             return msgs.takeLast(3).map { m ->

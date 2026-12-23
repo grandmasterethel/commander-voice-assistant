@@ -22,7 +22,7 @@ android {
 
     defaultConfig {
         applicationId = "io.github.grandmasterethel.commander"
-        minSdk = 30
+        minSdk = 29
         targetSdk = 37
         versionCode = 140
         versionName = "1.4.0"

@@ -64,7 +64,7 @@ object Announcer {
 
     private fun newestMessageTime(n: Notification, fallback: Long): Long {
         val arr = n.extras.getParcelableArray(Notification.EXTRA_MESSAGES) ?: return fallback
-        return Notification.MessagingStyle.Message.getMessagesFromBundleArray(arr)
+        return Compat.messages(arr)
             .filter { it.senderPerson != null } // not your own replies
             .maxOfOrNull { it.timestamp } ?: 0L
     }

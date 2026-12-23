@@ -57,7 +57,7 @@ object BtAudio {
     private fun canConnect(context: Context) =
         app.errand.Compat.granted(context, Manifest.permission.BLUETOOTH_CONNECT)
 
-    // Routing to a headset needs Android 12's communication-device API; on Android 11 the device's own microphone is used.
+    // Routing to a headset needs Android 12's communication-device API; before that the device's own microphone is used.
     private fun device(am: AudioManager): AudioDeviceInfo? = if (Build.VERSION.SDK_INT < 31) null else am.availableCommunicationDevices.firstOrNull {
         it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || it.type == AudioDeviceInfo.TYPE_BLE_HEADSET
     }
