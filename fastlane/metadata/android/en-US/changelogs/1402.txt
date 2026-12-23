@@ -1,0 +1,2 @@
+- Watch (experimental): Commander for Wear OS, made for the Pixel Watch. A remote for your phone, with timers, alarms and sums of its own when the phone is away. Choose your watch in Settings › Watch.
+- Waymo joins the ride apps: "get me a Waymo".
