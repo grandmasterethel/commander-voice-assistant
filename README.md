@@ -36,14 +36,49 @@ Releases are signed with this certificate (SHA-256), which you can check with Ap
 
 ## On a watch (experimental)
 
+> **Test build: use at your own risk.** This has only been run on emulators, never on a real watch, and the Bluetooth connection between watch and phone hasn't been tried on real hardware. It may not connect, may stop working, or may miss things. **Don't rely on its timers and alarms** for anything that matters. It comes with no warranty.
+>
+> It's out now so people with a watch can try it. This is a first step: further support for watches is planned, guided by what testers report.
+
 Commander for Wear OS, made for the Pixel Watch, is a separate small app. Open it on the watch and speak:
 
 - **With your phone nearby** it's a remote. The watch sends your voice to the phone over an encrypted Bluetooth connection, and Commander on the phone understands it with its own speech model and does what you asked. Reply text appears on the watch. While the phone is locked, anything that would open an app has to wait until you unlock it; timers and alarms are set on the watch instead.
 - **Without your phone** the watch handles timers, alarms, sums, unit conversions, the time and date, its battery, coins and dice by itself. For this it uses the watch's own speech recognition, which on a Pixel Watch is Google's; Commander asks it to work offline, but can't guarantee that it does.
 
-The watch app has no internet permission. To set it up, download `commander-watch-….apk` from the latest release and install it on the watch with `adb` over wireless debugging (Obtainium on the phone can't install to a watch). Then on the phone open Commander's settings, tap **Watch** and choose yours. Only that one paired watch can send commands. Make Commander the phone's default assistant too, or Android won't let it open apps for the watch.
+The watch app has no internet permission. In languages other than English, the phone needs a downloaded speech model (Settings › Language and listening) to understand the watch; otherwise the watch uses its own speech recognition then too.
 
-It has only been tested on emulators so far, with a stand-in for the Bluetooth connection. Reports from real watches are welcome.
+### Installing it
+
+You need a Wear OS 3 or newer watch paired with your phone, Commander 1.4.0 or newer on the phone, and a computer with [adb](https://developer.android.com/tools/releases/platform-tools). Obtainium can't install to a watch.
+
+**On the watch**
+
+1. Open **Settings › System › About** (then **Versions** on some watches) and tap **Build number** seven times.
+2. In **Settings › Developer options**, turn on **ADB debugging** and **Wireless debugging**. The watch and computer must be on the same Wi-Fi.
+3. In **Wireless debugging**, tap **Pair new device**. It shows an address and a code.
+
+**On the computer**, with the addresses your watch shows (the one for connecting is on the main Wireless debugging screen, and its port is different):
+
+```
+adb pair 192.0.2.10:37000
+adb connect 192.0.2.10:41000
+adb -s 192.0.2.10:41000 install commander-watch-0.1.0.apk
+```
+
+**On the phone**
+
+4. Make Commander the default assistant, or Android won't let it open apps for the watch.
+5. In Commander's settings, tap **Watch**, allow Nearby devices, and choose your watch. Only that watch can send commands.
+
+Then open Commander on the watch, allow what it asks for, and speak. Turn **Wireless debugging** off again when you're done. To remove the app, uninstall it on the watch like any other.
+
+### Telling me how it went
+
+[Open an issue](https://github.com/grandmasterethel/commander-voice-assistant/issues/new) and say what worked as well as what didn't. Please include your watch model and Wear OS version, your phone model and Android version, and what you said and what happened. The most useful things to know:
+
+- Does it connect to your phone, and how long does that take?
+- Does it understand you, both with the phone nearby and with the phone's Bluetooth off?
+- Do timers and alarms ring, on your wrist and on the charger?
 
 ## What you can say
 
