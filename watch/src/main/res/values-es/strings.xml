@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="talk">Hablar</string>
+    <string name="stop">Parar</string>
+    <string name="connecting">Conectando con el teléfono…</string>
+    <string name="listening">Escuchando…</string>
+    <string name="listening_alone">Sin teléfono. Escuchando…</string>
+    <string name="needs_phone">Para eso hace falta el teléfono, y no está conectado.</string>
+    <string name="lost_phone">Se perdió la conexión con el teléfono antes de que respondiera.</string>
+    <string name="no_recognizer">Este reloj no reconoce la voz sin el teléfono.</string>
+    <string name="mic_needed">Commander necesita el micrófono para oírte.</string>
+    <string name="mic_busy">No pude abrir el micrófono.</string>
+    <string name="alarm">Alarma</string>
+    <string name="alarm_set">Alarma puesta en el reloj: %1$s, %2$s.</string>
+    <string name="alarm_set_repeating">Alarma repetida puesta en el reloj: %1$s. Próxima: %2$s.</string>
+    <string name="time_passed">Esa hora ya ha pasado.</string>
+    <string name="timers_off">Temporizadores del reloj cancelados.</string>
+    <string name="alarms_off">Alarma del reloj desactivada.</string>
+    <string name="no_timers">No hay temporizadores en el reloj.</string>
+    <string name="no_alarms">No hay alarmas en el reloj.</string>
+    <string name="rings_channel">Temporizadores y alarmas</string>
+</resources>

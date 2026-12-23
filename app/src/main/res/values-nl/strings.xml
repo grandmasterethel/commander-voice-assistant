@@ -903,4 +903,15 @@
     <string name="ride_opening">Ik open %1$s.</string>
     <string name="ride_opening_set_dest">Ik open %1$s. Vul daar %2$s in als bestemming.</string>
     <string name="ride_to">Ik open %1$s met een rit naar %2$s. Controleer daar de prijs en bevestig.</string>
+    <string name="pref_watch_title">Horloge</string>
+    <string name="watch_summary_off">Uit. Tik om een horloge met Commander te kiezen.</string>
+    <string name="watch_summary_on">%1$s kan deze telefoon opdrachten geven.</string>
+    <string name="watch_choose">Welk horloge mag Commander op deze telefoon gebruiken?</string>
+    <string name="watch_off">Geen</string>
+    <string name="watch_none_paired">Geen gekoppelde apparaten gevonden. Koppel eerst je horloge met deze telefoon.</string>
+    <string name="watch_channel">Horloge</string>
+    <string name="watch_waiting">Klaar voor je horloge</string>
+    <string name="watch_unlock">Ontgrendel eerst je telefoon.</string>
+    <string name="watch_need_assistant">Maak Commander de standaardassistent van je telefoon om dat vanaf je horloge te doen.</string>
+    <string name="watch_permission">%1$s Vraag het één keer op je telefoon om het toe te staan.</string>
 </resources>

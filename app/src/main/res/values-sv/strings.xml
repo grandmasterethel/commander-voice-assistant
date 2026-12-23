@@ -903,4 +903,15 @@
     <string name="ride_opening">Jag öppnar %1$s.</string>
     <string name="ride_opening_set_dest">Jag öppnar %1$s. Ange %2$s som mål där.</string>
     <string name="ride_to">Jag öppnar %1$s med en resa till %2$s. Kontrollera priset och bekräfta där.</string>
+    <string name="pref_watch_title">Klocka</string>
+    <string name="watch_summary_off">Av. Tryck för att välja en klocka som har Commander.</string>
+    <string name="watch_summary_on">%1$s kan ge den här telefonen kommandon.</string>
+    <string name="watch_choose">Vilken klocka får använda Commander på den här telefonen?</string>
+    <string name="watch_off">Ingen</string>
+    <string name="watch_none_paired">Inga parkopplade enheter hittades. Parkoppla först klockan med telefonen.</string>
+    <string name="watch_channel">Klocka</string>
+    <string name="watch_waiting">Redo för din klocka</string>
+    <string name="watch_unlock">Lås upp telefonen först.</string>
+    <string name="watch_need_assistant">Gör Commander till telefonens standardassistent för att göra det från klockan.</string>
+    <string name="watch_permission">%1$s Fråga en gång på telefonen för att tillåta det.</string>
 </resources>

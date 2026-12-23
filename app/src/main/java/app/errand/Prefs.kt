@@ -130,11 +130,17 @@ class Prefs(context: Context) {
     var wakeDevices: Set<String>
         get() = sp.getStringSet(WAKE_DEVICES, emptySet())!!
         set(v) = sp.edit { putStringSet(WAKE_DEVICES, v) }
+    /** The one Bluetooth device allowed to give Commander requests from the watch app; empty: none, and the link is off. */
+    val watchAddress get() = sp.getString(WATCH_ADDRESS, "")!!
+    val watchName get() = sp.getString(WATCH_NAME, "")!!
+    fun chooseWatch(address: String, name: String) = sp.edit { putString(WATCH_ADDRESS, address); putString(WATCH_NAME, name) }
     val wakeSensitivity get() = sp.getString(WAKE_SENSITIVITY, "normal")!!
     val buttonTrigger get() = sp.getString(BUTTON_TRIGGER, "off")!!
 
     companion object {
         const val MUSIC_APP = "music_app"
+        const val WATCH_ADDRESS = "watch_address"
+        const val WATCH_NAME = "watch_name"
         const val PODCAST_APP = "podcast_app"
         const val SONG_ID_APP = "song_id_app"
         const val RIDE_APP = "ride_app"

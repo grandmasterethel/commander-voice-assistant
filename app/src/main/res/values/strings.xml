@@ -999,4 +999,15 @@
     <string name="ride_opening">Opening %1$s.</string>
     <string name="ride_opening_set_dest">Opening %1$s. Set %2$s as the destination there.</string>
     <string name="ride_to">Opening %1$s with a ride to %2$s. Check the price and confirm it there.</string>
+    <string name="pref_watch_title">Watch</string>
+    <string name="watch_summary_off">Off. Tap to choose a watch that has Commander on it.</string>
+    <string name="watch_summary_on">%1$s can give this phone commands.</string>
+    <string name="watch_choose">Which watch may use Commander on this phone?</string>
+    <string name="watch_off">None</string>
+    <string name="watch_none_paired">No paired devices found. Pair your watch with this phone first.</string>
+    <string name="watch_channel">Watch</string>
+    <string name="watch_waiting">Ready for your watch</string>
+    <string name="watch_unlock">Unlock your phone first.</string>
+    <string name="watch_need_assistant">To do that from your watch, make Commander your phone\'s default assistant.</string>
+    <string name="watch_permission">%1$s Ask once on your phone to allow it.</string>
 </resources>

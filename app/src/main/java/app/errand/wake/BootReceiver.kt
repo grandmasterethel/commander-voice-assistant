@@ -9,10 +9,11 @@ import app.errand.Prefs
 /** Android forbids starting a microphone service at boot; offer a one-tap restart unless the assistant service already did it. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) { app.errand.Reminders.rearm(context); app.errand.PlaceWatch.rearm(context); return }
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) { app.errand.Reminders.rearm(context); app.errand.PlaceWatch.rearm(context); app.errand.watch.WatchLinkService.update(context); return }
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
         app.errand.Reminders.rearm(context)
         app.errand.PlaceWatch.rearm(context)
+        app.errand.watch.WatchLinkService.update(context)
         if (!Prefs(context).wakeEnabled) return
         val appContext = context.applicationContext
         val pending = goAsync()

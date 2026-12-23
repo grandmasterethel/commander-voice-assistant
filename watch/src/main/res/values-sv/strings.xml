@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="talk">Prata</string>
+    <string name="stop">Stoppa</string>
+    <string name="connecting">Ansluter till telefonen…</string>
+    <string name="listening">Lyssnar…</string>
+    <string name="listening_alone">Ingen telefon. Lyssnar…</string>
+    <string name="needs_phone">Det kräver telefonen, och den är inte ansluten.</string>
+    <string name="lost_phone">Jag tappade kontakten med telefonen innan den svarade.</string>
+    <string name="no_recognizer">Klockan kan inte känna igen tal utan telefonen.</string>
+    <string name="mic_needed">Commander behöver mikrofonen för att höra dig.</string>
+    <string name="mic_busy">Jag kunde inte öppna mikrofonen.</string>
+    <string name="alarm">Alarm</string>
+    <string name="alarm_set">Alarm ställt på klockan: %1$s, %2$s.</string>
+    <string name="alarm_set_repeating">Upprepat alarm ställt på klockan: %1$s. Nästa: %2$s.</string>
+    <string name="time_passed">Den tiden har redan passerat.</string>
+    <string name="timers_off">Klockans timrar är avbrutna.</string>
+    <string name="alarms_off">Klockans alarm är avstängt.</string>
+    <string name="no_timers">Inga timrar på klockan.</string>
+    <string name="no_alarms">Inga alarm på klockan.</string>
+    <string name="rings_channel">Timrar och alarm</string>
+</resources>

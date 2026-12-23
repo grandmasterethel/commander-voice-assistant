@@ -913,4 +913,15 @@
     <string name="ride_opening">Abriendo %1$s.</string>
     <string name="ride_opening_set_dest">Abriendo %1$s. Pon %2$s como destino allí.</string>
     <string name="ride_to">Abriendo %1$s con un viaje a %2$s. Revisa el precio y confírmalo allí.</string>
+    <string name="pref_watch_title">Reloj</string>
+    <string name="watch_summary_off">Desactivado. Toca para elegir un reloj que tenga Commander.</string>
+    <string name="watch_summary_on">%1$s puede dar órdenes a este teléfono.</string>
+    <string name="watch_choose">¿Qué reloj puede usar Commander en este teléfono?</string>
+    <string name="watch_off">Ninguno</string>
+    <string name="watch_none_paired">No hay dispositivos vinculados. Vincula primero el reloj con este teléfono.</string>
+    <string name="watch_channel">Reloj</string>
+    <string name="watch_waiting">Listo para tu reloj</string>
+    <string name="watch_unlock">Desbloquea primero el teléfono.</string>
+    <string name="watch_need_assistant">Para hacer eso desde el reloj, haz que Commander sea el asistente predeterminado del teléfono.</string>
+    <string name="watch_permission">%1$s Pídelo una vez en el teléfono para permitirlo.</string>
 </resources>

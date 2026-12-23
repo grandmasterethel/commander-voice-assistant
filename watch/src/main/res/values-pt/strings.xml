@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="talk">Falar</string>
+    <string name="stop">Parar</string>
+    <string name="connecting">A ligar ao telemóvel…</string>
+    <string name="listening">A ouvir…</string>
+    <string name="listening_alone">Sem telemóvel. A ouvir…</string>
+    <string name="needs_phone">Para isso é preciso o telemóvel, e não está ligado.</string>
+    <string name="lost_phone">Perdi a ligação ao telemóvel antes da resposta.</string>
+    <string name="no_recognizer">Este relógio não reconhece a voz sem o telemóvel.</string>
+    <string name="mic_needed">O Commander precisa do microfone para te ouvir.</string>
+    <string name="mic_busy">Não consegui abrir o microfone.</string>
+    <string name="alarm">Alarme</string>
+    <string name="alarm_set">Alarme definido no relógio: %1$s, %2$s.</string>
+    <string name="alarm_set_repeating">Alarme repetido definido no relógio: %1$s. Próximo: %2$s.</string>
+    <string name="time_passed">Essa hora já passou.</string>
+    <string name="timers_off">Timers do relógio cancelados.</string>
+    <string name="alarms_off">Alarme do relógio desligado.</string>
+    <string name="no_timers">Nenhum timer no relógio.</string>
+    <string name="no_alarms">Nenhum alarme no relógio.</string>
+    <string name="rings_channel">Timers e alarmes</string>
+</resources>

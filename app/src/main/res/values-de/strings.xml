@@ -903,4 +903,15 @@
     <string name="ride_opening">Ich öffne %1$s.</string>
     <string name="ride_opening_set_dest">Ich öffne %1$s. Gib dort %2$s als Ziel ein.</string>
     <string name="ride_to">Ich öffne %1$s mit einer Fahrt nach %2$s. Prüfe dort den Preis und bestätige.</string>
+    <string name="pref_watch_title">Uhr</string>
+    <string name="watch_summary_off">Aus. Tippe, um eine Uhr mit Commander auszuwählen.</string>
+    <string name="watch_summary_on">%1$s kann diesem Handy Befehle geben.</string>
+    <string name="watch_choose">Welche Uhr darf Commander auf diesem Handy benutzen?</string>
+    <string name="watch_off">Keine</string>
+    <string name="watch_none_paired">Keine gekoppelten Geräte gefunden. Kopple zuerst deine Uhr mit diesem Handy.</string>
+    <string name="watch_channel">Uhr</string>
+    <string name="watch_waiting">Bereit für deine Uhr</string>
+    <string name="watch_unlock">Entsperre zuerst dein Handy.</string>
+    <string name="watch_need_assistant">Mach dafür Commander zum Standardassistenten auf deinem Handy.</string>
+    <string name="watch_permission">%1$s Frag einmal auf dem Handy, um es zu erlauben.</string>
 </resources>

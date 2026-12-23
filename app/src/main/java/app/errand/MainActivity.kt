@@ -23,6 +23,7 @@ import app.errand.wake.WakeWordService
 class MainActivity : AppCompatActivity(), PreferenceFragmentCompat.OnPreferenceStartScreenCallback {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Prefs(this).watchAddress.isNotEmpty()) app.errand.watch.WatchLinkService.update(this)
         setContentView(R.layout.activity_main)
         setSupportActionBar(findViewById(R.id.toolbar))
         // Android 15+ draws edge to edge: keep the toolbar below the status bar and clear of cutouts.
@@ -97,6 +98,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
     private val btPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (chooseDevicesAfterPermission) { chooseDevicesAfterPermission = false; chooseAnnounceDevices(); refresh(); return@registerForActivityResult }
         if (chooseWakeDevicesAfterPermission) { chooseWakeDevicesAfterPermission = false; chooseWakeDevices(); refresh(); return@registerForActivityResult }
+        if (chooseWatchAfterPermission) { chooseWatchAfterPermission = false; if (ok) { chooseWatch(); refresh(); return@registerForActivityResult } }
         if (ok) app.errand.speech.BtAudio.init(requireContext())
         else Toast.makeText(requireContext(), tr(R.string.main_activ_without_it_the_car_s_voice), Toast.LENGTH_LONG).show()
         refresh()
@@ -148,6 +150,12 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 chooseWakeDevicesAfterPermission = true
                 btPermission.launch(Manifest.permission.BLUETOOTH_CONNECT)
             } else chooseWakeDevices()
+        }
+        click("watch") {
+            if (!Compat.granted(requireContext(), Manifest.permission.BLUETOOTH_CONNECT)) {
+                chooseWatchAfterPermission = true
+                btPermission.launch(Manifest.permission.BLUETOOTH_CONNECT)
+            } else chooseWatch()
         }
         findPreference<Preference>(Prefs.WAKE_WHEN)?.setOnPreferenceChangeListener { _, _ ->
             view?.post { refresh(); if (WakeWordService.running) WakeWordService.start(requireContext()) }; true
@@ -385,6 +393,9 @@ class SettingsFragment : PreferenceFragmentCompat() {
             if (Compat.granted(ctx, Manifest.permission.BLUETOOTH_CONNECT))
                 tr(R.string.main_activ_the_car_s_voice_button_can)
             else tr(R.string.main_activ_tap_to_allow_nearby_devices_so)
+        findPreference<Preference>("watch")?.summary = Prefs(ctx).let { p ->
+            if (p.watchAddress.isEmpty()) tr(R.string.watch_summary_off) else tr(R.string.watch_summary_on, p.watchName)
+        }
         findPreference<Preference>("place_reminders")?.summary = RemindersScreen.summary(this)
         Prefs(ctx).let { pr ->
             findPreference<Preference>("wake_devices")?.apply {
@@ -409,6 +420,32 @@ class SettingsFragment : PreferenceFragmentCompat() {
     }
 
     private var chooseWakeDevicesAfterPermission = false
+    private var chooseWatchAfterPermission = false
+
+    /** Pick the one paired watch that may give Commander requests, or none. */
+    @android.annotation.SuppressLint("MissingPermission")
+    private fun chooseWatch() {
+        val ctx = requireContext()
+        val prefs = Prefs(ctx)
+        val paired = runCatching {
+            ctx.getSystemService(android.bluetooth.BluetoothManager::class.java).adapter?.bondedDevices.orEmpty().toList()
+        }.getOrDefault(emptyList()).sortedWith(compareBy(
+            { it.bluetoothClass?.majorDeviceClass != android.bluetooth.BluetoothClass.Device.Major.WEARABLE }, { it.name ?: it.address }))
+        if (paired.isEmpty()) {
+            Toast.makeText(ctx, tr(R.string.watch_none_paired), Toast.LENGTH_LONG).show()
+            return
+        }
+        AlertDialog.Builder(ctx)
+            .setTitle(tr(R.string.watch_choose))
+            .setSingleChoiceItems((listOf(tr(R.string.watch_off)) + paired.map { it.name ?: it.address }).toTypedArray(),
+                paired.indexOfFirst { it.address == prefs.watchAddress } + 1) { d, i ->
+                paired.getOrNull(i - 1).let { prefs.chooseWatch(it?.address.orEmpty(), it?.name ?: it?.address.orEmpty()) }
+                app.errand.watch.WatchLinkService.update(ctx)
+                d.dismiss(); refresh()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
 
     /** Pick the Bluetooth devices (the car) the wake word listens with, when "When to listen" uses them. */
     @android.annotation.SuppressLint("MissingPermission")

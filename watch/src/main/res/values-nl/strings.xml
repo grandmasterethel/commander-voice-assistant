@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="talk">Praten</string>
+    <string name="stop">Stop</string>
+    <string name="connecting">Verbinden met je telefoon…</string>
+    <string name="listening">Ik luister…</string>
+    <string name="listening_alone">Geen telefoon. Ik luister…</string>
+    <string name="needs_phone">Daar heb ik je telefoon voor nodig, en die is niet verbonden.</string>
+    <string name="lost_phone">De verbinding met je telefoon viel weg voor het antwoord.</string>
+    <string name="no_recognizer">Dit horloge kan zonder je telefoon geen spraak herkennen.</string>
+    <string name="mic_needed">Commander heeft de microfoon nodig om je te horen.</string>
+    <string name="mic_busy">Ik kon de microfoon niet openen.</string>
+    <string name="alarm">Wekker</string>
+    <string name="alarm_set">Wekker gezet op je horloge: %1$s, %2$s.</string>
+    <string name="alarm_set_repeating">Herhaalde wekker gezet op je horloge: %1$s. Volgende: %2$s.</string>
+    <string name="time_passed">Die tijd is al voorbij.</string>
+    <string name="timers_off">Timers op je horloge geannuleerd.</string>
+    <string name="alarms_off">Wekker op je horloge uitgezet.</string>
+    <string name="no_timers">Geen timers op je horloge.</string>
+    <string name="no_alarms">Geen wekkers op je horloge.</string>
+    <string name="rings_channel">Timers en wekkers</string>
+</resources>

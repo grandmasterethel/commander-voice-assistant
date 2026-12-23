@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Commander</string>
+    <string name="talk">Talk</string>
+    <string name="stop">Stop</string>
+    <string name="connecting">Connecting to your phone…</string>
+    <string name="listening">Listening…</string>
+    <string name="listening_alone">No phone. Listening…</string>
+    <string name="needs_phone">That needs your phone, and it isn\'t connected.</string>
+    <string name="lost_phone">I lost your phone before it answered.</string>
+    <string name="no_recognizer">This watch can\'t recognise speech without your phone.</string>
+    <string name="mic_needed">Commander needs the microphone to hear you.</string>
+    <string name="mic_busy">I couldn\'t open the microphone.</string>
+    <string name="alarm">Alarm</string>
+    <string name="alarm_set">Alarm set on your watch for %1$s, %2$s.</string>
+    <string name="alarm_set_repeating">Repeating alarm set on your watch for %1$s. Next: %2$s.</string>
+    <string name="time_passed">That time has already passed.</string>
+    <string name="timers_off">Timers on your watch cancelled.</string>
+    <string name="alarms_off">Alarm on your watch turned off.</string>
+    <string name="no_timers">No timers on your watch.</string>
+    <string name="no_alarms">No alarms on your watch.</string>
+    <string name="rings_channel">Timers and alarms</string>
+</resources>

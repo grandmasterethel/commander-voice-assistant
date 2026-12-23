@@ -35,6 +35,8 @@ class SherpaListener(
     private val model: ExtraModels.Model,
     /** Silence that ends the utterance; null for the normal pause. */
     endPauseMs: Int? = null,
+    /** Sound from elsewhere (the watch), in 16 kHz pieces, instead of this device's microphone. */
+    private val feed: LinkedBlockingQueue<ShortArray>? = null,
 ) : Listener {
     private val main = Handler(Looper.getMainLooper())
     private val endPause = endPauseMs ?: 900
@@ -45,6 +47,11 @@ class SherpaListener(
     override fun start() {
         if (!ExtraModels.installed(context, model)) {
             cb.onError(tr(R.string.sherpa_lis_isn_t_downloaded_get_it_in, model.name), true); return
+        }
+        if (feed != null) {
+            worker = Thread({ decode(feed) }, "Sherpa-${model.id}").also { it.start() }
+            cb.onReady()
+            return
         }
         val prefs = app.errand.Prefs(context)
         try {
@@ -62,6 +69,10 @@ class SherpaListener(
         val consumer = MicHub.Consumer { chunk, _ -> queue.offer(chunk) }
         // Listen first, then load: what's said while the model loads waits in the queue.
         MicHub.subscribe(consumer, replay)
+        try { decode(queue) } finally { MicHub.unsubscribe(consumer) }
+    }
+
+    private fun decode(queue: LinkedBlockingQueue<ShortArray>) {
         try {
             when (model.kind) {
                 ExtraModels.Kind.STREAMING_TRANSDUCER -> streaming(queue)
@@ -71,8 +82,6 @@ class SherpaListener(
         } catch (e: Throwable) {
             Log.e("Errand", "${model.name} failed", e)
             fail("${model.name} failed: ${e.message}", true)
-        } finally {
-            MicHub.unsubscribe(consumer)
         }
     }
 
@@ -119,12 +128,13 @@ class SherpaListener(
         while (true) {
             val chunk = next(queue) ?: continue
             audio += chunk
-            heardMs += MicHub.CHUNK_MS
+            val ms = chunk.size * 1000L / MicHub.RATE
+            heardMs += ms
             val rms = sqrt(chunk.fold(0.0) { a, s -> a + s.toDouble() * s } / chunk.size)
             // The quietest recent level is the background; speech is clearly louder than it.
             floor = if (floor < 0) rms else minOf(rms, floor * 1.02 + 1)
             val speech = rms > maxOf(floor * 3, 350.0)
-            if (speech) { started = true; silenceMs = 0 } else if (started) silenceMs += MicHub.CHUNK_MS
+            if (speech) { started = true; silenceMs = 0 } else if (started) silenceMs += ms
             if (!started && heardMs >= NO_SPEECH_MS) { fail(tr(R.string.futo_liste_i_didn_t_catch_that), false); return }
             if (started && silenceMs >= endPause || heardMs >= MAX_OFFLINE_MS) break
         }

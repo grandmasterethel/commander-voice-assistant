@@ -903,4 +903,15 @@
     <string name="ride_opening">A abrir %1$s.</string>
     <string name="ride_opening_set_dest">A abrir %1$s. Define lá %2$s como destino.</string>
     <string name="ride_to">A abrir %1$s com uma viagem para %2$s. Confirma o preço e a viagem lá.</string>
+    <string name="pref_watch_title">Relógio</string>
+    <string name="watch_summary_off">Desativado. Toca para escolher um relógio com o Commander.</string>
+    <string name="watch_summary_on">%1$s pode dar comandos a este telemóvel.</string>
+    <string name="watch_choose">Que relógio pode usar o Commander neste telemóvel?</string>
+    <string name="watch_off">Nenhum</string>
+    <string name="watch_none_paired">Nenhum dispositivo emparelhado. Emparelha primeiro o relógio com este telemóvel.</string>
+    <string name="watch_channel">Relógio</string>
+    <string name="watch_waiting">Pronto para o teu relógio</string>
+    <string name="watch_unlock">Desbloqueia primeiro o telemóvel.</string>
+    <string name="watch_need_assistant">Para fazer isso no relógio, define o Commander como assistente predefinido do telemóvel.</string>
+    <string name="watch_permission">%1$s Pede uma vez no telemóvel para permitir.</string>
 </resources>

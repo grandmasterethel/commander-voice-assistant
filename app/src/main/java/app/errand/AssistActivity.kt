@@ -15,7 +15,6 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import app.errand.command.Answers
 import app.errand.command.Command
 import app.errand.command.CommandParser
 import app.errand.speech.BtAudio
@@ -270,28 +269,9 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         val heard = alternatives.firstOrNull { it.isNotBlank() }.orEmpty().trim()
         transcript.text = heard
         android.util.Log.i("Errand", "answer: $heard")
-        when (ask) {
-            is CommandExecutor.Ask.YesNo -> {
-                val yes = alternatives.firstNotNullOfOrNull { parser.language?.yesNo(it) ?: Answers.yesNo(it) }
-                when {
-                    yes == true -> apply(ask.onYes())
-                    yes == false -> apply(ask.onNo())
-                    askTries++ < 1 -> apply(CommandExecutor.Outcome(tr(R.string.assist_act_please_say_yes_or_no), kind = Kind.ANSWER, ask = ask))
-                    else -> apply(CommandExecutor.Outcome(tr(R.string.assist_act_ok_never_mind), kind = Kind.FAILED))
-                }
-            }
-            is CommandExecutor.Ask.Dictate ->
-                if (heard.isEmpty()) apply(CommandExecutor.Outcome(tr(R.string.assist_act_ok_never_mind), kind = Kind.FAILED)) else apply(ask.onText(heard))
-            is CommandExecutor.Ask.Choose -> {
-                val i = alternatives.firstNotNullOfOrNull { parser.language?.pick(it, ask.options.size) ?: Answers.pick(it, ask.options) }
-                when {
-                    i != null -> apply(ask.onPick(i))
-                    alternatives.any { (parser.language?.yesNo(it) ?: Answers.yesNo(it)) == false } -> apply(CommandExecutor.Outcome(tr(R.string.assist_act_ok_never_mind), kind = Kind.FAILED))
-                    askTries++ < 1 -> apply(CommandExecutor.Outcome(tr(R.string.assist_act_please_say_the_full_name), kind = Kind.ANSWER, ask = ask))
-                    else -> apply(CommandExecutor.Outcome(tr(R.string.assist_act_ok_never_mind), kind = Kind.FAILED))
-                }
-            }
-        }
+        val out = answerTo(ask, alternatives, parser.language, mayRetry = askTries == 0)
+        if (out.ask === ask) askTries++
+        apply(out)
     }
 
     /** Ask the question's follow-up: listen again (after the bing, for a message to send). */
@@ -313,16 +293,6 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
     }
 
     private fun next() { queue.removeFirstOrNull()?.let(::run) }
-
-    /** Commands that bring up another app go last, so the rest can finish (and be heard) first. */
-    private fun opensApp(c: Command) = when (c) {
-        is Command.Navigate, is Command.PlayMedia, is Command.PlayVideo, is Command.OpenApp, is Command.OpenWebsite,
-        is Command.ShowMap, is Command.RouteOverview, is Command.ShowPhotos, is Command.StoreSearch, is Command.TakePhoto,
-        is Command.Call, is Command.Text, is Command.Email, is Command.CreateEvent, is Command.ShowCalendar, is Command.Note,
-        is Command.WebSearch, is Command.ImageSearch, is Command.Toggle, Command.ShowTimers, Command.ShowAlarms,
-        Command.Screenshot, Command.LockScreen -> true
-        else -> false
-    }
 
     /** Wait until any reply has finished playing, then [action]. */
     private fun whenQuiet(minDelay: Long, action: () -> Unit) {

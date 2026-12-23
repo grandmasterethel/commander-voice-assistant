@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="talk">Sprechen</string>
+    <string name="stop">Stopp</string>
+    <string name="connecting">Verbinde mit deinem Handy…</string>
+    <string name="listening">Ich höre zu…</string>
+    <string name="listening_alone">Kein Handy. Ich höre zu…</string>
+    <string name="needs_phone">Dafür brauche ich dein Handy, und es ist nicht verbunden.</string>
+    <string name="lost_phone">Die Verbindung zum Handy ist vor der Antwort abgebrochen.</string>
+    <string name="no_recognizer">Ohne dein Handy kann diese Uhr keine Sprache erkennen.</string>
+    <string name="mic_needed">Commander braucht das Mikrofon, um dich zu hören.</string>
+    <string name="mic_busy">Ich konnte das Mikrofon nicht öffnen.</string>
+    <string name="alarm">Wecker</string>
+    <string name="alarm_set">Wecker auf der Uhr gestellt: %1$s, %2$s.</string>
+    <string name="alarm_set_repeating">Wiederholter Wecker auf der Uhr gestellt: %1$s. Nächster: %2$s.</string>
+    <string name="time_passed">Diese Zeit ist schon vorbei.</string>
+    <string name="timers_off">Timer auf der Uhr abgebrochen.</string>
+    <string name="alarms_off">Wecker auf der Uhr ausgeschaltet.</string>
+    <string name="no_timers">Keine Timer auf der Uhr.</string>
+    <string name="no_alarms">Keine Wecker auf der Uhr.</string>
+    <string name="rings_channel">Timer und Wecker</string>
+</resources>

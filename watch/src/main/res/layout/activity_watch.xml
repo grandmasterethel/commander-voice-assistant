@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text keeps clear of a round screen's edge: the padding is set in WatchActivity. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ScrollView android:id="@+id/scroll" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:fillViewport="true" android:scrollbars="vertical">
+        <LinearLayout android:id="@+id/texts" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:orientation="vertical">
+            <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite" android:gravity="center" android:textColor="@color/accent" android:textSize="14sp" />
+            <TextView android:id="@+id/heard" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center" android:textColor="#BDBDBD" android:textSize="15sp" />
+            <TextView android:id="@+id/reply" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite" android:gravity="center" android:textColor="#FFFFFF" android:textSize="18sp" />
+            <ImageButton android:id="@+id/mic" android:layout_width="56dp" android:layout_height="56dp" android:layout_marginTop="10dp"
+                android:background="@drawable/round_button" android:contentDescription="@string/talk" android:src="@drawable/ic_mic" android:tint="#FFFFFF" />
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

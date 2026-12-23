@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="talk">Parla</string>
+    <string name="stop">Ferma</string>
+    <string name="connecting">Connessione al telefono…</string>
+    <string name="listening">In ascolto…</string>
+    <string name="listening_alone">Senza telefono. In ascolto…</string>
+    <string name="needs_phone">Per questo serve il telefono, e non è connesso.</string>
+    <string name="lost_phone">Ho perso il telefono prima che rispondesse.</string>
+    <string name="no_recognizer">Senza il telefono questo orologio non riconosce la voce.</string>
+    <string name="mic_needed">Commander ha bisogno del microfono per sentirti.</string>
+    <string name="mic_busy">Non sono riuscito ad aprire il microfono.</string>
+    <string name="alarm">Sveglia</string>
+    <string name="alarm_set">Sveglia impostata sull\'orologio: %1$s, %2$s.</string>
+    <string name="alarm_set_repeating">Sveglia ripetuta impostata sull\'orologio: %1$s. Prossima: %2$s.</string>
+    <string name="time_passed">Quell\'ora è già passata.</string>
+    <string name="timers_off">Timer dell\'orologio annullati.</string>
+    <string name="alarms_off">Sveglia dell\'orologio disattivata.</string>
+    <string name="no_timers">Nessun timer sull\'orologio.</string>
+    <string name="no_alarms">Nessuna sveglia sull\'orologio.</string>
+    <string name="rings_channel">Timer e sveglie</string>
+</resources>

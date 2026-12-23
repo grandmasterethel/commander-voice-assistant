@@ -913,4 +913,15 @@
     <string name="ride_opening">J\'ouvre %1$s.</string>
     <string name="ride_opening_set_dest">J\'ouvre %1$s. Indiquez-y %2$s comme destination.</string>
     <string name="ride_to">J\'ouvre %1$s avec une course vers %2$s. Vérifiez le prix et confirmez-la dans l\'appli.</string>
+    <string name="pref_watch_title">Montre</string>
+    <string name="watch_summary_off">Désactivé. Touchez pour choisir une montre équipée de Commander.</string>
+    <string name="watch_summary_on">%1$s peut donner des commandes à ce téléphone.</string>
+    <string name="watch_choose">Quelle montre peut utiliser Commander sur ce téléphone ?</string>
+    <string name="watch_off">Aucune</string>
+    <string name="watch_none_paired">Aucun appareil associé. Associez d\'abord votre montre à ce téléphone.</string>
+    <string name="watch_channel">Montre</string>
+    <string name="watch_waiting">Prêt pour votre montre</string>
+    <string name="watch_unlock">Déverrouillez d\'abord votre téléphone.</string>
+    <string name="watch_need_assistant">Pour faire cela depuis la montre, faites de Commander l\'assistant par défaut du téléphone.</string>
+    <string name="watch_permission">%1$s Demandez-le une fois sur le téléphone pour l\'autoriser.</string>
 </resources>

@@ -13,7 +13,7 @@ Download the APK from the [latest release](https://github.com/grandmasterethel/c
 
 1. Install Obtainium.
 2. On your phone, open [Add Commander to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/grandmasterethel/commander-voice-assistant). Or, in Obtainium, tap **Add app** and paste `https://github.com/grandmasterethel/commander-voice-assistant`.
-3. Each release has four APKs: the normal app (`commander-…`) and **Commander Offline** (`commander-offline-…`), which has no internet permission, each for two processor types. Nearly every phone wants `arm64-v8a`; `armeabi-v7a` is for older 32-bit devices, such as an Echo Show 5 running LineageOS. Obtainium picks the processor type for you. To make it always pick the Offline app, set **Filter APKs by regular expression** to `offline` in the app's settings in Obtainium.
+3. Each release has four APKs for phones: the normal app (`commander-…`) and **Commander Offline** (`commander-offline-…`), which has no internet permission, each for two processor types. Nearly every phone wants `arm64-v8a`; `armeabi-v7a` is for older 32-bit devices, such as an Echo Show 5 running LineageOS. Obtainium picks the processor type for you. To make it always pick the Offline app, set **Filter APKs by regular expression** to `offline` in the app's settings in Obtainium.
 
 Commander needs Android 11 or newer.
 
@@ -33,6 +33,17 @@ Releases are signed with this certificate (SHA-256), which you can check with Ap
 4. Optional: default apps for music, maps and the rest, the volume-key shortcut (needs the "Commander button trigger" accessibility service), and the wake word.
 
 **About the wake word:** saying "hey commander" uses a lot of battery. Android keeps the low-power listening chip in phones for the manufacturer's own assistant, so Commander has to keep the microphone and main processor running all the time instead. It isn't recommended unless the phone is plugged in, for example in the car or on a desk charger. The power button or gesture costs nothing.
+
+## On a watch (experimental)
+
+Commander for Wear OS, made for the Pixel Watch, is a separate small app. Open it on the watch and speak:
+
+- **With your phone nearby** it's a remote. The watch sends your voice to the phone over an encrypted Bluetooth connection, and Commander on the phone understands it with its own speech model and does what you asked. Reply text appears on the watch. While the phone is locked, anything that would open an app has to wait until you unlock it; timers and alarms are set on the watch instead.
+- **Without your phone** the watch handles timers, alarms, sums, unit conversions, the time and date, its battery, coins and dice by itself. For this it uses the watch's own speech recognition, which on a Pixel Watch is Google's; Commander asks it to work offline, but can't guarantee that it does.
+
+The watch app has no internet permission. To set it up, download `commander-watch-….apk` from the latest release and install it on the watch with `adb` over wireless debugging (Obtainium on the phone can't install to a watch). Then on the phone open Commander's settings, tap **Watch** and choose yours. Only that one paired watch can send commands. Make Commander the phone's default assistant too, or Android won't let it open apps for the watch.
+
+It has only been tested on emulators so far, with a stand-in for the Bluetooth connection. Reports from real watches are welcome.
 
 ## What you can say
 
