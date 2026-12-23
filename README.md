@@ -57,7 +57,7 @@ You need a Wear OS 3 or newer watch paired with your phone, Commander 1.4.0 or n
 2. In **Settings › Developer options**, turn on **ADB debugging** and **Wireless debugging**. The watch and computer must be on the same Wi-Fi.
 3. In **Wireless debugging**, tap **Pair new device**. It shows an address and a code.
 
-**On the computer**, with the addresses your watch shows (the one for connecting is on the main Wireless debugging screen, and its port is different):
+**On the computer**, run these. The addresses below are made-up examples: replace them with the ones your watch shows. The address for `connect` is on the main Wireless debugging screen, and its port is different from the pairing one.
 
 ```
 adb pair 192.0.2.10:37000
