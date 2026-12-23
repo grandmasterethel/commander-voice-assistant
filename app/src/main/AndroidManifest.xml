@@ -110,6 +110,7 @@
         <!-- Taxi and ride apps (AppResolver.RIDE) -->
         <package android:name="com.ubercab" />
         <package android:name="me.lyft.android" />
+        <package android:name="com.waymo.carapp" />
         <package android:name="com.ridecharge.android.taximagic" />
         <package android:name="ee.mtakso.client" />
         <package android:name="taxi.android.client" />

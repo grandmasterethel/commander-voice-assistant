@@ -257,8 +257,8 @@ object Italian : Language("it") {
         r("stop|basta|fermati|ferma", "stop"),
 
         // Taxis and ride apps.
-        r("(?:chiamami|chiamaci|chiama|prenotami|prenota|ordinami|ordina|trovami|trova)(?: un)? (taxi|uber|lyft|bolt|passaggio)(?: (?:fino alla|fino al|fino a|per|alla|allo|al|a|in) (.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
-        r("(?:ho bisogno di|abbiamo bisogno di|voglio|vogliamo|vorrei|vorremmo) un (taxi|uber|lyft|bolt|passaggio)(?: (?:fino alla|fino al|fino a|per|alla|allo|al|a|in) (.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
+        r("(?:chiamami|chiamaci|chiama|prenotami|prenota|ordinami|ordina|trovami|trova)(?: un)? (taxi|uber|lyft|waymo|bolt|passaggio)(?: (?:fino alla|fino al|fino a|per|alla|allo|al|a|in) (.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
+        r("(?:ho bisogno di|abbiamo bisogno di|voglio|vogliamo|vorrei|vorremmo) un (taxi|uber|lyft|waymo|bolt|passaggio)(?: (?:fino alla|fino al|fino a|per|alla|allo|al|a|in) (.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
 
         // Timers.
         r("(?:fai partire|programma|impostami|aggiungi|imposta|mettimi|inizia|attiva|metti|avvia|fammi|crea)(?: un| il)? (?:timer|conto alla rovescia|countdown|cronometro)(?: (?:di|da|per) | )(.+?)(?: per (?:il |la |lo |i |le |gli |l')(.+))?") { m ->

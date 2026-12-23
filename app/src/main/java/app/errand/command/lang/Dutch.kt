@@ -330,8 +330,8 @@ object Dutch : Language("nl") {
         r("stop|stoppen|hou op|houd op|ophouden", "stop"),
 
         // Taxis and ride apps.
-        r("(?:bel|bestel|regel|boek|haal|zoek)(?: me| mij| ons| voor mij| voor ons)? (?:een )?(taxi|uber|lyft|bolt|rit)(?: voor (?:me|mij|ons))?(?: (?:naar|tot) (.+?))?(?: voor (?:me|mij|ons))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
-        r("(?:ik|wij|we) (?:heb|hebben|wil|willen|wil graag|zou graag) (?:een )?(taxi|uber|lyft|bolt|rit|lift)(?: nodig)?(?: (?:naar|tot) (.+?))?(?: nodig| hebben)?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
+        r("(?:bel|bestel|regel|boek|haal|zoek)(?: me| mij| ons| voor mij| voor ons)? (?:een )?(taxi|uber|lyft|waymo|bolt|rit)(?: voor (?:me|mij|ons))?(?: (?:naar|tot) (.+?))?(?: voor (?:me|mij|ons))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
+        r("(?:ik|wij|we) (?:heb|hebben|wil|willen|wil graag|zou graag) (?:een )?(taxi|uber|lyft|waymo|bolt|rit|lift)(?: nodig)?(?: (?:naar|tot) (.+?))?(?: nodig| hebben)?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
 
         // Timers.
         r("(?:zet|stel|start|maak)$ME(?: een| de)? (?:timer|kookwekker|wekkertje)(?: in)?(?: (?:op|voor|van|in) | )(.+?)(?: voor (?:de|het|mijn) (.+?))?(?: in| aan)?") { m ->

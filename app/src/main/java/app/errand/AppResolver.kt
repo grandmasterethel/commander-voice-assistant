@@ -164,6 +164,7 @@ class AppResolver(private val context: Context) {
         /** Taxi and ride apps, by package, with the word a request names each by. */
         val RIDE = linkedMapOf(
             UBER to "uber", LYFT to "lyft",
+            "com.waymo.carapp" to "waymo",
             "com.ridecharge.android.taximagic" to "curb",
             "ee.mtakso.client" to "bolt",
             "taxi.android.client" to "free now",

@@ -339,9 +339,9 @@ object German : Language("de") {
         r("stopp|stop|halt|hör auf|aufhören", "stop"),
 
         // Taxis and ride apps.
-        r("(?:ruf$V|bestell$V|hol$V|besorg$V|buch$V|organisier$V)(?: mir| uns)? (?:ein(?:en)? )?(taxi|uber|lyft|bolt|fahrdienst)(?: (?:zu[mr]?|nach|bis zu[mr]?|zu der|zu dem) (.+?))?(?: an)?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
-        r("(?:ich|wir) (?:brauche|brauchen|möchte|möchten|will|wollen|hätte gern|hätten gern) (?:ein(?:en)? )?(taxi|uber|lyft|bolt|fahrt|mitfahrgelegenheit)(?: (?:zu[mr]?|nach|bis zu[mr]?) (.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
-        r("(?:bring$V|fahr$V) (?:mich|uns) mit (?:dem |einem )?(taxi|uber|lyft|bolt) (?:zu[mr]?|nach) (.+)") { m -> rideEn(m.g(1), m.g(2), HOMES) },
+        r("(?:ruf$V|bestell$V|hol$V|besorg$V|buch$V|organisier$V)(?: mir| uns)? (?:ein(?:en)? )?(taxi|uber|lyft|waymo|bolt|fahrdienst)(?: (?:zu[mr]?|nach|bis zu[mr]?|zu der|zu dem) (.+?))?(?: an)?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
+        r("(?:ich|wir) (?:brauche|brauchen|möchte|möchten|will|wollen|hätte gern|hätten gern) (?:ein(?:en)? )?(taxi|uber|lyft|waymo|bolt|fahrt|mitfahrgelegenheit)(?: (?:zu[mr]?|nach|bis zu[mr]?) (.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
+        r("(?:bring$V|fahr$V) (?:mich|uns) mit (?:dem |einem )?(taxi|uber|lyft|waymo|bolt) (?:zu[mr]?|nach) (.+)") { m -> rideEn(m.g(1), m.g(2), HOMES) },
 
         // Timers.
         r("(?:stell|setz|start|mach|erstell|aktivier|programmier)$V$ME(?: einen| den| ein)? (?:timer|countdown|kurzzeitwecker|eieruhr)(?: (?:auf|für|von|über|mit) | )(.+?)(?: für (?:die|den|das|meine|meinen|mein) (.+?))?(?: ein| an)?") { m ->

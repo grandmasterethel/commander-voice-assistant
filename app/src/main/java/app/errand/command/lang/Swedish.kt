@@ -319,8 +319,8 @@ object Swedish : Language("sv") {
         r("stopp|stoppa|sluta|tyst", "stop"),
 
         // Taxis and ride apps.
-        r("(?:ring|beställ|boka|skaffa|fixa|ordna)(?: mig| oss| åt mig| åt oss)? (?:en )?(taxi|uber|lyft|bolt|bil|skjuts)(?: (?:till|hem till) (.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
-        r("(?:jag|vi) (?:behöver|vill ha|skulle vilja ha|vill beställa) (?:en )?(taxi|uber|lyft|bolt|skjuts)(?: (?:till|hem till) (.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
+        r("(?:ring|beställ|boka|skaffa|fixa|ordna)(?: mig| oss| åt mig| åt oss)? (?:en )?(taxi|uber|lyft|waymo|bolt|bil|skjuts)(?: (?:till|hem till) (.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
+        r("(?:jag|vi) (?:behöver|vill ha|skulle vilja ha|vill beställa) (?:en )?(taxi|uber|lyft|waymo|bolt|skjuts)(?: (?:till|hem till) (.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
 
         // Timers.
         r("(?:sätt|ställ|starta|gör|skapa)$ME(?: en| ett)? (?:timer|äggklocka|nedräkning)(?: på| för| om| i)? (.+?)(?: (?:för|till) (.+))?") { m ->

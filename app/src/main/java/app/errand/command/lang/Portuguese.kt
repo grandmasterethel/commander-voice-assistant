@@ -288,8 +288,8 @@ object Portuguese : Language("pt") {
         r("para|pare|parar|chega|stop|basta", "stop"),
 
         // Taxis and ride apps.
-        r("(?:chama|chame|pede|peça|pedir|reserva|reserve|arranja|arranje|consegue|consiga)(?:-me|-nos| me| nos)? (?:um |uma )?(táxi|taxi|uber|lyft|bolt|carro|boleia|corrida)(?: (?:para|pra|até) (?:os |as |o |a )?(.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
-        r("(?:preciso de|precisamos de|quero|queremos) (?:um |uma )?(táxi|taxi|uber|lyft|bolt|carro|boleia|corrida)(?: (?:para|pra|até) (?:os |as |o |a )?(.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
+        r("(?:chama|chame|pede|peça|pedir|reserva|reserve|arranja|arranje|consegue|consiga)(?:-me|-nos| me| nos)? (?:um |uma )?(táxi|taxi|uber|lyft|waymo|bolt|carro|boleia|corrida)(?: (?:para|pra|até) (?:os |as |o |a )?(.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
+        r("(?:preciso de|precisamos de|quero|queremos) (?:um |uma )?(táxi|taxi|uber|lyft|waymo|bolt|carro|boleia|corrida)(?: (?:para|pra|até) (?:os |as |o |a )?(.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
 
         // Timers.
         r("$SET(?: (?:um|o))? $TIMER(?: (?:de|para|pra|por|em) | )(.+?)(?: (?:para|pra) (?:o |a |os |as )(.+))?") { m ->

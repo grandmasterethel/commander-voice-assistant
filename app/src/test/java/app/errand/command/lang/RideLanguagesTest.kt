@@ -34,6 +34,10 @@ class RideLanguagesTest {
             "I'd like a cab" to RideHail(null),
             "Take me to the airport in a taxi" to RideHail("the airport"),
             "book a ride to the hotel" to RideHail("the hotel"),
+            "Get me a Waymo" to RideHail(null, "waymo"),
+            "Order a Waymo to the airport" to RideHail("the airport", "waymo"),
+            "Get me a way mo home" to RideHail("home", "waymo"),
+            "Waymo to Main Street" to RideHail("Main Street", "waymo"),
             "Uber to Main Street" to RideHail("Main Street", "uber"),
             "Book a cab for me" to RideHail(null),
             "Call a taxi for us to the station" to RideHail("the station"),
@@ -48,6 +52,7 @@ class RideLanguagesTest {
 
     @Test fun languages() {
         check(German, listOf(
+            "ruf mir ein waymo" to RideHail(null, "waymo"),
             "ruf mir ein taxi" to RideHail(null),
             "bestell mir ein taxi zum hauptbahnhof" to RideHail("hauptbahnhof"),
             "ich brauche ein uber nach hause" to RideHail("home", "uber"),
@@ -59,6 +64,7 @@ class RideLanguagesTest {
             "j'ai besoin d'un uber pour rentrer chez moi".replace("pour rentrer chez moi", "pour aller chez moi") to RideHail("home", "uber"),
         ))
         check(Spanish, listOf(
+            "pídeme un waymo" to RideHail(null, "waymo"),
             "pídeme un taxi" to RideHail(null),
             "pídeme un taxi a la puerta del sol" to RideHail("puerta del sol"),
             "necesito un cabify a casa" to RideHail("home", "cabify"),

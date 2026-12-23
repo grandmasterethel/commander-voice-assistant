@@ -253,8 +253,8 @@ object Spanish : Language("es") {
         r("para|detente|basta|stop|alto|para ya", "stop"),
 
         // Taxis and ride apps.
-        r("(?:pídeme|pide(?:nos)?|pídenos|llámame|llama(?:nos)?|consígueme|consigue|resérvame|reserva|búscame|busca)(?: un| una)? (taxi|uber|lyft|cabify|bolt|coche|carro)(?: (?:para ir a la|para ir al|para ir a|hasta la|hasta el|hasta|a la|al|a) (.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
-        r("(?:necesito|necesitamos|quiero|queremos) (?:un |una )?(taxi|uber|lyft|cabify|bolt|coche|carro|viaje)(?: (?:para ir a la|para ir al|para ir a|hasta la|hasta el|hasta|a la|al|a) (.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
+        r("(?:pídeme|pide(?:nos)?|pídenos|llámame|llama(?:nos)?|consígueme|consigue|resérvame|reserva|búscame|busca)(?: un| una)? (taxi|uber|lyft|waymo|cabify|bolt|coche|carro)(?: (?:para ir a la|para ir al|para ir a|hasta la|hasta el|hasta|a la|al|a) (.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
+        r("(?:necesito|necesitamos|quiero|queremos) (?:un |una )?(taxi|uber|lyft|waymo|cabify|bolt|coche|carro|viaje)(?: (?:para ir a la|para ir al|para ir a|hasta la|hasta el|hasta|a la|al|a) (.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
 
         // Timers.
         r("(?:configura|establece|programa|empieza|arranca|inicia|activa|ponme|poner|crea|pon|haz)(?: un| el)? (?:temporizador|cronómetro|timer|contador|cuenta atrás|cuenta regresiva)(?: (?:de|para|por) | )(.+?)(?: para (?:el |la |los |las )(.+))?") { m ->

@@ -251,9 +251,9 @@ object French : Language("fr") {
         r("stop|arrête|arrête toi", "stop"),
 
         // Taxis and ride apps.
-        r("(?:appelle|appelez|commande|commandez|réserve|réservez|trouve|trouvez)(?:-moi|-nous| moi| nous)? (?:un |une )?(taxi|uber|lyft|bolt|vtc|voiture)(?: (?:pour (?:aller )?|jusqu'|vers )(?:à |au |aux |à la |chez )?(.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
-        r("(?:j'ai|on a|nous avons) besoin d'(?:un |une )?(taxi|uber|lyft|bolt|vtc|voiture)(?: (?:pour (?:aller )?|jusqu'|vers )(?:à |au |aux |à la |chez )?(.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
-        r("(?:je|nous) (?:veux|voudrais|voulons|voudrions) (?:un |une )?(taxi|uber|lyft|bolt|vtc)(?: (?:pour (?:aller )?|jusqu'|vers )(?:à |au |aux |à la |chez )?(.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
+        r("(?:appelle|appelez|commande|commandez|réserve|réservez|trouve|trouvez)(?:-moi|-nous| moi| nous)? (?:un |une )?(taxi|uber|lyft|waymo|bolt|vtc|voiture)(?: (?:pour (?:aller )?|jusqu'|vers )(?:à |au |aux |à la |chez )?(.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
+        r("(?:j'ai|on a|nous avons) besoin d'(?:un |une )?(taxi|uber|lyft|waymo|bolt|vtc|voiture)(?: (?:pour (?:aller )?|jusqu'|vers )(?:à |au |aux |à la |chez )?(.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
+        r("(?:je|nous) (?:veux|voudrais|voulons|voudrions) (?:un |une )?(taxi|uber|lyft|waymo|bolt|vtc)(?: (?:pour (?:aller )?|jusqu'|vers )(?:à |au |aux |à la |chez )?(.+))?") { m -> rideEn(m.g(1), m.g(2), HOMES) },
 
         // Timers.
         r("(?:programme|enclenche|commence|démarrer|démarre|active|ajoute|lancer|mettre|lance|règle|mets|crée|fais|met)(?: moi)? (?:un |une |le )?(?:minuteur|minuterie|compte à rebours|chrono|timer)(?: (?:de|pour|sur) | d'| )(.+?)(?: pour (?:le |la |les |l')?(.+))?") { m ->

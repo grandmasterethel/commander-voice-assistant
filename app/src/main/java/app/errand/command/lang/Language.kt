@@ -241,7 +241,7 @@ abstract class Language(val code: String) {
      * it), [dest] the place or "" for none, home when it is one of [homes].
      */
     protected fun rideEn(word: String, dest: String, homes: Set<String> = emptySet()): String {
-        val app = word.trim().lowercase().takeIf { it in setOf("uber", "lyft", "bolt", "curb", "cabify") }
+        val app = word.trim().lowercase().takeIf { it in setOf("uber", "lyft", "waymo", "bolt", "curb", "cabify") }
         val d = dest.trim().removeSuffix(".").let { if (it.lowercase() in homes) "home" else it }
         return "get me ${if (app == "uber") "an uber" else "a ${app ?: "taxi"}"}" + if (d.isNotEmpty()) " to ${if (d == "home") d else asSaid(d)}" else ""
     }
