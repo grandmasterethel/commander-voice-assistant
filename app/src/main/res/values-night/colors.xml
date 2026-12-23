@@ -3,4 +3,5 @@
     <color name="accent">#4DB6AC</color>
     <color name="card">#2A2C2E</color>
     <color name="text">#E8EAED</color>
+    <color name="hint">#BDC1C6</color>
 </resources>

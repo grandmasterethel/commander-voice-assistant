@@ -4,6 +4,6 @@
         <shape android:shape="oval"><solid android:color="#E53935" /></shape>
     </item>
     <item>
-        <shape android:shape="oval"><solid android:color="@color/accent" /></shape>
+        <shape android:shape="oval"><solid android:color="@color/launcher_bg" /></shape>
     </item>
 </selector>

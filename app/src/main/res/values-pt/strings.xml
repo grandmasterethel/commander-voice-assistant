@@ -4,6 +4,7 @@
     <string name="launcher_name">Commander</string>
     <string name="settings">Configurações</string>
     <string name="talk">Falar</string>
+    <string name="stop_listening">Parar de ouvir</string>
     <string name="full_screen">Tela cheia</string>
     <string name="exit_full_screen">Sair da tela cheia</string>
     <string name="type_hint">Ou digite um comando</string>

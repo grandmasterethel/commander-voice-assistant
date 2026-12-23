@@ -6,8 +6,12 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
+import android.view.accessibility.AccessibilityEvent
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.ImageButton
@@ -15,6 +19,7 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.widget.doAfterTextChanged
 import app.errand.command.Command
 import app.errand.command.CommandParser
 import app.errand.speech.BtAudio
@@ -60,7 +65,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
     private val permissionRequest = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         val c = pending; pending = null
         if (c != null && r.values.all { it }) run(c)
-        else { queue.clear(); show(tr(R.string.assist_act_ok_i_ll_need_that_permission), kind = Kind.FAILED); handler.postDelayed({ finish() }, 3000) }
+        else { queue.clear(); show(tr(R.string.assist_act_ok_i_ll_need_that_permission), kind = Kind.FAILED); closeAfter(3000) }
     }
 
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -90,7 +95,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         executor = CommandExecutor(this, prefs, apps)
         Speaker.init(this, Privacy.ttsEngine(this, prefs.privacy))
         Notifications.cancelTapToTalk(this)
-        WakeBus.pause(); wakePaused = true
+        engageWake()
 
         val root = findViewById<View>(R.id.root)
         // Android 15+ draws apps edge to edge; keep the card above the navigation bar and keyboard.
@@ -100,6 +105,13 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
             insets
         }
         root.setOnClickListener { finish() }
+        // Moving TalkBack around the card counts as using it, so it doesn't close meanwhile.
+        root.accessibilityDelegate = object : View.AccessibilityDelegate() {
+            override fun onRequestSendAccessibilityEvent(host: ViewGroup, child: View, event: AccessibilityEvent): Boolean {
+                if (event.eventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED) stayOpen()
+                return super.onRequestSendAccessibilityEvent(host, child, event)
+            }
+        }
         findViewById<View>(R.id.card).setOnClickListener { }
         applyCardSize(prefs.cardFull)
         findViewById<View>(R.id.expand).setOnClickListener { prefs.cardFull = !prefs.cardFull; applyCardSize(prefs.cardFull) }
@@ -110,10 +122,12 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         input.setOnEditorActionListener { _, actionId, event ->
             val send = actionId == EditorInfo.IME_ACTION_SEND || actionId == EditorInfo.IME_ACTION_DONE ||
                 (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
-            if (send) { val t = input.text.toString(); input.setText(""); stopListening(null); handle(listOf(t)) }
+            // A physical Enter key arrives here twice, the second time with nothing left to send.
+            if (send && input.text.isNotBlank()) { val t = input.text.toString(); input.setText(""); stopListening(null); engage(); handle(listOf(t)) }
             send
         }
         input.setOnFocusChangeListener { _, focused -> if (focused) stopListening(null) }
+        input.doAfterTextChanged { stayOpen() }
 
         handleLaunch(intent)
     }
@@ -127,8 +141,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
     /** `adb shell am start -n app.errand/.AssistActivity --es text "set a timer for 5 minutes"` runs a command without speaking. */
     private fun handleLaunch(intent: Intent?) {
         silent = intent?.getBooleanExtra(EXTRA_SILENT, false) == true
-        // Keep music quiet for the whole conversation (listening included), not just while Commander speaks.
-        if (!silent && !holdingAudio) { holdingAudio = true; app.errand.speech.OtherAudio.acquire(this, "card") }
+        engage()
         intent?.getStringExtra(Announcer.EXTRA_KEY)?.let { key -> announce(key, intent.getLongExtra(Announcer.EXTRA_SINCE, 0L)); return }
         val typed = intent?.getStringExtra(EXTRA_TEXT)
         if (!typed.isNullOrBlank()) { stopListening(null); handle(listOf(typed)) } else begin()
@@ -147,6 +160,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
     }
 
     private fun begin() {
+        engage()
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             micPermission.launch(Manifest.permission.RECORD_AUDIO)
         } else listen()
@@ -183,7 +197,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         }
         (findViewById<View>(R.id.texts).layoutParams as android.widget.LinearLayout.LayoutParams).apply {
             height = if (full) 0 else android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-            weight = if (full) 1f else 0f
+            weight = 1f // compact: shrinks and scrolls when large text doesn't fit, so the buttons below stay
             findViewById<View>(R.id.texts).layoutParams = this
         }
         transcript.textSize = if (full) 40f else 22f
@@ -204,32 +218,111 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         engines = buildEngines(); engineIndex = 0
         // In the car (or with a headset), hear and answer through Bluetooth.
         if (prefs.btAudio && !silent && !BtAudio.active && BtAudio.available(this)) {
-            showStatus(tr(R.string.assist_act_connecting_to_bluetooth))
-            BtAudio.start(this) { if (!isFinishing && !isDestroyed) { showStatus("Starting…"); startEngine() } }
+            showStatus(tr(R.string.assist_act_connecting_to_bluetooth), announce = false)
+            BtAudio.start(this) { if (!isFinishing && !isDestroyed) { showStatus("Starting…", announce = false); startWhenHeard() } }
             return
         }
-        showStatus("Starting…")
-        startEngine()
+        showStatus("Starting…", announce = false)
+        startWhenHeard()
+    }
+
+    private var startWaiting: Runnable? = null
+
+    /** Starts listening, but with a screen reader only once it has stopped talking, so Commander doesn't hear it. */
+    private fun startWhenHeard() {
+        startWaiting?.let(handler::removeCallbacks); startWaiting = null
+        if (!ScreenReader.on(this)) { startEngine(); return }
+        val begun = SystemClock.uptimeMillis()
+        var quietSince = begun
+        startWaiting = object : Runnable {
+            override fun run() {
+                val now = SystemClock.uptimeMillis()
+                if (ScreenReader.talking(this@AssistActivity)) quietSince = now
+                // It starts talking a moment after the card opens. Don't wait forever: it can be reading something long.
+                if (now - quietSince < 600 && now - begun < 5000) handler.postDelayed(this, 100)
+                else { startWaiting = null; startEngine() }
+            }
+        }.also(handler::post)
     }
 
     private fun startEngine() {
         listener?.destroy()
         val factory = engines.getOrNull(engineIndex) ?: run { listener = null; showStatus(tr(R.string.assist_act_no_speech_recognizer_is_available_type)); return }
-        mic.isActivated = true
+        micOn(true)
         app.errand.speech.OtherAudio.update()
         listener = factory().also { usingOwn = it is app.errand.speech.SherpaListener; it.start() }
     }
 
     private fun stopListening(message: String?) {
+        startWaiting?.let(handler::removeCallbacks); startWaiting = null
         listener?.destroy(); listener = null
-        mic.isActivated = false
+        micOn(false)
         message?.let(::showStatus)
     }
 
-    private fun showStatus(s: String) { status.text = s }
+    private fun micOn(on: Boolean) {
+        mic.isActivated = on
+        mic.contentDescription = getString(if (on) R.string.stop_listening else R.string.talk)
+    }
+
+    /** [announce] false: a screen reader stays quiet about it, because the microphone is opening. */
+    private fun showStatus(s: String, announce: Boolean = true) {
+        status.accessibilityLiveRegion = if (announce) View.ACCESSIBILITY_LIVE_REGION_POLITE else View.ACCESSIBILITY_LIVE_REGION_NONE
+        status.text = s
+    }
+
+    // ---- Closing ----
+
+    private var closeMs = 0L
+    private val close = object : Runnable {
+        override fun run() {
+            // Not while a command is being typed.
+            if (input.text.isEmpty()) finish() else { rest.run(); handler.postDelayed(this, closeMs) }
+        }
+    }
+    /** The card is only still there to be read: music and the wake word carry on. */
+    private val rest = object : Runnable {
+        override fun run() {
+            if (Speaker.speaking || Earcons.playing) { handler.postDelayed(this, 250); return }
+            if (BtAudio.active) BtAudio.release(this@AssistActivity)
+            if (wakePaused) { wakePaused = false; WakeBus.resume() }
+            if (holdingAudio) { holdingAudio = false; app.errand.speech.OtherAudio.release("card") }
+        }
+    }
+
+    /** Closes the card in [ms], or later for someone who needs longer to read it. */
+    private fun closeAfter(ms: Long) {
+        cancelClose()
+        closeMs = ScreenReader.timeout(this, ms)
+        if (closeMs > ms) handler.postDelayed(rest, ms)
+        handler.postDelayed(close, closeMs)
+    }
+
+    private fun cancelClose() { handler.removeCallbacks(close); handler.removeCallbacks(rest) }
+
+    /** The card is being used: start its closing time again. */
+    private fun stayOpen() {
+        if (!handler.hasCallbacks(close)) return
+        handler.removeCallbacks(close); handler.postDelayed(close, closeMs)
+    }
+
+    override fun onUserInteraction() { super.onUserInteraction(); stayOpen() }
+
+    private fun engageWake() { if (!wakePaused) { wakePaused = true; WakeBus.pause() } }
+
+    /** A request is starting: keep music quiet for the whole conversation (listening included), and the wake word off the microphone. */
+    private fun engage() {
+        cancelClose()
+        engageWake()
+        if (!silent && !holdingAudio) { holdingAudio = true; app.errand.speech.OtherAudio.acquire(this, "card") }
+    }
 
     // ---- Listener.Callbacks ----
-    override fun onReady() = showStatus("Listening…")
+    override fun onReady() {
+        showStatus("Listening…", announce = false)
+        // Felt instead of spoken, so the microphone doesn't hear it.
+        if (ScreenReader.on(this)) mic.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+    }
     override fun onPartial(text: String) { transcript.text = text; scrollToEnd() }
     override fun onResults(alternatives: List<String>) {
         stopListening(null)
@@ -245,7 +338,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         }
         stopListening(message)
         if (prefs.replyStyle == "sounds") sound(Kind.FAILED)
-        if (!tryNext) handler.postDelayed({ finish() }, 4000)
+        if (!tryNext) closeAfter(4000)
     }
 
     // ---- Running a command ----
@@ -320,6 +413,9 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
      * [kind] null means no sound (a permission prompt, or a placeholder while work finishes).
      */
     private fun show(message: String, speak: Boolean = true, kind: Kind? = Kind.DONE) {
+        // A screen reader reads the reply out, unless Commander says it itself.
+        val spoken = !silent && speak && (prefs.replyStyle == "spoken" || prefs.replyStyle == "sounds" && kind == Kind.ANSWER)
+        response.accessibilityLiveRegion = if (spoken) View.ACCESSIBILITY_LIVE_REGION_NONE else View.ACCESSIBILITY_LIVE_REGION_POLITE
         response.text = (replies + message).filter { it.isNotEmpty() }.joinToString("\n")
         scrollToEnd()
         showStatus("")
@@ -353,7 +449,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
             }
             out.followUp != null -> handler.postDelayed({ runCatching { startActivity(out.followUp) }; finish() }, 800)
             out.closeNow -> finish()
-            else -> handler.postDelayed({ finish() }, (2500L + out.message.length * 50L).coerceAtMost(9000L))
+            else -> closeAfter((2500L + out.message.length * 50L).coerceAtMost(9000L))
         }
     }
 
