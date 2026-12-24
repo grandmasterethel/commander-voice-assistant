@@ -1,0 +1,3 @@
+- Accessibility: Commander works better with TalkBack, large text and Android's "Time to take action" setting. New Accessibility page in Settings, larger buttons and stronger contrast.
+- The card no longer closes while you're typing, and Enter on a physical keyboard no longer replaces the answer.
+- The Watch setting is now under Car and Bluetooth.
