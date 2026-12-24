@@ -68,7 +68,7 @@ adb -s 192.0.2.10:41000 install commander-watch-0.1.0.apk
 **On the phone**
 
 4. Make Commander the default assistant, or Android won't let it open apps for the watch.
-5. In Commander's settings, tap **Watch**, allow Nearby devices, and choose your watch. Only that watch can send commands.
+5. In Commander's settings, open **Car and Bluetooth** and tap **Watch** (up to 1.4.1, Watch is on the main settings page), allow Nearby devices, and choose your watch. Only that watch can send commands.
 
 Then open Commander on the watch, allow what it asks for, and speak. Turn **Wireless debugging** off again when you're done. To remove the app, uninstall it on the watch like any other.
 

@@ -860,7 +860,7 @@
     <string name="screen_answers_title">Answers and actions</string>
     <string name="screen_answers_summary">Online answers, web search, calls and messages, routines</string>
     <string name="screen_car_title">Car and Bluetooth</string>
-    <string name="screen_car_summary">Car audio, the car\'s voice button, reading messages aloud</string>
+    <string name="screen_car_summary">Car audio, the car\'s voice button, reading messages aloud, your watch</string>
     <string name="pref_nextcloud_title">Nextcloud</string>
     <string name="nc_summary">Your shopping lists, to-do lists and notes on your own Nextcloud</string>
     <string name="nc_connected_as">✓ %1$s, as %2$s</string>

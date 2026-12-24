@@ -764,7 +764,7 @@
     <string name="screen_answers_title">Svar och åtgärder</string>
     <string name="screen_answers_summary">Svar från nätet, webbsökning, samtal och meddelanden, rutiner</string>
     <string name="screen_car_title">Bil och Bluetooth</string>
-    <string name="screen_car_summary">Ljud i bilen, bilens röstknapp, uppläsning av meddelanden</string>
+    <string name="screen_car_summary">Ljud i bilen, bilens röstknapp, uppläsning av meddelanden, din klocka</string>
     <string name="pref_nextcloud_title">Nextcloud</string>
     <string name="nc_summary">Dina inköpslistor, att göra-listor och anteckningar i ditt eget Nextcloud</string>
     <string name="nc_connected_as">✓ %1$s, som %2$s</string>

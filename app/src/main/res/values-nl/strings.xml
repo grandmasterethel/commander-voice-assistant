@@ -764,7 +764,7 @@
     <string name="screen_answers_title">Antwoorden en acties</string>
     <string name="screen_answers_summary">Online antwoorden, zoeken op internet, bellen en berichten, routines</string>
     <string name="screen_car_title">Auto en Bluetooth</string>
-    <string name="screen_car_summary">Audio in de auto, spraakknop van de auto, berichten voorlezen</string>
+    <string name="screen_car_summary">Audio in de auto, spraakknop van de auto, berichten voorlezen, je horloge</string>
     <string name="pref_nextcloud_title">Nextcloud</string>
     <string name="nc_summary">Je boodschappenlijsten, takenlijsten en notities op je eigen Nextcloud</string>
     <string name="nc_connected_as">✓ %1$s, als %2$s</string>

@@ -774,7 +774,7 @@
     <string name="screen_answers_title">Respuestas y acciones</string>
     <string name="screen_answers_summary">Respuestas en línea, búsqueda web, llamadas y mensajes, rutinas</string>
     <string name="screen_car_title">Coche y Bluetooth</string>
-    <string name="screen_car_summary">Audio del coche, botón de voz del coche, lectura de mensajes</string>
+    <string name="screen_car_summary">Audio del coche, botón de voz del coche, lectura de mensajes, tu reloj</string>
     <string name="pref_nextcloud_title">Nextcloud</string>
     <string name="nc_summary">Tus listas de la compra, tareas y notas en tu propio Nextcloud</string>
     <string name="nc_connected_as">✓ %1$s, como %2$s</string>

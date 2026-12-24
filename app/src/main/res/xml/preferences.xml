@@ -137,9 +137,9 @@
             <SwitchPreferenceCompat app:key="bt_audio" app:title="@string/pref_bt_audio_title" app:summary="@string/pref_bt_audio_summary" app:defaultValue="true" app:iconSpaceReserved="false" />
             <Preference app:key="setup_bluetooth" app:title="@string/pref_setup_bluetooth_title" app:iconSpaceReserved="false" />
             <Preference app:key="announce_devices" app:title="@string/pref_announce_devices_title" app:iconSpaceReserved="false" />
+            <Preference app:key="watch" app:title="@string/pref_watch_title" app:iconSpaceReserved="false" />
         </PreferenceScreen>
         <Preference app:key="home_assistant" app:title="@string/pref_home_assistant_title" app:iconSpaceReserved="false" />
-        <Preference app:key="watch" app:title="@string/pref_watch_title" app:iconSpaceReserved="false" />
         <Preference app:key="nextcloud" app:title="@string/pref_nextcloud_title" app:iconSpaceReserved="false" />
         <ListPreference app:key="privacy" app:title="@string/pref_privacy_title" app:defaultValue="standard"
             app:entries="@array/privacy_names" app:entryValues="@array/privacy_values"
