@@ -128,6 +128,16 @@ object DateTimes {
         return start until start + tail.value.length
     }
 
+    private val dueWords = Regex("\\b(?:due|by|for|on|at|before|until|the)\\b|,")
+
+    /** A date (or time) when [text] is nothing else: "for friday", "due on the 1st", "by tomorrow at 5 pm"; else null. */
+    fun whole(text: String, now: LocalDateTime): Found? {
+        if (Regex("^(?:(?:due|by|for|before) )?next week$").matches(text.trim()))
+            return Found(now.toLocalDate().plusDays(7).atStartOfDay(), false, true, emptyList())
+        val f = find(text, now)?.takeIf { it.hasDate || it.hasTime } ?: return null
+        return f.takeIf { strip(text, f.ranges).replace(dueWords, " ").isBlank() }
+    }
+
     /** Text with the found spans removed, tidied. */
     fun strip(text: String, ranges: List<IntRange>): String =
         blank(text, ranges).replace(Regex("\\s+"), " ").trim()

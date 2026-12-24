@@ -138,10 +138,13 @@ Not available in the offline build or at the Offline privacy level. Plain `http:
 
 ## Tasks.org
 
+*Coming in the next version, after 1.5.0.*
+
 If you keep lists in [Tasks.org](https://tasks.org) (15.12 or later), Commander can use them directly: Settings › Apps › Lists › **Tasks.org**. Allow it, then choose which lists are your to-do list and shopping list.
 
 - "Add call the plumber to my to-do list", "add nails to the hardware list" (any list, by its name)
-- "What's on my to-do list?", "what's due today?", "what's due this week?", "what's overdue?"
+- "Add pay rent to my to-do list for Friday", "…due tomorrow at 5 pm". With a time, Tasks.org reminds you then.
+- "What's on my to-do list?", "what's on my to-do list for tomorrow?", "what's due today?", "what's due this week?", "what's overdue?"
 - "Mark call the plumber as done", "take nails off the hardware list"
 
 It all happens on the phone, so it works in the offline build too. Tasks.org does any syncing, with whichever account you've set up there. Its interface for other apps is new and may still change, so please open an issue if this stops working after a Tasks.org update.
@@ -152,7 +155,7 @@ Settings › **Nextcloud**. Enter your server's address and tap Log in: Nextclou
 
 - **Shopping lists** in the [Shopping List](https://github.com/otherworld-dev/Shopping-List) server app. "Add 2 litres of milk to my shopping list" goes to the list you choose under Apps › Lists, and the server works out the quantity and the shop area. Lists can be shared with your household in Nextcloud, and everyone sees them in the [Shopping List for Nextcloud](https://f-droid.org/packages/dev.otherworld.shoppinglist/) app.
 - **Pantry checklists** in [Pantry](https://github.com/chenasraf/nextcloud-pantry), a household app with its own [Android](https://f-droid.org/packages/dev.casraf.pantry/) and [iPhone](https://apps.apple.com/app/id6762161619) apps. Pick a Pantry checklist as the shopping list, or say its name: "add paper towels to the Costco list".
-- **To-do lists** in Nextcloud Tasks (any CalDAV task list): "add call the plumber to my to-do list". These sync to Tasks.org or jtx Board through DAVx⁵, and can be shared with other Nextcloud users.
+- **To-do lists** in Nextcloud Tasks (any CalDAV task list): "add call the plumber to my to-do list", "add pay rent to my to-do list for Friday". These sync to Tasks.org or jtx Board through DAVx⁵, and can be shared with other Nextcloud users.
 - **Other lists by name**: "add nails to the hardware list" finds a shopping or task list called Hardware.
 - **Reading and ticking off:** "what's on my shopping list" reads what's left to get; "how many items on my shopping list" just counts them; "cross milk off my shopping list" ticks it off; "take bread off the shopping list" removes it. "My list" on its own means the shopping list. Pantry items you add by voice go into the category Pantry last used for them (so "milk" lands in your dairy aisle), and an item that's already ticked off is put back on the list instead of added twice.
 - **Nextcloud Notes** can be chosen as the notes app: "take a note…" makes a note, and a list with no other home becomes a note with one line per item.

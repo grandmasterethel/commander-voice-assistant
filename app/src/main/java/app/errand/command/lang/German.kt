@@ -507,7 +507,7 @@ object German : Language("de") {
         r("(?:was|welche aufgaben) (?:ist|sind) diese woche fällig|(?:welche|was sind meine) aufgaben(?: habe ich)?(?: für)? diese woche", "what's due this week"),
         r("(?:was|welche aufgaben) (?:ist|sind) überfällig", "what's overdue"),
         // Lists on Nextcloud or in Tasks.org: read them, tick things off, take things off.
-        r("was steht (?:auf|in) (?:der |meiner |unserer )?((?:\\p{L}+ )*?\\p{L}*liste(?: .+)?)|lies$V(?: mir| uns)? (?:die |meine |unsere )?((?:\\p{L}+ )*?\\p{L}*liste(?: .+)?)(?: vor)?") { m -> "what's on my ${listEn(m.g(1) + m.g(2))}" },
+        r("was steht (?:auf|in) (?:der |meiner |unserer )?((?:\\p{L}+ )*?\\p{L}*liste(?: .+)?)|lies$V(?: mir| uns)? (?:die |meine |unsere )?((?:\\p{L}+ )*?\\p{L}*liste(?: .+)?)(?: vor)?") { m -> readEn(m.g(1) + m.g(2)) },
         r("was (?:muss|brauche|soll|müssen|brauchen|sollen) (?:ich|wir) (?:noch )?(?:kaufen|einkaufen|besorgen|holen)", "what do i need"),
         r("(?:entfern$V|lösch$V|nimm|nehm$V) (.+?) (?:von|aus) (?:der |meiner |unserer )?((?:\\p{L}+ )*?\\p{L}*liste(?: .+)?)(?: raus| weg| runter)?") { m -> "remove ${asSaid(m.g(1))} from my ${listEn(m.g(2))}" },
         r("(?:hak$V|streich$V) (.+?)(?: (?:auf|von|in) (?:der |meiner |unserer )?((?:\\p{L}+ )*?\\p{L}*liste(?: .+?)??))?(?: ab| durch)?|markier$V (.+?) als (?:erledigt|gekauft)") { m ->
@@ -547,7 +547,7 @@ object German : Language("de") {
         r("was (?:läuft|spielt) (?:gerade|jetzt|im moment)|was wird (?:gerade )?gespielt", "what's playing"),
         // Notes and lists.
         r("(?:setz|schreib|füg|pack|tu)$V (.+?) (?:auf|zu|zur|in) (?:die |meine |der |meiner |meinen |den )?(\\p{L}*liste(?: .+)?)(?: hinzu| drauf)?") { m ->
-            "add ${asSaid(m.g(1))} to my ${asSaid(m.g(2))} list" },
+            addEn(m.g(1), m.g(2)) },
         r("(?:erstell|start|mach|leg)$V(?: eine)?(?: neue)? liste(?: (?:für|namens|mit dem namen|genannt))? (.+?)(?: an)?|(?:erstell|start|leg)$V(?: eine)?(?: neue)? (\\p{L}+liste)(?: an)?|neue (\\p{L}+liste)") { m ->
             "start a list called ${asSaid(m.g(1) + m.g(2) + m.g(3))}" },
         r("(?:mach|schreib|erstell|nimm)$V$ME(?: eine)? notiz(?: dass| :)? ?(.*)|notier$V(?: dir| mir)?(?: dass)? (.+)|notiz (.+)|merk dir(?: dass)? (.+)") { m ->

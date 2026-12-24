@@ -198,6 +198,29 @@ object NextcloudItems {
         return out.sortedBy { it.second }.map { it.first }
     }
 
+    /** When a to-do is due on this phone's clock, and whether that has a time of day; null without a date. */
+    internal fun dueOf(ics: String): Pair<java.time.LocalDateTime, Boolean>? {
+        val todo = ics.replace("\r\n", "\n").replace(Regex("\n[ \t]"), "").substringAfter("BEGIN:VTODO", "").substringBefore("END:VTODO")
+        val m = Regex("^DUE([^:\\n]*):(\\d{8})(?:T(\\d{6})(Z?))?", RegexOption.MULTILINE).find(todo) ?: return null
+        val (params, day, time, utc) = m.destructured
+        val date = java.time.LocalDate.parse(day, DateTimeFormatter.BASIC_ISO_DATE)
+        if (time.isEmpty()) return date.atStartOfDay() to false
+        val at = date.atTime(time.take(2).toInt(), time.substring(2, 4).toInt())
+        val zone = if (utc == "Z") ZoneOffset.UTC else Regex("TZID=\"?([^;\"]+)").find(params)
+            ?.let { runCatching { java.time.ZoneId.of(it.groupValues[1]) }.getOrNull() } ?: java.time.ZoneId.systemDefault()
+        return at.atZone(zone).withZoneSameInstant(java.time.ZoneId.systemDefault()).toLocalDateTime() to true
+    }
+
+    /** Those of [items] (to-dos from a task list) that are due when [d] says, soonest first. */
+    internal fun due(items: List<Item>, d: TasksOrg.Due, now: java.time.LocalDateTime = java.time.LocalDateTime.now()): List<TasksOrg.Task> =
+        items.mapIndexedNotNull { i, item -> dueOf(item.extra)?.let { Triple(i, item, it) } }
+            .filter { (_, _, due) ->
+                val (at, timed) = due; val day = at.toLocalDate()
+                (d.from == null || day >= d.from) && (d.to == null || day < d.to) &&
+                    (!d.overdue || if (timed) at < now else day < now.toLocalDate())
+            }
+            .sortedBy { it.third.first }.map { (i, item, _) -> TasksOrg.Task(i.toLong(), item.name, 0) }
+
     /** The VTODO's own properties (unfolded and unescaped), by name. */
     internal fun icsProps(ics: String): Map<String, String> {
         val lines = ics.replace("\r\n", "\n").replace(Regex("\n[ \t]"), "").split('\n')

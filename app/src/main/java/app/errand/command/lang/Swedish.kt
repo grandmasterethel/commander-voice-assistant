@@ -481,7 +481,7 @@ object Swedish : Language("sv") {
         r("vad (?:ska|måste) (?:vara|bli) (?:klart|färdigt) (?:den här veckan|i veckan)|(?:vilka|vad har jag för) uppgifter(?: har jag)?(?: för)? (?:den här veckan|i veckan)", "what's due this week"),
         r("vad är (?:försenat|för sent)|vilka uppgifter är (?:försenade|sena)", "what's overdue"),
         // Lists on Nextcloud or in Tasks.org: read them, tick things off, take things off.
-        r("(?:vad (?:står|finns|har (?:jag|vi)) (?:på|i)|läs(?: upp)?$ME|gå igenom) (?:min |mitt |mina |vår |den |det )?((?:\\p{L}+ )*?\\p{L}*list(?:an|a|or)?(?: .+)?)") { m -> "what's on my ${listEn(m.g(1))}" },
+        r("(?:vad (?:står|finns|har (?:jag|vi)) (?:på|i)|läs(?: upp)?$ME|gå igenom) (?:min |mitt |mina |vår |den |det )?((?:\\p{L}+ )*?\\p{L}*list(?:an|a|or)?(?: .+)?)") { m -> readEn(m.g(1)) },
         r("vad (?:behöver|ska) (?:jag|vi) (?:köpa|handla)(?: i affären| på affären)?", "what do i need"),
         r("(?:ta bort|radera|plocka bort) (.+?) (?:från|ur|på) (?:min |mitt |mina |vår |den )?((?:\\p{L}+ )*?\\p{L}*list(?:an|a|or)?(?: .+)?)") { m -> "remove ${asSaid(m.g(1))} from my ${listEn(m.g(2))}" },
         r("(?:stryk|bocka av|pricka av|kryssa av|kryssa för|markera) (.+?)(?: som (?:klar|klart|köpt|köpta|gjord|gjort))?(?: (?:på|i|från) (?:min |mitt |mina |vår |den )?((?:\\p{L}+ )*?\\p{L}*list(?:an|a|or)?(?: .+)?))?") { m ->
@@ -520,7 +520,7 @@ object Swedish : Language("sv") {
         // What this phone is playing.
         r("vad (?:spelas|spelar du|spelar telefonen)(?: nu| just nu)?|vad är det som spelas(?: nu)?", "what's playing"),
         // Notes and lists.
-        r("(?:lägg till|lägg|sätt upp|skriv upp|skriv) (.+?) (?:på|i|till) (?:min |mina )?(\\p{L}*list(?:an|a|or)?(?: .+)?)") { m -> "add ${asSaid(m.g(1))} to my ${asSaid(m.g(2))} list" },
+        r("(?:lägg till|lägg|sätt upp|skriv upp|skriv) (.+?) (?:på|i|till) (?:min |mina )?((?:att göra )?\\p{L}*list(?:an|a|or)?(?: .+)?)") { m -> addEn(m.g(1), m.g(2)) },
         r("(?:skapa|gör|starta|börja)(?: en)?(?: ny)? lista(?: (?:som heter|med namnet|kallad|för))? (.+)|(?:skapa|gör|starta|börja)(?: en)?(?: ny)? (\\p{L}+lista)|ny (\\p{L}+lista)") { m ->
             "start a list called ${asSaid(m.g(1) + m.g(2) + m.g(3))}" },
         r("(?:skriv|gör|ta)$ME(?: en)? anteckning(?: om| att| :)? ?(.*)|anteckna(?: att)? (.+)|anteckning (.+)|kom ihåg att (.+)") { m ->

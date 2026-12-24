@@ -76,7 +76,45 @@ class Extras(private val now: () -> LocalDateTime) {
 
     // ---------- Tasks ----------
 
+    /** "Add pay rent to my to-do list for Friday", "add pay rent due Friday to my to-do list". */
+    fun addWithDue(clean: String): Command? {
+        fun date(s: String) = DateTimes.whole(Numbers.normalize(s.lowercase().replace('-', ' ')), now())
+        fun note(item: String, list: String, f: DateTimes.Found) = Command.Note(cap(item.trim()), cap(list) + " list", f.dateTime, f.hasTime)
+        Regex("^(?:add|put) (.+?) (?:to|on) (?:my |the |our )?(.+?) list,? (.+)$", RegexOption.IGNORE_CASE).find(clean)?.let { m ->
+            date(m.groupValues[3])?.let { return note(m.groupValues[1], m.groupValues[2], it) }
+        }
+        Regex("^(?:add|put) (.+?),? ((?:due|by) .+) (?:to|on) (?:my |the |our )?(.+?) list$", RegexOption.IGNORE_CASE).find(clean)?.let { m ->
+            date(m.groupValues[2])?.let { return note(m.groupValues[1], m.groupValues[3], it) }
+        }
+        return null
+    }
+
+    /** "Tomorrow", "for friday", "this week", as when tasks are due; null if [said] is anything else. */
+    private fun dueOn(said: String, list: String?): Command? {
+        val s = said.trim().removeSuffix("?").replace(Regex("^(?:that(?:'s| is| are)|which (?:is|are)) "), "")
+        if (Regex("(?:for |due )*(?:this|next|the) week").matches(s)) return Command.TasksDue(TaskDay.WEEK, list)
+        if (Regex("(?:that's )?over ?due").matches(s)) return Command.TasksDue(TaskDay.OVERDUE, list)
+        val today = now().toLocalDate()
+        val day = DateTimes.whole(Numbers.normalize(s.replace('-', ' ')), now())?.takeIf { it.hasDate && !it.hasTime }?.dateTime?.toLocalDate() ?: return null
+        return when (day) {
+            today -> Command.TasksDue(TaskDay.TODAY, list)
+            today.plusDays(1) -> Command.TasksDue(TaskDay.TOMORROW, list)
+            else -> Command.TasksDue(TaskDay.DATE, list, day)
+        }
+    }
+
+    /** "What's on my to-do list for tomorrow?", "what's overdue on my work list?" Not the calendar. */
+    private fun listDue(lower: String): Command? {
+        val ask = "(?:what(?:'s| is| do i have| have i got|)|read(?: me| out)?|tell me(?: what's)?|show me(?: what's)?|do i have anything|is there anything|is anything)"
+        Regex("^$ask (?:(?:on|in) )?(?:my |the |our )?(\\S.*?) list,? (.+)$").find(lower)?.let { m -> dueOn(m.groupValues[2], listTitle(m.groupValues[1]))?.let { return it } }
+        Regex("^$ask (?:(?:on|in) )?(?:my )?(today|tomorrow)'s (.+?) list\\??$").find(lower)?.let { m -> return dueOn(m.groupValues[1], listTitle(m.groupValues[2])) }
+        Regex("^$ask (.+?) (?:on|in|from) (?:my |the |our )(\\S.*?) list\\??$").find(lower)?.let { m -> return dueOn(m.groupValues[1], listTitle(m.groupValues[2])) }
+        return null
+    }
+
     fun tasksDue(lower: String): Command? {
+        listDue(lower)?.let { return it }
+        Regex("^(?:what(?:'s| is)|is anything|do i have anything) due (.+)$").find(lower)?.let { m -> dueOn(m.groupValues[1], null)?.let { return it } }
         val tasks = "(?:tasks?|to-?dos?|to do'?s)"
         if (Regex("^(?:what(?:'s| is| do i have)|do i have|is|show me)(?: anything| something| what's)? over ?due\\??$|^(?:what|which|do i have any|are any|show me my|what are my)(?: of my)? ?(?:over ?due $tasks|$tasks (?:are |is )?over ?due)\\??$")
                 .containsMatchIn(lower)) return Command.TasksDue(TaskDay.OVERDUE)

@@ -76,7 +76,7 @@ class PortugueseTest {
         // "um" as an article stays a word, and "por cento" isn't a hundred.
         assertEquals("comprar um presente", Portuguese.numbers("comprar um presente")); assertEquals("15 porcento", Portuguese.numbers("quinze por cento"))
     }
-    @Test fun listKeepsItsName() = assertEquals("[Note(text=Leite, title=Lista de compras)]", pt.parseAll("adiciona leite à lista de compras").toString())
+    @Test fun listKeepsItsName() = assertEquals("[Note(text=Leite, title=Lista de compras, due=null, dueHasTime=false)]", pt.parseAll("adiciona leite à lista de compras").toString())
     @Test fun unknownKeepsPortuguese() = assertEquals(Command.Unknown("Acende a luz da sala"), pt.parse("Acende a luz da sala"))
     @Test fun yesNo() { assertEquals(true, Portuguese.yesNo("sim pode mandar")); assertEquals(false, Portuguese.yesNo("não obrigado")); assertEquals(1, Portuguese.pick("a segunda", 3)) }
 }

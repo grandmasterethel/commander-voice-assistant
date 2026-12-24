@@ -500,7 +500,7 @@ object Dutch : Language("nl") {
         r("(?:wat|welke taken) (?:moet|moeten)(?: er)? deze week (?:af|klaar)(?: zijn)?|(?:wat zijn mijn|welke) taken(?: heb ik)?(?: voor)? deze week", "what's due this week"),
         r("(?:wat is er|wat is|welke taken zijn) (?:te laat|over tijd|achterstallig)", "what's overdue"),
         // Lists on Nextcloud or in Tasks.org: read them, tick things off, take things off.
-        r("wat staat er (?:op|in) (?:de |mijn |onze )?((?:\\p{L}+ )*?\\p{L}*lijst(?: .+)?)|lees$ME (?:de |mijn |onze )?((?:\\p{L}+ )*?\\p{L}*lijst(?: .+)?)(?: voor)?") { m -> "what's on my ${listEn(m.g(1) + m.g(2))}" },
+        r("wat staat er (?:op|in) (?:de |mijn |onze )?((?:\\p{L}+ )*?\\p{L}*lijst(?: .+)?)|lees$ME (?:de |mijn |onze )?((?:\\p{L}+ )*?\\p{L}*lijst(?: .+)?)(?: voor)?") { m -> readEn(m.g(1) + m.g(2)) },
         r("wat (?:moet ik|moeten we|heb ik nodig|hebben we nodig)(?: nog)?(?: kopen| halen| uit de winkel)?", "what do i need"),
         r("(?:haal|verwijder|schrap) (.+?) (?:van|uit) (?:de |mijn |onze )?((?:\\p{L}+ )*?\\p{L}*lijst(?: .+)?)(?: af| weg)?") { m -> "remove ${asSaid(m.g(1))} from my ${listEn(m.g(2))}" },
         r("(?:vink|streep|kruis) (.+?)(?: (?:op|van) (?:de |mijn |onze )?((?:\\p{L}+ )*?\\p{L}*lijst(?: .+)?))? af|vink af (.+)|markeer (.+?) als (?:gedaan|gekocht)") { m ->
@@ -539,7 +539,7 @@ object Dutch : Language("nl") {
         // What this phone is playing.
         r("wat (?:speelt|draait) er(?: nu| op dit moment)?|wat wordt er (?:nu )?(?:gespeeld|afgespeeld)", "what's playing"),
         // Notes and lists.
-        r("(?:zet|voeg|schrijf) (.+?) (?:op|aan|toe aan|bij) (?:de |mijn )?(\\p{L}*lijst(?: .+)?)(?: toe)?") { m -> "add ${asSaid(m.g(1))} to my ${asSaid(m.g(2))} list" },
+        r("(?:zet|voeg|schrijf) (.+?) (?:op|aan|toe aan|bij) (?:de |mijn )?(\\p{L}*lijst(?: .+)?)(?: toe)?") { m -> addEn(m.g(1), m.g(2)) },
         r("(?:maak|begin|start)(?: een)?(?: nieuwe)? lijst(?: (?:voor|genaamd|met de naam))? (.+?)(?: aan)?|(?:maak|begin|start)(?: een)?(?: nieuwe)? (\\p{L}+lijst)(?: aan)?|nieuwe (\\p{L}+lijst)") { m ->
             "start a list called ${asSaid(m.g(1) + m.g(2) + m.g(3))}" },
         r("(?:maak|schrijf)$ME(?: een)? notitie(?: dat| :)? ?(.*)|noteer(?: dat)? (.+)|notitie (.+)|onthoud(?: dat)? (.+)") { m ->

@@ -4,6 +4,8 @@ import app.errand.CommandExecutor.Outcome
 import app.errand.command.Command
 import app.errand.command.TaskDay
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 // Lists and tasks in the Tasks.org app. The callers fall back to Nextcloud and the notes app.
 
@@ -43,12 +45,31 @@ private fun CommandExecutor.tasksList(title: String, elsewhere: Boolean, use: (T
     }
 }
 
-/** "Add call the plumber to my to-do list"; [otherwise] when Tasks.org has no such list. */
-internal fun CommandExecutor.addTask(title: String, text: String, elsewhere: Boolean, otherwise: () -> Outcome): Outcome? =
+/** "Add call the plumber to my to-do list (for Friday)"; [otherwise] when Tasks.org has no such list. */
+internal fun CommandExecutor.addTask(c: Command.Note, title: String, elsewhere: Boolean, otherwise: () -> Outcome): Outcome? =
     tasksList(title, elsewhere, { list ->
-        if (TasksOrg.open(context, list.id).any { it.title.equals(text, ignoreCase = true) }) Outcome(tr(R.string.nc_already_on, text, list.name))
-        else { TasksOrg.add(context, list.id, text); Outcome(tr(R.string.nc_added_to, text, list.name)) }
+        val there = TasksOrg.open(context, list.id).firstOrNull { it.title.equals(c.text, ignoreCase = true) }
+        when {
+            there == null -> { TasksOrg.add(context, list.id, c.text, c.due, c.dueHasTime); added(c, list.name) }
+            c.due == null -> Outcome(tr(R.string.nc_already_on, c.text, list.name))
+            // Already on the list: it's the date that's new.
+            else -> { TasksOrg.setDue(context, there, c.due, c.dueHasTime); added(c, list.name) }
+        }
     }, otherwise)
+
+/** "Added pay rent to To-do, due on Friday." */
+internal fun CommandExecutor.added(c: Command.Note, list: String) = Outcome(when {
+    c.due == null -> tr(R.string.nc_added_to, c.text, list)
+    c.dueHasTime -> tr(R.string.tasks_added_due_at, c.text, list, dayText(c.due.toLocalDate()), timeText(c.due))
+    else -> tr(R.string.tasks_added_due, c.text, list, dayText(c.due.toLocalDate()))
+})
+
+/** For lists and notes that can't hold a date: it's written after the text instead ("Pay rent (Dec 25, 2026)"). */
+internal fun CommandExecutor.dateInText(c: Command.Note): Command.Note {
+    val due = c.due ?: return c
+    val day = due.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Lang.speechLocale))
+    return c.copy(text = "${c.text} ($day${if (c.dueHasTime) ", " + timeText(due) else ""})", due = null, dueHasTime = false)
+}
 
 internal fun CommandExecutor.readTasks(c: Command.ReadList, elsewhere: Boolean, otherwise: () -> Outcome): Outcome? =
     tasksList(c.title, elsewhere, { list -> readOut(list.name, TasksOrg.open(context, list.id).map { it.title }, c.countOnly) }, otherwise)
@@ -57,7 +78,7 @@ internal fun CommandExecutor.taskDone(c: Command.ListItemDone, elsewhere: Boolea
     tasksList(c.title, elsewhere, { list ->
         val task = TasksOrg.open(context, list.id).pick(c.item)
         when {
-            task == null -> taskOnAnyList(c) ?: Outcome(tr(R.string.list_no_item, c.item.lowercase(), list.name), kind = Kind.FAILED)
+            task == null -> onAnotherList(c) ?: Outcome(tr(R.string.list_no_item, c.item.lowercase(), list.name), kind = Kind.FAILED)
             !c.remove -> { TasksOrg.complete(context, task); Outcome(tr(R.string.list_ticked, task.title, list.name)) }
             // Deleting takes the subtasks too, and can't be undone.
             task.children > 0 -> tr(R.string.tasks_delete_subtasks, task.title).let { q -> Outcome(q, kind = Kind.ANSWER, ask = CommandExecutor.Ask.YesNo(
@@ -65,49 +86,77 @@ internal fun CommandExecutor.taskDone(c: Command.ListItemDone, elsewhere: Boolea
                 onNo = { Outcome(tr(R.string.assist_act_ok_never_mind)) })) }
             else -> { TasksOrg.delete(context, task); Outcome(tr(R.string.list_removed, task.title, list.name)) }
         }
-    }, { taskOnAnyList(c) ?: otherwise() })
+    }, { onAnotherList(c) ?: otherwise() })
 
 private fun List<TasksOrg.Task>.pick(said: String): TasksOrg.Task? =
     NextcloudItems.match(said, map { NextcloudItems.Item(it.id.toString(), it.title, false) })?.let { hit -> firstOrNull { it.id.toString() == hit.key } }
 
 /**
- * "Mark call the plumber as done" names no list, which is taken as the shopping list: look on the others too.
- * Only to tick something off, and the reply says which list it was on. Blocking.
+ * "Mark call the plumber as done" names no list, which is taken as the shopping list: look on the others too, in
+ * Tasks.org and then the to-do list on Nextcloud. Only to tick something off, and the reply says which list it was on.
+ * Blocking.
  */
-internal fun CommandExecutor.taskOnAnyList(c: Command.ListItemDone): Outcome? {
-    if (c.remove || Nextcloud.kind(c.title) != Nextcloud.Kind.SHOPPING || !TasksOrg.allowed(context)) return null
-    return runCatching {
-        val task = TasksOrg.open(context, null).filter { !it.readOnly }.pick(c.item) ?: return null
-        val list = TasksOrg.lists(context).firstOrNull { it.id == task.listId }?.name.orEmpty()
-        TasksOrg.complete(context, task)
-        Outcome(tr(R.string.list_ticked, task.title, list))
-    }.onFailure { android.util.Log.w("Errand", "Tasks.org: $it") }.getOrNull()
+internal fun CommandExecutor.onAnotherList(c: Command.ListItemDone): Outcome? {
+    if (c.remove || Nextcloud.kind(c.title) != Nextcloud.Kind.SHOPPING) return null
+    return runCatching { inTasks(c) }.onFailure { android.util.Log.w("Errand", "Tasks.org: $it") }.getOrNull()
+        ?: runCatching { onNextcloudTodo(c) }.onFailure { android.util.Log.w("Errand", "Nextcloud: $it") }.getOrNull()
 }
 
-/** "What's due today?", "what's overdue?" */
+private fun CommandExecutor.inTasks(c: Command.ListItemDone): Outcome? {
+    if (!TasksOrg.allowed(context)) return null
+    val task = TasksOrg.open(context, null).filter { !it.readOnly }.pick(c.item) ?: return null
+    val list = TasksOrg.lists(context).firstOrNull { it.id == task.listId }?.name.orEmpty()
+    TasksOrg.complete(context, task)
+    return Outcome(tr(R.string.list_ticked, task.title, list))
+}
+
+private fun CommandExecutor.onNextcloudTodo(c: Command.ListItemDone): Outcome? {
+    val a = prefs.ncAccount ?: return null
+    val list = NextcloudLists.decode(prefs.todoList, prefs.ncFeatures) as? NextcloudLists.Target.Task ?: return null
+    val item = NextcloudItems.match(c.item, NextcloudItems.items(a, list).filter { !it.done }) ?: return null
+    NextcloudItems.tick(a, list, item)
+    return Outcome(tr(R.string.list_ticked, item.name, list.name))
+}
+
+/** "What's due today?", "what's overdue?", "what's on my to-do list for tomorrow?" */
 internal fun CommandExecutor.tasksDue(c: Command.TasksDue): Outcome {
+    if (c.list != null) {
+        fun nextcloud() = onNextcloud(c.list) { a, t, name ->
+            val open = NextcloudItems.items(a, t).filter { !it.done }
+            if (t is NextcloudLists.Target.Task) dueReply(c) { d -> NextcloudItems.due(open, d) }
+            // Shopping lists and notes have no dates: the whole list.
+            else readOut(name, open.map { it.name }, false)
+        }
+        return tasksList(c.list, keptOnNextcloud(c.list), { list -> dueReply(c) { d -> TasksOrg.due(context, d, list.id) } }, ::nextcloud)
+            ?: background(::nextcloud)
+    }
     if (!TasksOrg.installed(context)) return Outcome(tr(R.string.tasks_needed), kind = Kind.FAILED)
     if (!TasksOrg.allowed(context)) return askForTasks()
+    return withTasks { dueReply(c) { TasksOrg.due(context, it) } }
+}
+
+/** The reply to [c], from the open tasks that [find] gets. Blocking. */
+private fun dueReply(c: Command.TasksDue, find: (TasksOrg.Due) -> List<TasksOrg.Task>): Outcome {
     val today = LocalDate.now()
-    fun titles(d: TasksOrg.Due) = TasksOrg.due(context, d).map { it.title }
-    fun late() = titles(TasksOrg.Due(overdue = true))
-    return withTasks {
-        val said = when (c.day) {
-            TaskDay.TODAY -> {
-                val late = TasksOrg.due(context, TasksOrg.Due(overdue = true))
-                // Something due at nine this morning is both: say it once, as overdue.
-                val now = TasksOrg.due(context, TasksOrg.Due(today, today.plusDays(1))).filter { t -> late.none { it.id == t.id } }
-                listOfNotNull(
-                    if (now.isNotEmpty()) tr(R.string.tasks_today, someOf(now.map { it.title })) else if (late.isEmpty()) tr(R.string.tasks_none_today) else null,
-                    if (late.isNotEmpty()) tr(R.string.tasks_overdue, someOf(late.map { it.title })) else null,
-                ).joinToString(" ")
-            }
-            TaskDay.TOMORROW -> titles(TasksOrg.Due(today.plusDays(1), today.plusDays(2)))
-                .let { if (it.isEmpty()) tr(R.string.tasks_none_tomorrow) else tr(R.string.tasks_tomorrow, someOf(it)) }
-            TaskDay.WEEK -> titles(TasksOrg.Due(today, today.plusDays(7)))
-                .let { if (it.isEmpty()) tr(R.string.tasks_none_week) else tr(R.string.tasks_week, someOf(it)) }
-            TaskDay.OVERDUE -> late().let { if (it.isEmpty()) tr(R.string.tasks_none_overdue) else tr(R.string.tasks_overdue, someOf(it)) }
+    fun on(from: LocalDate, days: Long = 1) = find(TasksOrg.Due(from, from.plusDays(days)))
+    fun say(tasks: List<TasksOrg.Task>, some: Int, none: Int) = if (tasks.isEmpty()) tr(none) else tr(some, someOf(tasks.map { it.title }))
+    val said = when (c.day) {
+        TaskDay.TODAY -> {
+            val late = find(TasksOrg.Due(overdue = true))
+            // Something due at nine this morning is both: say it once, as overdue.
+            val now = on(today).filter { t -> late.none { it.id == t.id } }
+            listOfNotNull(
+                if (now.isNotEmpty() || late.isEmpty()) say(now, R.string.tasks_today, R.string.tasks_none_today) else null,
+                if (late.isNotEmpty()) say(late, R.string.tasks_overdue, R.string.tasks_none_overdue) else null,
+            ).joinToString(" ")
         }
-        Outcome(said, kind = Kind.ANSWER)
+        TaskDay.TOMORROW -> say(on(today.plusDays(1)), R.string.tasks_tomorrow, R.string.tasks_none_tomorrow)
+        TaskDay.WEEK -> say(on(today, 7), R.string.tasks_week, R.string.tasks_none_week)
+        TaskDay.OVERDUE -> say(find(TasksOrg.Due(overdue = true)), R.string.tasks_overdue, R.string.tasks_none_overdue)
+        TaskDay.DATE -> (c.date ?: today).let { day ->
+            val tasks = on(day)
+            if (tasks.isEmpty()) tr(R.string.tasks_none_day, dayText(day)) else tr(R.string.tasks_day, dayText(day), someOf(tasks.map { it.title }))
+        }
     }
+    return Outcome(said, kind = Kind.ANSWER)
 }

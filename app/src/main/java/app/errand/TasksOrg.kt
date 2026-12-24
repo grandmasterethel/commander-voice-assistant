@@ -9,6 +9,9 @@ import androidx.preference.PreferenceManager
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * Lists kept in the Tasks.org app, through its own interface for other apps (Tasks.org 15.12 and later, "v0": see
@@ -60,7 +63,8 @@ object TasksOrg {
     fun open(context: Context, listId: Long?): List<Task> =
         tasks(context, listOfNotNull(listId?.let { "list_id" to "$it" }))
 
-    fun due(context: Context, d: Due): List<Task> = tasks(context, listOfNotNull(
+    fun due(context: Context, d: Due, listId: Long? = null): List<Task> = tasks(context, listOfNotNull(
+        listId?.let { "list_id" to "$it" },
         d.from?.let { "due_after" to "$it" }, d.to?.let { "due_before" to "$it" },
         if (d.overdue) "overdue" to "1" else null, "sort" to "due"))
 
@@ -70,9 +74,31 @@ object TasksOrg {
             Task(it.getLong(0), it.getString(1), it.getLong(2), it.getInt(3), it.getInt(4) == 1)
         }
 
-    fun add(context: Context, listId: Long, title: String) {
-        context.contentResolver.insert(uri("tasks"), ContentValues().apply { put("title", title); put("list_id", listId) })
-            ?: error("Tasks.org didn't answer")
+    /** [due]: with a time of day when [timed], and then Tasks.org also reminds the user at that time. */
+    fun add(context: Context, listId: Long, title: String, due: LocalDateTime? = null, timed: Boolean = false) {
+        val made = context.contentResolver.insert(uri("tasks"), ContentValues().apply {
+            put("title", title); put("list_id", listId); due?.let { putDue(it, timed) }
+        }) ?: error("Tasks.org didn't answer")
+        if (due != null && timed) remindWhenDue(context, ContentUris.parseId(made))
+    }
+
+    /** Changes when [task] is due. */
+    fun setDue(context: Context, task: Task, due: LocalDateTime, timed: Boolean) {
+        check(context.contentResolver.update(ContentUris.withAppendedId(uri("tasks"), task.id), ContentValues().apply { putDue(due, timed) }, null, null) > 0) { "The task is gone" }
+        if (timed) remindWhenDue(context, task.id)
+    }
+
+    /** Dates go as text in the phone's time zone, which Tasks.org reads as a day or a day and time. */
+    private fun ContentValues.putDue(due: LocalDateTime, timed: Boolean) {
+        put("due_date", if (timed) due.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss", Locale.ROOT)) else due.toLocalDate().toString())
+        put("due_all_day", if (timed) 0 else 1)
+    }
+
+    /** New tasks have no reminder unless asked for. Without one the task is still there, so a failure isn't one for the user. */
+    private fun remindWhenDue(context: Context, id: Long) {
+        runCatching { context.contentResolver.insert(uri("reminders"), ContentValues().apply {
+            put("task_id", id); put("type", "relative_due"); put("offset_ms", 0L)
+        }) }.onFailure { android.util.Log.w("Errand", "Tasks.org reminder: $it") }
     }
 
     /** Completes [task]; a repeating one moves to its next date. */

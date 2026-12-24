@@ -249,7 +249,7 @@ object Spanish : Language("es") {
     override val rules by lazy { listOf(
         r("cancela|cancelar|déjalo|olvídalo|nada|no importa|olvida|eso es todo|no gracias|cállate|silencio|adiós|hasta luego|ya está|nada más", "never mind"),
         r("cuántos (?:artículos|productos|elementos) (?:hay |tengo |quedan )?en (?:mi |la )?(lista(?: de la| del| de| para)? .+|lista|compra)|cuántas cosas (?:hay |tengo |quedan )?en (?:mi |la )?(lista(?: de la| del| de| para)? .+|lista|compra)") { m -> "how many items on my ${listEn(m.g(1) + m.g(2))}" },
-        r("qué (?:hay|tengo|tenemos) en (?:mi |la )?(lista(?: de la| del| de| para)? .+|lista|compra)|(?:lee|léeme|leer) (?:mi |la )?(lista(?: de la| del| de| para)? .+|lista|compra)") { m -> "what's on my ${listEn(m.g(1) + m.g(2))}" },
+        r("qué (?:hay|tengo|tenemos) en (?:mi |la )?(lista(?: de la| del| de| para)? .+|lista|compra)|(?:lee|léeme|leer) (?:mi |la )?(lista(?: de la| del| de| para)? .+|lista|compra)") { m -> readEn(m.g(1) + m.g(2)) },
         r("para|detente|basta|stop|alto|para ya", "stop"),
 
         // Taxis and ride apps.
@@ -438,7 +438,7 @@ object Spanish : Language("es") {
         r("qué (?:está sonando|suena|se está reproduciendo|estoy escuchando)(?: ahora)?", "what's playing"),
         // Notes and lists.
         r("(?:añade|agrega|pon|apunta|mete) (.+?) (?:a|en) (?:mi |la )?(lista(?: de la| del| de)? .+|compra)") { m ->
-            "add ${asSaid(m.g(1))} to my ${asSaid(m.g(2)).let { if (it.equals("compra", true)) "lista de la compra" else it }} list" },
+            addEn(m.g(1), m.g(2)) { if (it.equals("compra", true)) "lista de la compra" else it } },
         r("(?:crea|empieza|haz|nueva)(?: una)?(?: nueva)? lista(?: (?:de|para|llamada))? (.+)") { m -> "start a list called ${asSaid(m.g(1))}" },
         r("(?:escribe|tomar|toma|crea|haz)(?: una)? nota(?: que| de| :)? ?(.*)|(?:apunta|anota) (?:que )?(.+)") { m ->
             val t = m.g(1) + m.g(2); if (t.isEmpty()) "take a note" else "take a note ${asSaid(t)}" },

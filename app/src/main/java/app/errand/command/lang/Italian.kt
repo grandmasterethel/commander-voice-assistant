@@ -253,7 +253,7 @@ object Italian : Language("it") {
     override val rules by lazy { listOf(
         r("annulla|lascia stare|lascia perdere|niente|non importa|dimentica|basta così|no grazie|zitto|silenzio|ciao ciao|arrivederci|è tutto|nient'altro", "never mind"),
         r("quant[ie] (?:cose|articoli|voci|elementi) (?:ci sono )?(?:sulla|nella) (?:mia )?(lista(?: della| delle| dei| degli| del| di| per)? .+|lista|spesa)") { m -> "how many items on my ${listEn(m.g(1))}" },
-        r("(?:cosa|che cosa|che) c(?:'| )è (?:sulla|nella) (?:mia )?(lista(?: della| delle| dei| degli| del| di| per)? .+|lista|spesa)|(?:leggi|leggimi) (?:la )?(?:mia )?(lista(?: della| delle| dei| degli| del| di| per)? .+|lista|spesa)") { m -> "what's on my ${listEn(m.g(1) + m.g(2))}" },
+        r("(?:cosa|che cosa|che) c(?:'| )è (?:sulla|nella) (?:mia )?(lista(?: della| delle| dei| degli| del| di| per)? .+|lista|spesa)|(?:leggi|leggimi) (?:la )?(?:mia )?(lista(?: della| delle| dei| degli| del| di| per)? .+|lista|spesa)") { m -> readEn(m.g(1) + m.g(2)) },
         r("stop|basta|fermati|ferma", "stop"),
 
         // Taxis and ride apps.
@@ -441,7 +441,7 @@ object Italian : Language("it") {
         r("cosa (?:sta suonando|c(?:'| )è in riproduzione|sto ascoltando|suona)(?: adesso| ora)?", "what's playing"),
         // Notes and lists.
         r("(?:aggiungi|metti|scrivi|segna) (.+?) (?:alla|nella|sulla) (?:mia )?(lista(?: della| delle| dei| degli| del| di)? .+|spesa)") { m ->
-            "add ${asSaid(m.g(1))} to my ${asSaid(m.g(2)).let { if (it.equals("spesa", true)) "lista della spesa" else it }} list" },
+            addEn(m.g(1), m.g(2)) { if (it.equals("spesa", true)) "lista della spesa" else it } },
         r("(?:crea|inizia|fai|nuova)(?: una)?(?: nuova)? lista(?: (?:di|della|dei|per|chiamata))? (.+)") { m -> "start a list called ${asSaid(m.g(1))}" },
         r("(?:prendi|scrivi|crea|fai|aggiungi)(?: una)? nota(?: che| di| :)? ?(.*)|annota (?:che )?(.+)|prendi appunti? (.+)") { m ->
             val t = m.g(1) + m.g(2) + m.g(3); if (t.isEmpty()) "take a note" else "take a note ${asSaid(t)}" },

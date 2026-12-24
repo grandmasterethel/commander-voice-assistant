@@ -75,7 +75,7 @@ class DutchTest {
         // "een" as an article stays a word.
         assertEquals("een cadeau kopen", Dutch.numbers("een cadeau kopen")); assertEquals("1 uur", Dutch.numbers("een uur"))
     }
-    @Test fun listKeepsItsName() = assertEquals("[Note(text=Melk, title=Boodschappenlijst)]", nl.parseAll("zet melk op de boodschappenlijst").toString())
+    @Test fun listKeepsItsName() = assertEquals("[Note(text=Melk, title=Boodschappenlijst, due=null, dueHasTime=false)]", nl.parseAll("zet melk op de boodschappenlijst").toString())
     @Test fun unknownKeepsDutch() = assertEquals(Command.Unknown("Doe het licht in de woonkamer aan"), nl.parse("Doe het licht in de woonkamer aan"))
     @Test fun yesNo() { assertEquals(true, Dutch.yesNo("ja stuur maar")); assertEquals(false, Dutch.yesNo("nee dank je")); assertEquals(1, Dutch.pick("de tweede", 3)) }
 }

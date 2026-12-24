@@ -447,7 +447,7 @@ object Portuguese : Language("pt") {
         r("o que (?:é que )?vence (?:esta|nesta|essa) semana|(?:quais|que) (?:são as minhas )?tarefas (?:eu )?(?:tenho |vencem )?(?:para )?(?:esta|nesta|essa) semana", "what's due this week"),
         r("o que (?:é que )?está (?:atrasado|em atraso|vencido)|(?:quais|que) tarefas estão (?:atrasadas|em atraso|vencidas)", "what's overdue"),
         // Lists on Nextcloud or in Tasks.org: read them, tick things off, take things off.
-        r("o que (?:tem|há|está|é que está|é que tem) (?:na|em) (?:minha )?(lista(?: de| do| da| para)? .+|lista)|(?:lê|leia|ler)(?: me)? (?:a )?(?:minha )?(lista(?: de| do| da| para)? .+|lista)") { m -> "what's on my ${listEn(m.g(1) + m.g(2))}" },
+        r("o que (?:tem|há|está|é que está|é que tem) (?:na|em) (?:minha )?(lista(?: de| do| da| para)? .+|lista)|(?:lê|leia|ler)(?: me)? (?:a )?(?:minha )?(lista(?: de| do| da| para)? .+|lista)") { m -> readEn(m.g(1) + m.g(2)) },
         r("o que (?:eu )?(?:preciso|precisamos|tenho que|temos que) (?:de )?comprar", "what do i need"),
         r("(?:tira|tire|remove|remova|apaga|apague|retira|retire) (.+?) da (?:minha )?(lista(?: de| do| da| para)? .+|lista)") { m -> "remove ${asSaid(m.g(1))} from my ${listEn(m.g(2))}" },
         r("(?:risca|risque|marca|marque) (.+?)(?: como (?:feito|feita|comprado|comprada|feitos|comprados))?(?: (?:na|da) (?:minha )?(lista(?: de| do| da| para)? .+|lista))?") { m ->
@@ -487,7 +487,7 @@ object Portuguese : Language("pt") {
         r("o que (?:está a tocar|está tocando|toca|estou a ouvir|estou ouvindo)(?: agora)?", "what's playing"),
         // Notes and lists.
         r("(?:adiciona|adicione|adicionar|coloca|coloque|põe|ponha|bota|bote|acrescenta|acrescente|inclui|inclua) (.+?) (?:na|à|a) (?:minha )?(lista(?: de| do| da| para)? .+|lista)") { m ->
-            "add ${asSaid(m.g(1))} to my ${asSaid(m.g(2)).let { if (it.equals("lista", true)) "lista de compras" else it }} list" },
+            addEn(m.g(1), m.g(2)) { if (it.equals("lista", true)) "lista de compras" else it } },
         r("(?:cria|crie|criar|começa|comece|faz|faça|nova)(?: uma)?(?: nova)? lista(?: (?:de|para|chamada|com o nome))? (.+)") { m -> "start a list called ${asSaid(m.g(1))}" },
         r("(?:cria|crie|faz|faça|escreve|escreva|toma|tome)(?: uma)? nota(?: que| de| :)? ?(.*)|(?:anota|anote|anotar|toma nota|tome nota)(?: que| de)? (.+)|nota (.+)") { m ->
             val t = m.g(1) + m.g(2) + m.g(3); if (t.isEmpty()) "take a note" else "take a note ${asSaid(t)}" },

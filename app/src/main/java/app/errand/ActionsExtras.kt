@@ -60,14 +60,14 @@ internal fun someOf(items: List<String>): String = items.take(12).let { shown ->
 }
 
 /** Nextcloud's part of a request about a list, off the main thread already. */
-private fun CommandExecutor.onNextcloud(title: String, work: (Nextcloud.Account, NextcloudLists.Target, String) -> Outcome): Outcome {
+internal fun CommandExecutor.onNextcloud(title: String, work: (Nextcloud.Account, NextcloudLists.Target, String) -> Outcome): Outcome {
     val a = prefs.ncAccount ?: return Outcome(tr(if (TasksOrg.allowed(context)) R.string.list_not_found else R.string.list_needs_nextcloud, title), kind = Kind.FAILED)
     val t = listTarget(title) ?: return Outcome(tr(R.string.list_not_found, title), kind = Kind.FAILED)
     return try { work(a, t, listName(t, title)) } catch (e: Exception) { failed(e) }
 }
 
 /** Whether Nextcloud has the list called [title] (not just a note that could be one). */
-private fun CommandExecutor.keptOnNextcloud(title: String) =
+internal fun CommandExecutor.keptOnNextcloud(title: String) =
     prefs.ncAccount != null && listTarget(title).let { it != null && it !is NextcloudLists.Target.NoteItem }
 
 internal fun CommandExecutor.readList(c: Command.ReadList): Outcome {
@@ -79,7 +79,7 @@ internal fun CommandExecutor.listItemDone(c: Command.ListItemDone): Outcome {
     fun nextcloud() = onNextcloud(c.title) { a, t, name ->
         val item = NextcloudItems.match(c.item, NextcloudItems.items(a, t).filter { !it.done })
         when {
-            item == null -> taskOnAnyList(c) ?: Outcome(tr(R.string.list_no_item, c.item.lowercase(), name), kind = Kind.FAILED)
+            item == null -> onAnotherList(c) ?: Outcome(tr(R.string.list_no_item, c.item.lowercase(), name), kind = Kind.FAILED)
             c.remove -> { NextcloudItems.remove(a, t, item); Outcome(tr(R.string.list_removed, item.name, name)) }
             else -> { NextcloudItems.tick(a, t, item); Outcome(tr(R.string.list_ticked, item.name, name)) }
         }
