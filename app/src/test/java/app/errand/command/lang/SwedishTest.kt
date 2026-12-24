@@ -77,7 +77,7 @@ class SwedishTest {
         // "en"/"ett" as an article stays a word.
         assertEquals("köpa en present", Swedish.numbers("köpa en present")); assertEquals("1 timme", Swedish.numbers("en timme"))
     }
-    @Test fun listKeepsItsName() = assertEquals("[Note(text=Mjölk, title=Inköpslistan)]", sv.parseAll("lägg till mjölk på inköpslistan").toString())
+    @Test fun listKeepsItsName() = assertEquals("[Note(text=Mjölk, title=Inköpslistan, due=null, dueHasTime=false)]", sv.parseAll("lägg till mjölk på inköpslistan").toString())
     @Test fun unknownKeepsSwedish() = assertEquals(Command.Unknown("Tänd lampan i vardagsrummet"), sv.parse("Tänd lampan i vardagsrummet"))
     @Test fun yesNo() { assertEquals(true, Swedish.yesNo("ja skicka det")); assertEquals(false, Swedish.yesNo("nej tack")); assertEquals(1, Swedish.pick("den andra", 3)) }
 }

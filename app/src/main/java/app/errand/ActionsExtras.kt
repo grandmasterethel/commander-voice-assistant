@@ -27,7 +27,7 @@ import java.util.Locale
 /** A remembered fact said back: "my" → "your" in English; other languages quote it as it was said. */
 private fun youSaid(fact: String) = if (Lang.code.startsWith("en")) Memories.toYou(fact) else fact
 
-// ---------- Lists on Nextcloud ----------
+// ---------- Lists on Nextcloud and in Tasks.org ----------
 
 private fun CommandExecutor.listTarget(title: String): NextcloudLists.Target? =
     NextcloudLists.target(title, "x", prefs.shoppingList, prefs.todoList, prefs.ncFeatures, prefs.notesApp == Prefs.NC_NOTES)
@@ -44,39 +44,47 @@ private fun listName(t: NextcloudLists.Target, said: String) = when (t) {
 private fun failed(e: Exception) = if (e is Nextcloud.Refused) Outcome(tr(R.string.nc_refused), kind = Kind.FAILED)
     else Outcome(tr(R.string.nc_unreachable), kind = Kind.FAILED).also { android.util.Log.w("Errand", "Nextcloud list: $e") }
 
+/** A list's name and open items, said or counted. */
+internal fun readOut(name: String, open: List<String>, countOnly: Boolean): Outcome {
+    val items = Lang.context().resources.getQuantityString(R.plurals.items, open.size, open.size)
+    return Outcome(when {
+        open.isEmpty() -> tr(R.string.list_empty, name)
+        countOnly -> tr(R.string.list_count, name, items)
+        else -> tr(R.string.list_read, name, items, someOf(open))
+    }, kind = Kind.ANSWER)
+}
+
+/** The first dozen of [items], and how many more there are. */
+internal fun someOf(items: List<String>): String = items.take(12).let { shown ->
+    if (items.size > shown.size) tr(R.string.list_and_more, shown.joinToString(", "), items.size - shown.size) else Spoken.list(shown)
+}
+
+/** Nextcloud's part of a request about a list, off the main thread already. */
+internal fun CommandExecutor.onNextcloud(title: String, work: (Nextcloud.Account, NextcloudLists.Target, String) -> Outcome): Outcome {
+    val a = prefs.ncAccount ?: return Outcome(tr(if (TasksOrg.allowed(context)) R.string.list_not_found else R.string.list_needs_nextcloud, title), kind = Kind.FAILED)
+    val t = listTarget(title) ?: return Outcome(tr(R.string.list_not_found, title), kind = Kind.FAILED)
+    return try { work(a, t, listName(t, title)) } catch (e: Exception) { failed(e) }
+}
+
+/** Whether Nextcloud has the list called [title] (not just a note that could be one). */
+internal fun CommandExecutor.keptOnNextcloud(title: String) =
+    prefs.ncAccount != null && listTarget(title).let { it != null && it !is NextcloudLists.Target.NoteItem }
+
 internal fun CommandExecutor.readList(c: Command.ReadList): Outcome {
-    val a = prefs.ncAccount ?: return Outcome(tr(R.string.list_needs_nextcloud), kind = Kind.FAILED)
-    val t = listTarget(c.title) ?: return Outcome(tr(R.string.list_not_found, c.title), kind = Kind.FAILED)
-    val name = listName(t, c.title)
-    return background {
-        try {
-            val open = NextcloudItems.items(a, t).filter { !it.done }.map { it.name }
-            if (open.isEmpty()) Outcome(tr(R.string.list_empty, name), kind = Kind.ANSWER)
-            else if (c.countOnly) Outcome(tr(R.string.list_count, name,
-                Lang.context().resources.getQuantityString(R.plurals.items, open.size, open.size)), kind = Kind.ANSWER)
-            else {
-                val shown = open.take(12)
-                val items = Lang.context().resources.getQuantityString(R.plurals.items, open.size, open.size)
-                val said = if (open.size > shown.size) tr(R.string.list_and_more, shown.joinToString(", "), open.size - shown.size) else Spoken.list(shown)
-                Outcome(tr(R.string.list_read, name, items, said), kind = Kind.ANSWER)
-            }
-        } catch (e: Exception) { failed(e) }
-    }
+    fun nextcloud() = onNextcloud(c.title) { a, t, name -> readOut(name, NextcloudItems.items(a, t).filter { !it.done }.map { it.name }, c.countOnly) }
+    return readTasks(c, keptOnNextcloud(c.title), ::nextcloud) ?: background(::nextcloud)
 }
 
 internal fun CommandExecutor.listItemDone(c: Command.ListItemDone): Outcome {
-    val a = prefs.ncAccount ?: return Outcome(tr(R.string.list_needs_nextcloud), kind = Kind.FAILED)
-    val t = listTarget(c.title) ?: return Outcome(tr(R.string.list_not_found, c.title), kind = Kind.FAILED)
-    val name = listName(t, c.title)
-    return background {
-        try {
-            val items = NextcloudItems.items(a, t)
-            val item = NextcloudItems.match(c.item, items.filter { !it.done } )
-                ?: return@background Outcome(tr(R.string.list_no_item, c.item.lowercase(), name), kind = Kind.FAILED)
-            if (c.remove) { NextcloudItems.remove(a, t, item); Outcome(tr(R.string.list_removed, item.name, name)) }
-            else { NextcloudItems.tick(a, t, item); Outcome(tr(R.string.list_ticked, item.name, name)) }
-        } catch (e: Exception) { failed(e) }
+    fun nextcloud() = onNextcloud(c.title) { a, t, name ->
+        val item = NextcloudItems.match(c.item, NextcloudItems.items(a, t).filter { !it.done })
+        when {
+            item == null -> onAnotherList(c) ?: Outcome(tr(R.string.list_no_item, c.item.lowercase(), name), kind = Kind.FAILED)
+            c.remove -> { NextcloudItems.remove(a, t, item); Outcome(tr(R.string.list_removed, item.name, name)) }
+            else -> { NextcloudItems.tick(a, t, item); Outcome(tr(R.string.list_ticked, item.name, name)) }
+        }
     }
+    return taskDone(c, keptOnNextcloud(c.title), ::nextcloud) ?: background(::nextcloud)
 }
 
 // ---------- Stopwatch ----------

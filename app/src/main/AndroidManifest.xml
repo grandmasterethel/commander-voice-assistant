@@ -38,8 +38,13 @@
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
+    <!-- Lists and tasks in the Tasks.org app, if it's installed. -->
+    <uses-permission android:name="org.tasks.permission.READ_TASKS" />
+    <uses-permission android:name="org.tasks.permission.WRITE_TASKS" />
+
     <!-- Package visibility: the apps Errand hands requests to. -->
     <queries>
+        <provider android:authorities="org.tasks.api" />
         <intent><action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" /></intent>
         <intent><action android:name="android.media.browse.MediaBrowserService" /></intent>
         <intent>

@@ -155,6 +155,7 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
             is Command.ApproachReminder -> approachReminder(c)
             is Command.ReadList -> readList(c)
             is Command.ListItemDone -> listItemDone(c)
+            is Command.TasksDue -> tasksDue(c)
             is Command.Stopwatch -> stopwatch(c)
             is Command.Parking -> parking(c)
             is Command.RideHail -> rideHail(c)

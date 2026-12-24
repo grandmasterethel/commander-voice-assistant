@@ -46,7 +46,9 @@ class CommandParser(
             ?: extras.stopwatch(lower)
             ?: extras.parking(lower, clean)
             ?: extras.remember(lower, clean)
+            ?: extras.tasksDue(lower)
             ?: extras.lists(lower)
+            ?: extras.addWithDue(clean)
             ?: extras.daysUntil(lower)
             ?: extras.sun(lower)
             ?: extras.spell(lower)
@@ -147,6 +149,14 @@ class CommandParser(
         .replace(Regex("\\s+routine$"), "")
         .replace(Regex("\\s+"), " ").trim()
 
+    /**
+     * "Add" misheard as "and" ("and pay rent to my to-do list"), or its start cut off ("call the plumber to my to-do
+     * list"). Only when the rest can't be anything else, so "and" between commands still works.
+     */
+    private val misheardAdd = Regex("^(?:and|ad|ads|had|at|app|edit|as|an|i'd|hand)\\s+(?!(?:add|put|go|take me|remind|navigate|send|move|switch)\\b)(?=.+ (?:to|onto|on to) (?:my|the|our) .*list\\b)", RegexOption.IGNORE_CASE)
+    private val missingAdd = Regex("^(?!(?:add|put|go|going|take|remind|navigate|directions|send|move|switch|open|show|read|text|sms|message|whatsapp|tell|email|write|what|whats|what's|how|when|where|who|why|is|are|do|does|did|can|cross|tick|check|mark|remove|delete|play|listen|set|turn|start|stop|create|make|note|take|search|look|find|translate|define|remember|forget|hey|ok|okay|please|so|and|um+|uh+)\\b)(?=\\S.* (?:to|onto|on to) (?:my|our) .*list\\b)", RegexOption.IGNORE_CASE)
+    private val misheardTodo = Regex("\\b(?:two|too|2)[ -]?do list\\b", RegexOption.IGNORE_CASE)
+
     internal fun clean(input: String): String {
         var s = input.replace('’', '\'').replace('‘', '\'')
             .replace(Regex("\\b([ap])\\.\\s?m\\.?", RegexOption.IGNORE_CASE)) { it.groupValues[1].lowercase() + "m" }
@@ -156,10 +166,11 @@ class CommandParser(
             .replace(Regex("\\s+"), " ").trim()
         do {
             val before = s
+            if (language == null) s = misheardAdd.replaceFirst(misheardTodo.replace(s, "to-do list"), "add ")
             fillers.forEach { s = it.replaceFirst(s, "") }
             s = s.replace(Regex("\\s+(?:please|thanks|thank you)$", RegexOption.IGNORE_CASE), "").trim()
         } while (s != before)
-        return s
+        return if (language == null) missingAdd.replaceFirst(s, "add ") else s
     }
 
     private fun dismiss(lower: String) =

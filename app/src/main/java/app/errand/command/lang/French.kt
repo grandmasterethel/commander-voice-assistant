@@ -398,8 +398,13 @@ object French : Language("fr") {
             "call ${asSaid(who)}" + if (m.value.contains("haut parleur")) " on speaker" else "" },
 
         r("combien (?:d'articles|de choses|d'éléments|de trucs) (?:il y a |y a t il |sont |reste t il )?(?:sur|dans) (?:ma |la |mes |les )?(liste(?: (?:de |des |d'|du |pour )?.+)?|courses)") { m -> "how many items on my ${listEn(m.g(1))}" },
-        // Lists on Nextcloud: read them, tick things off, take things off.
-        r("(?:qu'est ce qu'il y a|qu'y a t il|il y a quoi|qu'est ce que j'ai|c'est quoi) (?:sur|dans) (?:ma |la |mes |les )?(liste(?: (?:de |des |d'|du |pour )?.+)?|courses)|(?:lis|lit|lire)(?: moi)? (?:ma |la |mes |les )?(liste(?: (?:de |des |d'|du |pour )?.+)?|courses)") { m -> "what's on my ${listEn(m.g(1) + m.g(2))}" },
+        // Tasks in Tasks.org: what's due.
+        r("(?:quelles sont mes|quelles|j'ai quelles) tâches(?: (?:ai je|j'ai))?(?: (?:pour|d'))? ?aujourd'hui|qu'est ce qui est à (?:faire|rendre)(?: pour)? aujourd'hui", "what's due today"),
+        r("(?:quelles sont mes|quelles|j'ai quelles) tâches(?: (?:ai je|j'ai))?(?: (?:pour|de))? demain|qu'est ce qui est à (?:faire|rendre)(?: pour)? demain", "what's due tomorrow"),
+        r("(?:quelles sont mes|quelles|j'ai quelles) tâches(?: (?:ai je|j'ai))?(?: (?:pour|de))? cette semaine|qu'est ce qui est à (?:faire|rendre)(?: pour)? cette semaine", "what's due this week"),
+        r("qu'est ce qui est en retard|quelles (?:tâches sont|sont mes tâches) en retard", "what's overdue"),
+        // Lists on Nextcloud or in Tasks.org: read them, tick things off, take things off.
+        r("(?:qu'est ce qu'il y a|qu'y a t il|il y a quoi|qu'est ce que j'ai|c'est quoi) (?:sur|dans) (?:ma |la |mes |les )?(liste(?: (?:de |des |d'|du |pour )?.+)?|courses)|(?:lis|lit|lire)(?: moi)? (?:ma |la |mes |les )?(liste(?: (?:de |des |d'|du |pour )?.+)?|courses)") { m -> readEn(m.g(1) + m.g(2)) },
         r("qu'est ce que (?:je dois|j'ai besoin d'|on doit|il faut) (?:acheter|prendre)(?: au magasin| au supermarché)?", "what do i need"),
         r("(?:enlève|retire|supprime|efface|ôte) (.+?) (?:de|des|du) (?:ma |la |mes |les )?(liste(?: (?:de |des |d'|du |pour )?.+)?|courses)") { m -> "remove ${asSaid(m.g(1))} from my ${listEn(m.g(2))}" },
         r("(?:coche|raye|barre) (.+?)(?: (?:sur|de|dans) (?:ma |la |mes |les )?(liste(?: (?:de |des |d'|du |pour )?.+)?|courses))?|marque (.+?) comme (?:fait|faite|faits|acheté|achetée|achetés)(?: (?:sur|dans) (?:ma |la )?(liste(?: (?:de |des |d'|du |pour )?.+)?|courses))?") { m ->
@@ -440,7 +445,7 @@ object French : Language("fr") {
         r("qu'est ce qui (?:passe|joue)(?: en ce moment| maintenant)?|qu'est ce que (?:ça|ca) joue|qu'est ce qu'on écoute(?: en ce moment)?", "what's playing"),
         // Notes and lists.
         r("(?:ajoute|mets|rajoute|note) (.+?) (?:à|a|dans|sur) (?:ma |la |mes |les )?(liste (?:de |des |d'|du )?.+|courses)") { m ->
-            "add ${asSaid(m.g(1))} to my ${asSaid(m.g(2))} list" },
+            addEn(m.g(1), m.g(2)) },
         r("(?:crée|commence|fais|nouvelle|démarre)(?: une)?(?: nouvelle)? liste(?: (?:appelée|pour|des|de|d'))? (.+)") { m -> "start a list called ${asSaid(m.g(1))}" },
         r("(?:prends|prendre|crée|fais|écris|ajoute)(?: une)? note(?: que| qu'| de| :)? ?(.*)|note (?:que |qu')?(.+)") { m ->
             val t = m.g(1) + m.g(2); if (t.isEmpty()) "take a note" else "take a note ${asSaid(t)}" },

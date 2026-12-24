@@ -49,7 +49,8 @@ sealed interface Command {
     data class NextEvent(val askWhere: Boolean, val with: String? = null) : Command
     /** [repeat]: what was asked for ("every tuesday"), which Commander can't do yet; the first one is still set. */
     data class Reminder(val text: String, val at: java.time.LocalDateTime?, val repeat: String? = null) : Command
-    data class Note(val text: String, val title: String? = null) : Command
+    /** [title]: the list it goes on, or null. [due]: when a to-do is due, with a time of day if [dueHasTime]. */
+    data class Note(val text: String, val title: String? = null, val due: java.time.LocalDateTime? = null, val dueHasTime: Boolean = false) : Command
 
     // ---- Information ----
     /** [place]: "what time is it in London"; null for here. */
@@ -109,11 +110,17 @@ sealed interface Command {
     /** "Remind me later" / "snooze it for an hour": the last reminder again after [seconds] (null: 10 minutes). */
     data class SnoozeReminder(val seconds: Int?) : Command
 
-    // ---- Lists (on Nextcloud) ----
+    // ---- Lists (on Nextcloud or in Tasks.org) ----
     /** "What's on my shopping list?": [title] as said ("Shopping list"). */
     data class ReadList(val title: String, val countOnly: Boolean = false) : Command
     /** "Cross milk off my shopping list" ([remove] false) or "take milk off…" ([remove] true). */
     data class ListItemDone(val item: String, val title: String, val remove: Boolean) : Command
+
+    /**
+     * "What's due today?", "what's overdue?": tasks in Tasks.org. [list]: "what's on my to-do list for tomorrow", that
+     * list only, wherever it's kept. [date]: the day, for [TaskDay.DATE].
+     */
+    data class TasksDue(val day: TaskDay, val list: String? = null, val date: java.time.LocalDate? = null) : Command
 
     // ---- Small helpers ----
     data class Stopwatch(val action: StopwatchAction) : Command
@@ -152,3 +159,6 @@ enum class RingerMode { SILENT, VIBRATE, NORMAL }
 enum class PhoneSetting { WIFI, BLUETOOTH, NFC, AIRPLANE, LOCATION, MOBILE_DATA, HOTSPOT, BATTERY_SAVER, DO_NOT_DISTURB, DARK_MODE, AUTO_ROTATE }
 enum class NotificationKind { ALL, MESSAGES, EMAILS }
 enum class WeatherQuestion { GENERAL, RAIN, SNOW, HOT, COLD }
+
+/** Which tasks "what's due…" asks about; [WEEK] is the next seven days. */
+enum class TaskDay { TODAY, TOMORROW, WEEK, OVERDUE, DATE }

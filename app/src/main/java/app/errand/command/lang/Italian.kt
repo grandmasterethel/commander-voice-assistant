@@ -253,7 +253,7 @@ object Italian : Language("it") {
     override val rules by lazy { listOf(
         r("annulla|lascia stare|lascia perdere|niente|non importa|dimentica|basta così|no grazie|zitto|silenzio|ciao ciao|arrivederci|è tutto|nient'altro", "never mind"),
         r("quant[ie] (?:cose|articoli|voci|elementi) (?:ci sono )?(?:sulla|nella) (?:mia )?(lista(?: della| delle| dei| degli| del| di| per)? .+|lista|spesa)") { m -> "how many items on my ${listEn(m.g(1))}" },
-        r("(?:cosa|che cosa|che) c(?:'| )è (?:sulla|nella) (?:mia )?(lista(?: della| delle| dei| degli| del| di| per)? .+|lista|spesa)|(?:leggi|leggimi) (?:la )?(?:mia )?(lista(?: della| delle| dei| degli| del| di| per)? .+|lista|spesa)") { m -> "what's on my ${listEn(m.g(1) + m.g(2))}" },
+        r("(?:cosa|che cosa|che) c(?:'| )è (?:sulla|nella) (?:mia )?(lista(?: della| delle| dei| degli| del| di| per)? .+|lista|spesa)|(?:leggi|leggimi) (?:la )?(?:mia )?(lista(?: della| delle| dei| degli| del| di| per)? .+|lista|spesa)") { m -> readEn(m.g(1) + m.g(2)) },
         r("stop|basta|fermati|ferma", "stop"),
 
         // Taxis and ride apps.
@@ -396,7 +396,12 @@ object Italian : Language("it") {
             val who = m.g(1).replace(Regex(" (?:al|sul) (?:cellulare|fisso|lavoro|ufficio)$"), "")
             "call ${asSaid(who)}" + if (m.value.contains("vivavoce")) " on speaker" else "" },
 
-        // Lists on Nextcloud: read them, tick things off, take things off.
+        // Tasks in Tasks.org: what's due.
+        r("(?:cosa|che cosa) scade oggi|(?:quali|che) (?:attività|compiti) (?:ho|scadono)(?: per)? oggi", "what's due today"),
+        r("(?:cosa|che cosa) scade domani|(?:quali|che) (?:attività|compiti) (?:ho|scadono)(?: per)? domani", "what's due tomorrow"),
+        r("(?:cosa|che cosa) scade questa settimana|(?:quali|che) (?:attività|compiti) (?:ho|scadono)(?: per)? questa settimana", "what's due this week"),
+        r("(?:cosa|che cosa) (?:è|c'è|c è) (?:in ritardo|scaduto)|(?:quali|che) (?:attività|compiti) sono (?:in ritardo|scaduti|scadute)", "what's overdue"),
+        // Lists on Nextcloud or in Tasks.org: read them, tick things off, take things off.
         r("cosa (?:devo|dobbiamo) (?:comprare|prendere)(?: al supermercato)?", "what do i need"),
         r("(?:togli|rimuovi|elimina|cancella|leva) (.+?) dalla (?:mia )?(lista(?: della| delle| dei| degli| del| di| per)? .+|lista|spesa)") { m -> "remove ${asSaid(m.g(1))} from my ${listEn(m.g(2))}" },
         r("(?:spunta|barra|depenna) (.+?)(?: (?:sulla|dalla|nella) (?:mia )?(lista(?: della| delle| dei| degli| del| di| per)? .+|lista|spesa))?|segna (.+?) come (?:fatto|fatta|fatti|comprato|comprata|comprati|preso|presa)(?: (?:sulla|nella) (?:mia )?(lista(?: della| delle| dei| degli| del| di| per)? .+|lista|spesa))?") { m ->
@@ -436,7 +441,7 @@ object Italian : Language("it") {
         r("cosa (?:sta suonando|c(?:'| )è in riproduzione|sto ascoltando|suona)(?: adesso| ora)?", "what's playing"),
         // Notes and lists.
         r("(?:aggiungi|metti|scrivi|segna) (.+?) (?:alla|nella|sulla) (?:mia )?(lista(?: della| delle| dei| degli| del| di)? .+|spesa)") { m ->
-            "add ${asSaid(m.g(1))} to my ${asSaid(m.g(2)).let { if (it.equals("spesa", true)) "lista della spesa" else it }} list" },
+            addEn(m.g(1), m.g(2)) { if (it.equals("spesa", true)) "lista della spesa" else it } },
         r("(?:crea|inizia|fai|nuova)(?: una)?(?: nuova)? lista(?: (?:di|della|dei|per|chiamata))? (.+)") { m -> "start a list called ${asSaid(m.g(1))}" },
         r("(?:prendi|scrivi|crea|fai|aggiungi)(?: una)? nota(?: che| di| :)? ?(.*)|annota (?:che )?(.+)|prendi appunti? (.+)") { m ->
             val t = m.g(1) + m.g(2) + m.g(3); if (t.isEmpty()) "take a note" else "take a note ${asSaid(t)}" },

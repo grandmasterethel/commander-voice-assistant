@@ -83,8 +83,10 @@ object NextcloudSettings {
                 AlertDialog.Builder(ctx).setMessage(tr(R.string.nc_disconnect_confirm))
                     .setPositiveButton(tr(R.string.nc_disconnect)) { _, _ ->
                         PreferenceManager.getDefaultSharedPreferences(ctx).edit {
-                            listOf(Prefs.NC_URL, Prefs.NC_LOGIN, Prefs.NC_PASSWORD, Prefs.NC_USER_ID, Prefs.NC_FEATURES,
-                                Prefs.SHOPPING_LIST, Prefs.TODO_LIST).forEach(::remove)
+                            listOf(Prefs.NC_URL, Prefs.NC_LOGIN, Prefs.NC_PASSWORD, Prefs.NC_USER_ID, Prefs.NC_FEATURES).forEach(::remove)
+                            // A list in Tasks.org stays chosen.
+                            if (!TasksOrg.isTasks(p.shoppingList)) remove(Prefs.SHOPPING_LIST)
+                            if (!TasksOrg.isTasks(p.todoList)) remove(Prefs.TODO_LIST)
                             if (p.notesApp == Prefs.NC_NOTES) remove(Prefs.NOTES_APP)
                         }
                         onChanged()

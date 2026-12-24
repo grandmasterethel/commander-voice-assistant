@@ -86,6 +86,7 @@
                 <ListPreference app:key="notes_app" app:title="@string/pref_notes_app_title" app:defaultValue="" app:iconSpaceReserved="false" />
             </PreferenceCategory>
             <PreferenceCategory app:key="lists_category" app:title="@string/prefcat_lists" app:isPreferenceVisible="false" app:iconSpaceReserved="false">
+                <Preference app:key="tasks_org" app:title="@string/pref_tasks_org_title" app:iconSpaceReserved="false" />
                 <ListPreference app:key="shopping_list" app:title="@string/pref_shopping_list_title" app:defaultValue="" app:iconSpaceReserved="false" />
                 <ListPreference app:key="todo_list" app:title="@string/pref_todo_list_title" app:defaultValue="" app:iconSpaceReserved="false" />
             </PreferenceCategory>

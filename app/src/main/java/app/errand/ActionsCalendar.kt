@@ -187,11 +187,16 @@ internal fun CommandExecutor.reminder(c: Command.Reminder): Outcome {
 }
 
 internal fun CommandExecutor.note(c: Command.Note): Outcome {
-    // Lists and notes on the user's Nextcloud, added without opening an app.
-    prefs.ncAccount?.let { account ->
-        NextcloudLists.target(c.title, c.text, prefs.shoppingList, prefs.todoList, prefs.ncFeatures, prefs.notesApp == Prefs.NC_NOTES)
-            ?.let { target -> return background { toNextcloud(account, target, c) } }
-    }
+    // Lists and notes on the user's Nextcloud or in Tasks.org, added without opening an app.
+    val account = prefs.ncAccount
+    val target = account?.let { NextcloudLists.target(c.title, c.text, prefs.shoppingList, prefs.todoList, prefs.ncFeatures, prefs.notesApp == Prefs.NC_NOTES) }
+    fun withoutTasks() = if (account != null && target != null) toNextcloud(account, target, if (target is NextcloudLists.Target.Task) c else dateInText(c)) else noteInApp(dateInText(c))
+    if (c.title != null && c.text.isNotBlank())
+        addTask(c, c.title, elsewhere = target != null && target !is NextcloudLists.Target.NoteItem) { withoutTasks() }?.let { return it }
+    return if (target != null) background { withoutTasks() } else noteInApp(dateInText(c))
+}
+
+private fun CommandExecutor.noteInApp(c: Command.Note): Outcome {
     val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, c.text)
     c.title?.let { i.putExtra(Intent.EXTRA_SUBJECT, it).putExtra(Intent.EXTRA_TITLE, it) }
     if (prefs.notesApp.isNotEmpty() && Intent(i).setPackage(prefs.notesApp).resolveActivity(context.packageManager) != null) {
@@ -201,7 +206,7 @@ internal fun CommandExecutor.note(c: Command.Note): Outcome {
 }
 
 /** Blocking: runs in [CommandExecutor.background]. */
-private fun toNextcloud(a: Nextcloud.Account, t: NextcloudLists.Target, c: Command.Note): CommandExecutor.Outcome {
+private fun CommandExecutor.toNextcloud(a: Nextcloud.Account, t: NextcloudLists.Target, c: Command.Note): CommandExecutor.Outcome {
     val listName = when (t) {
         is NextcloudLists.Target.Shopping -> t.name; is NextcloudLists.Target.Pantry -> t.name; is NextcloudLists.Target.Task -> t.name; else -> ""
     }
@@ -216,7 +221,7 @@ private fun toNextcloud(a: Nextcloud.Account, t: NextcloudLists.Target, c: Comma
                 NextcloudItems.PantryAdd.BACK -> CommandExecutor.Outcome(tr(R.string.nc_back_on, c.text, listName))
                 NextcloudItems.PantryAdd.ADDED -> CommandExecutor.Outcome(tr(R.string.nc_added_to, c.text, listName))
             }
-            is NextcloudLists.Target.Task -> { Nextcloud.addTask(a, t.href, c.text); CommandExecutor.Outcome(tr(R.string.nc_added_to, c.text, listName)) }
+            is NextcloudLists.Target.Task -> { Nextcloud.addTask(a, t.href, c.text, c.due, c.dueHasTime); added(c, listName) }
             is NextcloudLists.Target.NoteItem -> { Nextcloud.appendToNote(a, t.title, c.text); CommandExecutor.Outcome(tr(R.string.nc_added_to, c.text, t.title)) }
             is NextcloudLists.Target.NewNote -> {
                 Nextcloud.addNote(a, t.title, c.text)

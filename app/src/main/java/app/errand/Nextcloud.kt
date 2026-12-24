@@ -284,10 +284,10 @@ object Nextcloud {
     }
 
     /** A to-do on a CalDAV task list. */
-    fun addTask(a: Account, listHref: String, summary: String) {
+    fun addTask(a: Account, listHref: String, summary: String, due: java.time.LocalDateTime? = null, timed: Boolean = false) {
         val uid = UUID.randomUUID().toString()
         val url = absolute(a, listHref).trimEnd('/') + "/$uid.ics"
-        check(call(url, "PUT", a, vtodo(uid, summary, ZonedDateTime.now(ZoneOffset.UTC)), "text/calendar; charset=utf-8", mapOf("If-None-Match" to "*")))
+        check(call(url, "PUT", a, vtodo(uid, summary, ZonedDateTime.now(ZoneOffset.UTC), due?.atZone(java.time.ZoneId.systemDefault()), timed), "text/calendar; charset=utf-8", mapOf("If-None-Match" to "*")))
     }
 
     /** A new note in Nextcloud Notes; the app names it after its first line when [title] is empty. */
@@ -323,11 +323,14 @@ object Nextcloud {
 
     private val STAMP = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'")
 
-    internal fun vtodo(uid: String, summary: String, now: ZonedDateTime): String {
+    /** [due]: a day, or a day and time when [timed]. */
+    internal fun vtodo(uid: String, summary: String, now: ZonedDateTime, due: ZonedDateTime? = null, timed: Boolean = false): String {
         val t = now.withZoneSameInstant(ZoneOffset.UTC).format(STAMP)
-        return listOf(
+        return listOfNotNull(
             "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Commander//Voice assistant//EN", "BEGIN:VTODO",
-            "UID:$uid", "DTSTAMP:$t", "CREATED:$t", "LAST-MODIFIED:$t", "SUMMARY:" + escape(summary), "STATUS:NEEDS-ACTION",
+            "UID:$uid", "DTSTAMP:$t", "CREATED:$t", "LAST-MODIFIED:$t", "SUMMARY:" + escape(summary),
+            due?.let { if (timed) "DUE:" + it.withZoneSameInstant(ZoneOffset.UTC).format(STAMP) else "DUE;VALUE=DATE:" + it.format(DateTimeFormatter.BASIC_ISO_DATE).take(8) },
+            "STATUS:NEEDS-ACTION",
             "END:VTODO", "END:VCALENDAR",
         ).joinToString("") { fold(it) + "\r\n" }
     }

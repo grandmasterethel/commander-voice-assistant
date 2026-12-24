@@ -243,6 +243,10 @@ class SettingsFragment : PreferenceFragmentCompat() {
         click("extra_models") { ModelSettings.show(this) { refresh() } }
         click(Prefs.VOICE) { VoiceSettings.show(this) { refresh() } }
         click(Prefs.HOME_ASSISTANT) { HomeAssistantSettings.show(this) { refresh() } }
+        click("tasks_org") {
+            if (TasksOrg.allowed(requireContext())) refreshTasks(choose = true) else tasksPermission.launch(TasksOrg.PERMISSIONS.toTypedArray())
+        }
+        refreshTasks()
         click(Prefs.NEXTCLOUD) { NextcloudSettings.show(this) { refresh() } }
         findPreference<ListPreference>(Prefs.RECOGNIZER)?.setOnPreferenceChangeListener { _, value ->
             app.errand.speech.ExtraModels.resolve(value as String, Lang.code)?.let { m ->
@@ -596,18 +600,27 @@ class SettingsFragment : PreferenceFragmentCompat() {
         fillWithOther(Prefs.NOTES_APP, nc + apps.notesApps(), tr(R.string.main_activ_ask_each_time), tr(R.string.main_activ_save_notes_with))
     }
 
-    /** Shopping and to-do lists on the connected Nextcloud: Pantry, Shopping List and task lists, or "notes app". */
+    /** Shopping and to-do lists on the connected Nextcloud (Pantry, Shopping List and task lists) and in Tasks.org, or "notes app". */
     private fun fillLists() {
-        val p = Prefs(requireContext())
-        val f = p.ncFeatures
-        findPreference<Preference>("lists_category")?.isVisible = p.ncConnected && f != null
-        if (!p.ncConnected || f == null) return
-        val pantry = f.pantry.orEmpty().let { l ->
+        val ctx = requireContext()
+        val p = Prefs(ctx)
+        val f = p.ncFeatures.takeIf { p.ncConnected }
+        val tasksOrg = TasksOrg.installed(ctx)
+        val allowed = TasksOrg.allowed(ctx)
+        findPreference<Preference>("lists_category")?.isVisible = f != null || tasksOrg
+        findPreference<Preference>("tasks_org")?.apply {
+            isVisible = tasksOrg
+            summary = tr(if (allowed) R.string.tasks_connected else R.string.tasks_tap_to_allow)
+        }
+        for (key in listOf(Prefs.SHOPPING_LIST, Prefs.TODO_LIST)) findPreference<Preference>(key)?.isVisible = f != null || allowed
+        if (f == null && !allowed) return
+        val pantry = f?.pantry.orEmpty().let { l ->
             val houses = l.map { it.household }.distinct().size
             l.map { "pantry:${it.id}" to tr(R.string.nc_pantry_list, if (houses > 1 && it.household.isNotEmpty()) "${it.household}: ${it.name}" else it.name) }
         }
-        val shopping = pantry + f.shopping.orEmpty().map { "sl:${it.id}" to it.title }
-        val tasks = f.tasks.map { "dav:${it.href}" to tr(R.string.nc_task_list, it.name) }
+        val org = if (allowed) TasksOrg.saved(ctx).map { it.pref to tr(R.string.tasks_list, it.name) } else emptyList()
+        val shopping = pantry + f?.shopping.orEmpty().map { "sl:${it.id}" to it.title }
+        val tasks = f?.tasks.orEmpty().map { "dav:${it.href}" to tr(R.string.nc_task_list, it.name) } + org
         fun fill(key: String, options: List<Pair<String, String>>) = findPreference<ListPreference>(key)?.apply {
             entries = (listOf(tr(R.string.nc_list_notes_app)) + options.map { it.second }).toTypedArray()
             entryValues = (listOf("") + options.map { it.first }).toTypedArray()
@@ -619,6 +632,29 @@ class SettingsFragment : PreferenceFragmentCompat() {
         // A to-do list on the Shopping List app is fine too, but task lists come first there.
         fill(Prefs.SHOPPING_LIST, shopping + tasks)
         fill(Prefs.TODO_LIST, tasks + shopping)
+    }
+
+    private val tasksPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
+        if (r.values.all { it }) refreshTasks(choose = true)
+        else {
+            // Refused for good: Android doesn't ask again, so say where to change it.
+            Toast.makeText(requireContext(), tr(R.string.tasks_refused), Toast.LENGTH_LONG).show()
+            refresh()
+        }
+    }
+
+    /** Gets the lists from Tasks.org again. [choose]: just connected, so also ask which one is the to-do list. */
+    private fun refreshTasks(choose: Boolean = false) {
+        if (!TasksOrg.allowed(requireContext())) return
+        TasksOrg.refresh(requireContext()) { lists ->
+            if (!isAdded) return@refresh
+            if (lists == null) { if (choose) Toast.makeText(requireContext(), tr(R.string.tasks_failed), Toast.LENGTH_LONG).show(); return@refresh }
+            fillLists()
+            if (choose && lists.isEmpty()) Toast.makeText(requireContext(), tr(R.string.tasks_no_lists), Toast.LENGTH_LONG).show()
+            val todo = findPreference<ListPreference>(Prefs.TODO_LIST) ?: return@refresh
+            if (!choose || !todo.value.isNullOrEmpty()) return@refresh
+            if (lists.size == 1) todo.value = lists[0].pref else if (lists.isNotEmpty() && isResumed) onDisplayPreferenceDialog(todo)
+        }
     }
 
     /** Known chat apps that are installed, plus "Other app…". */

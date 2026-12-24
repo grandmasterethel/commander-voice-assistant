@@ -246,6 +246,37 @@ abstract class Language(val code: String) {
         return "get me ${if (app == "uber") "an uber" else "a ${app ?: "taxi"}"}" + if (d.isNotEmpty()) " to ${if (d == "home") d else asSaid(d)}" else ""
     }
 
+    /** Words before a date it's due by: "für Freitag", "pour le 3", "entro domani". */
+    private val dueBefore = Regex("^(?:(?:voor|tegen|op|om|pour|d'ici|avant|le|für|bis|zum|am|um|per|entro|il|para|antes de|até|el|al|till|til|senast|på|för|den) )+")
+
+    /**
+     * "Add [item] to my [name] list" in English. A date at the end of [name] ("Aufgabenliste für Freitag") is when it's
+     * due. [list] gives the name to use, from the one said.
+     */
+    protected fun addEn(item: String, name: String, list: (String) -> String = { it }): String {
+        val (bare, due) = dateAfter(name)
+        return "add ${asSaid(item)} to my ${list(asSaid(bare))} list" + if (due != null) " due $due" else ""
+    }
+
+    /** "What's on my [name] list?" in English, with the day it's asked for, if one was said after the name. */
+    protected fun readEn(name: String): String {
+        val (bare, due) = dateAfter(name)
+        return "what's on my ${listEn(bare)}" + if (due != null) " for $due" else ""
+    }
+
+    /** "aufgabenliste für freitag" → "aufgabenliste" and "friday"; the whole name and null without a date at its end. */
+    private fun dateAfter(name: String): Pair<String, String?> {
+        val words = name.replace(Regex(" (?:hinzu|drauf|toe)$"), "").split(" ")
+        val now = java.time.LocalDateTime.now()
+        for (i in 1 until words.size) {
+            val tail = words.drop(i).joinToString(" ")
+            val en = listOf(tail, tail.replace(dueBefore, "")).map(::slot)
+                .firstOrNull { it == "this week" || app.errand.command.DateTimes.whole(it, now) != null } ?: continue
+            return words.take(i).joinToString(" ") to en
+        }
+        return words.joinToString(" ") to null
+    }
+
     /** "It", "that": a reminder that just went off, not a list item. */
     protected fun pronoun(s: String) = s.trim() in setOf("det", "den", "dem", "detta", "es", "das", "sie", "het", "dat", "ze", "le", "la", "les", "ça", "ca",
         "lo", "li", "questo", "quello", "eso", "esto", "o", "a", "isso", "isto")
@@ -255,6 +286,7 @@ abstract class Language(val code: String) {
         is Command.Recall -> c.copy(otherwise = Command.Unknown(said))
         is Command.ReadList -> c.copy(title = c.title.removeSuffix(" list").replaceFirstChar { it.uppercase() })
         is Command.ListItemDone -> c.copy(title = c.title.removeSuffix(" list").replaceFirstChar { it.uppercase() })
+        is Command.TasksDue -> c.copy(list = c.list?.removeSuffix(" list")?.replaceFirstChar { it.uppercase() })
         is Command.Note -> c.copy(title = c.title?.removeSuffix(" list")?.replaceFirstChar { it.uppercase() })
         else -> c
     }
