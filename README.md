@@ -85,7 +85,20 @@ Then open Commander on the watch, allow what it asks for, and speak. Turn **Wire
 Besides timers, alarms, music and navigation, Commander also handles the following. In the app, **Things you can say** lists example phrases.
 
 - **Phone controls:** flashlight, volume, brightness, Wi-Fi, Bluetooth, NFC and other settings panels, silent/vibrate, camera, screenshot, lock screen, battery level.
-- **People:** calls, texts and chat messages, and email. "Text Bob" or "send an SMS to Bob" uses your **Text messages (SMS)** app; "message Bob" or "send a message to Bob" uses your **Messenger** (Signal, WhatsApp, Telegram, Facebook Messenger, Instagram, Kik and others); naming the app ("send a Telegram message to Bob", "…on WhatsApp") always wins. If you don't say the message, Commander asks "What's the message?" and listens for it. Messages open ready for you to press send: SMS and WhatsApp with the message filled in, Signal and Telegram at the chat with the message copied to paste, and other chat apps through their share screen, where you pick the person. With **Send messages for me** on, Commander reads the message back ("I got '…'. Send it to Bob?") and sends it when you say yes: texts directly (this needs the SMS permission), chat apps only as a reply to a notification from that person, since they don't let other apps send messages. Calls open the dialer unless "Place calls directly" is on. If a name matches more than one contact ("Bob" with Bob Smith and Bob Jones), Commander asks "Which Bob: Bob Smith or Bob Jones?"; answer with the surname, the full name or "the second one".
+- **People:** calls, texts, chat messages and email.
+  - **Texts:** "text Bob" or "send an SMS to Bob" uses your **Text messages (SMS)** app.
+  - **Chat apps:** "message Bob" or "send a message to Bob" uses your **Messenger** (Signal, WhatsApp, Telegram, Facebook Messenger, Instagram, Kik and others).
+  - **Naming the app** always wins: "send a Telegram message to Bob", "…on WhatsApp".
+  - **What to say:** if you leave the message out, Commander asks "What's the message?" and listens for it.
+  - **Sending it yourself** (the default): the message opens ready for you to press send.
+    - SMS and WhatsApp open with the message filled in.
+    - Signal and Telegram open at the chat, with the message copied to paste.
+    - Other chat apps open their share screen, where you pick the person.
+  - **Send messages for me** (a setting): Commander reads the message back ("I got '…'. Send it to Bob?") and sends it when you say yes.
+    - Texts are sent directly. This needs the SMS permission.
+    - Chat apps don't let other apps send messages, so this only works as a reply to a notification from that person.
+  - **Calls** open the dialer, unless "Place calls directly" is on.
+  - **Two people with the same name:** Commander asks "Which Bob: Bob Smith or Bob Jones?" Answer with the surname, the full name or "the second one".
 - **Calendar, reminders and notes:** create events, read today's agenda, find your next meeting, set reminders (Commander's own notifications), and send notes and lists to your notes app.
 - **Answers:** the time and date, arithmetic, weather (open-meteo.com), definitions and synonyms (dictionaryapi.dev), plus web and image search. Anything Commander doesn't recognise falls back to a web search.
 - **Apps and web:** open apps or settings pages, go to websites, find YouTube videos, show your photos, search the app store, show maps and nearby places, and preview a route.
