@@ -775,6 +775,10 @@
     <string name="screen_answers_summary">Réponses en ligne, recherche web, appels et messages, routines</string>
     <string name="screen_car_title">Voiture et Bluetooth</string>
     <string name="screen_car_summary">Audio de la voiture, bouton vocal de la voiture, lecture des messages, votre montre</string>
+    <string name="screen_access_title">Accessibilité</string>
+    <string name="screen_access_summary">Grand texte, réponses parlées, TalkBack</string>
+    <string name="pref_android_access_title">Accessibilité d\'Android</string>
+    <string name="pref_android_access_summary">Commander suit ces réglages tout seul : TalkBack, la taille du texte et la durée d\'affichage de la carte (délai pour agir).</string>
     <string name="pref_nextcloud_title">Nextcloud</string>
     <string name="nc_summary">Vos listes de courses, tâches et notes sur votre propre Nextcloud</string>
     <string name="nc_connected_as">✓ %1$s, en tant que %2$s</string>

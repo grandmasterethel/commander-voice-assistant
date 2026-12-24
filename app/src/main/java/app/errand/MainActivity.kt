@@ -188,6 +188,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         click("setup_assistant") { openDefaultApps() }
         click("setup_mic") { micPermission.launch(Manifest.permission.RECORD_AUDIO) }
         click("setup_accessibility") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        click("android_access") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         click("power_button") { openDefaultApps() }
         click("help") { showHelp() }
         findPreference<SwitchPreferenceCompat>(Prefs.AUTO_SEND)?.setOnPreferenceChangeListener { _, value ->

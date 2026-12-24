@@ -139,6 +139,13 @@
             <Preference app:key="announce_devices" app:title="@string/pref_announce_devices_title" app:iconSpaceReserved="false" />
             <Preference app:key="watch" app:title="@string/pref_watch_title" app:iconSpaceReserved="false" />
         </PreferenceScreen>
+        <PreferenceScreen app:key="screen_access" app:title="@string/screen_access_title" app:summary="@string/screen_access_summary" app:iconSpaceReserved="false">
+            <SwitchPreferenceCompat app:key="card_full" app:title="@string/pref_card_full_title" app:summary="@string/pref_card_full_summary" app:defaultValue="false" app:iconSpaceReserved="false" />
+            <ListPreference app:key="reply_style" app:title="@string/pref_reply_style_title" app:defaultValue="spoken"
+                app:entries="@array/reply_style_names" app:entryValues="@array/reply_style_values"
+                app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+            <Preference app:key="android_access" app:title="@string/pref_android_access_title" app:summary="@string/pref_android_access_summary" app:iconSpaceReserved="false" />
+        </PreferenceScreen>
         <Preference app:key="home_assistant" app:title="@string/pref_home_assistant_title" app:iconSpaceReserved="false" />
         <Preference app:key="nextcloud" app:title="@string/pref_nextcloud_title" app:iconSpaceReserved="false" />
         <ListPreference app:key="privacy" app:title="@string/pref_privacy_title" app:defaultValue="standard"

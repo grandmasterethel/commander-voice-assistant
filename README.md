@@ -119,6 +119,8 @@ Each kind of action has a default-app setting.
 
 **Replies** (Settings › Speech) can be *Spoken* ("Alarm set for 10:00 am"), *Sounds* (a bing when a command worked and an uh-oh when it didn't; answers to questions such as the time or the weather are still read out), or *Silent*. The sounds are generated in code, so there are no audio files.
 
+**Accessibility** (Settings › Accessibility): a full-screen card with large text, and how Commander replies. It also follows Android's own settings by itself: text size, *Time to take action*, and TalkBack. With TalkBack on, Commander waits for it to finish before listening, and the card stays open for a minute after a reply. If you use a screen reader, please open an issue about anything that doesn't work as you'd expect.
+
 ## Languages
 
 Commander speaks and understands **English, French, Italian, Spanish, German, Dutch, Portuguese and Swedish**: screens, settings, spoken replies, help, and the voice commands themselves ("mets un minuteur de 5 minutes", "ricordami di chiamare la mamma quando arrivo a casa", "¿qué tiempo hará mañana?", "weck mich um halb sieben", "kun je de zaklamp aanzetten", "me acorda às sete", "väck mig kvart i åtta"). Portuguese is written in Brazilian Portuguese, and the commands also understand European Portuguese. It follows the phone's language; Settings › Language picks another one for Commander alone. The translations are built in.

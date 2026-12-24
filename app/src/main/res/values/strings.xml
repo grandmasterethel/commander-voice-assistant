@@ -861,6 +861,10 @@
     <string name="screen_answers_summary">Online answers, web search, calls and messages, routines</string>
     <string name="screen_car_title">Car and Bluetooth</string>
     <string name="screen_car_summary">Car audio, the car\'s voice button, reading messages aloud, your watch</string>
+    <string name="screen_access_title">Accessibility</string>
+    <string name="screen_access_summary">Large text, spoken replies, TalkBack</string>
+    <string name="pref_android_access_title">Android\'s accessibility settings</string>
+    <string name="pref_android_access_summary">Commander follows these by itself: TalkBack, text size, and how long the card stays open (Time to take action).</string>
     <string name="pref_nextcloud_title">Nextcloud</string>
     <string name="nc_summary">Your shopping lists, to-do lists and notes on your own Nextcloud</string>
     <string name="nc_connected_as">✓ %1$s, as %2$s</string>
