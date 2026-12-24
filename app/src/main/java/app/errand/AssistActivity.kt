@@ -3,6 +3,7 @@ package app.errand
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -118,7 +119,14 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         findViewById<View>(R.id.settings).setOnClickListener {
             startActivity(Intent(this, MainActivity::class.java)); finish()
         }
-        mic.setOnClickListener { if (listener == null) begin() else stopListening(tr(R.string.assist_act_stopped)) }
+        mic.setOnClickListener {
+            val waiting = startWaiting
+            when {
+                waiting != null -> { handler.removeCallbacks(waiting); startWaiting = null; startEngine() } // don't wait for the screen reader
+                listener == null -> begin()
+                else -> stopListening(tr(R.string.assist_act_stopped))
+            }
+        }
         input.setOnEditorActionListener { _, actionId, event ->
             val send = actionId == EditorInfo.IME_ACTION_SEND || actionId == EditorInfo.IME_ACTION_DONE ||
                 (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
@@ -219,27 +227,29 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
         // In the car (or with a headset), hear and answer through Bluetooth.
         if (prefs.btAudio && !silent && !BtAudio.active && BtAudio.available(this)) {
             showStatus(tr(R.string.assist_act_connecting_to_bluetooth), announce = false)
-            BtAudio.start(this) { if (!isFinishing && !isDestroyed) { showStatus("Starting…", announce = false); startWhenHeard() } }
+            BtAudio.start(this) { if (!isFinishing && !isDestroyed) { showStatus("Starting…", announce = false); startWhenHeard(fresh) } }
             return
         }
         showStatus("Starting…", announce = false)
-        startWhenHeard()
+        startWhenHeard(fresh)
     }
 
     private var startWaiting: Runnable? = null
 
     /** Starts listening, but with a screen reader only once it has stopped talking, so Commander doesn't hear it. */
-    private fun startWhenHeard() {
+    private fun startWhenHeard(opening: Boolean) {
         startWaiting?.let(handler::removeCallbacks); startWaiting = null
         if (!ScreenReader.on(this)) { startEngine(); return }
         val begun = SystemClock.uptimeMillis()
+        // TalkBack can take well over a second to begin reading a card that has just opened, and pauses between parts.
+        val atLeast = if (opening) 1800 else 600
         var quietSince = begun
         startWaiting = object : Runnable {
             override fun run() {
                 val now = SystemClock.uptimeMillis()
                 if (ScreenReader.talking(this@AssistActivity)) quietSince = now
-                // It starts talking a moment after the card opens. Don't wait forever: it can be reading something long.
-                if (now - quietSince < 600 && now - begun < 5000) handler.postDelayed(this, 100)
+                // Don't wait forever: it can be reading something long. It goes quiet by itself when the microphone opens.
+                if ((now - begun < atLeast || now - quietSince < 600) && now - begun < 8000) handler.postDelayed(this, 100)
                 else { startWaiting = null; startEngine() }
             }
         }.also(handler::post)
@@ -321,7 +331,7 @@ class AssistActivity : AppCompatActivity(), Listener.Callbacks {
     override fun onReady() {
         showStatus("Listening…", announce = false)
         // Felt instead of spoken, so the microphone doesn't hear it.
-        if (ScreenReader.on(this)) mic.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        if (ScreenReader.on(this)) mic.performHapticFeedback(if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.LONG_PRESS)
     }
     override fun onPartial(text: String) { transcript.text = text; scrollToEnd() }
     override fun onResults(alternatives: List<String>) {
