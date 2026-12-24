@@ -74,6 +74,18 @@ class Extras(private val now: () -> LocalDateTime) {
         return null
     }
 
+    // ---------- Tasks ----------
+
+    fun tasksDue(lower: String): Command? {
+        val tasks = "(?:tasks?|to-?dos?|to do'?s)"
+        if (Regex("^(?:what(?:'s| is| do i have)|do i have|is|show me)(?: anything| something| what's)? over ?due\\??$|^(?:what|which|do i have any|are any|show me my|what are my)(?: of my)? ?(?:over ?due $tasks|$tasks (?:are |is )?over ?due)\\??$")
+                .containsMatchIn(lower)) return Command.TasksDue(TaskDay.OVERDUE)
+        val m = Regex("^(?:what(?:'s| is| do i have| have i got)|do i have|is|show me)(?: anything| something| what's)? due(?: (today|tomorrow|this week))?\\??$").find(lower)
+            ?: Regex("^(?:what|which|show me my|what are my|do i have any)(?: of my)? ?$tasks(?: (?:are|is|do i have|have i got))?(?: due)?(?: for| on)? (today|tomorrow|this week)\\??$").find(lower)
+            ?: return null
+        return Command.TasksDue(when (m.groupValues[1]) { "tomorrow" -> TaskDay.TOMORROW; "this week" -> TaskDay.WEEK; else -> TaskDay.TODAY })
+    }
+
     // ---------- Stopwatch ----------
 
     fun stopwatch(lower: String): Command? {

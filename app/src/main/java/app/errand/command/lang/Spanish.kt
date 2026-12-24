@@ -392,7 +392,12 @@ object Spanish : Language("es") {
             val who = m.g(1).replace(Regex(" (?:al|a su) (?:móvil|celular|fijo|trabajo|oficina)$"), "")
             "call ${asSaid(who)}" + if (m.value.contains("altavoz") || m.value.contains("manos libres")) " on speaker" else "" },
 
-        // Lists on Nextcloud: read them, tick things off, take things off.
+        // Tasks in Tasks.org: what's due.
+        r("qué vence hoy|(?:qué|cuáles son mis) tareas (?:tengo |vencen )?(?:para |de )?hoy", "what's due today"),
+        r("qué vence mañana|(?:qué|cuáles son mis) tareas (?:tengo |vencen )?(?:para |de )?mañana", "what's due tomorrow"),
+        r("qué vence esta semana|(?:qué|cuáles son mis) tareas (?:tengo |vencen )?(?:para |de )?esta semana", "what's due this week"),
+        r("qué (?:está|tengo) (?:atrasado|vencido|pendiente de antes)|qué tareas (?:están|tengo) (?:atrasadas|vencidas)", "what's overdue"),
+        // Lists on Nextcloud or in Tasks.org: read them, tick things off, take things off.
         r("qué (?:necesito|necesitamos|tengo que|tenemos que) (?:comprar)?(?: en el súper| en la tienda)?", "what do i need"),
         r("(?:quita|borra|elimina|saca) (.+?) de (?:mi |la )?(lista(?: de la| del| de| para)? .+|lista|compra)") { m -> "remove ${asSaid(m.g(1))} from my ${listEn(m.g(2))}" },
         r("(?:tacha|marca|tilda) (.+?)(?: como (?:hecho|hecha|comprado|comprada|hechos|comprados))?(?: (?:de|en) (?:mi |la )?(lista(?: de la| del| de| para)? .+|lista|compra))?") { m ->

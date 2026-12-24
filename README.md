@@ -136,6 +136,16 @@ Settings → Smart home → **Connect to Home Assistant**. Enter the address you
 
 Not available in the offline build or at the Offline privacy level. Plain `http://` addresses are allowed for servers on your own network.
 
+## Tasks.org
+
+If you keep lists in [Tasks.org](https://tasks.org) (15.12 or later), Commander can use them directly: Settings › Apps › Lists › **Tasks.org**. Allow it, then choose which lists are your to-do list and shopping list.
+
+- "Add call the plumber to my to-do list", "add nails to the hardware list" (any list, by its name)
+- "What's on my to-do list?", "what's due today?", "what's due this week?", "what's overdue?"
+- "Mark call the plumber as done", "take nails off the hardware list"
+
+It all happens on the phone, so it works in the offline build too. Tasks.org does any syncing, with whichever account you've set up there. Its interface for other apps is new and may still change, so please open an issue if this stops working after a Tasks.org update.
+
 ## Nextcloud
 
 Settings › **Nextcloud**. Enter your server's address and tap Log in: Nextcloud opens in the browser, you log in and allow Commander, and Nextcloud gives Commander its own app password (revoke it any time in Nextcloud under Settings › Security). You can also type an app password instead. Commander then adds to your lists directly, without opening an app:

@@ -441,7 +441,12 @@ object Portuguese : Language("pt") {
             val who = m.g(1).replace(Regex("^(?:o|a) "), "").replace(Regex(" (?:no|para o) (?:celular|telemóvel|fixo|trabalho) d[eoa] .+$| no (?:celular|telemóvel|fixo|trabalho)$"), "")
             "call ${asSaid(who)}" + if (Regex("viva voz|alta voz|alto falante").containsMatchIn(m.value)) " on speaker" else "" },
 
-        // Lists on Nextcloud: read them, tick things off, take things off.
+        // Tasks in Tasks.org: what's due.
+        r("o que (?:é que )?vence hoje|(?:quais|que) (?:são as minhas )?tarefas (?:eu )?(?:tenho |vencem )?(?:para |de )?hoje", "what's due today"),
+        r("o que (?:é que )?vence amanhã|(?:quais|que) (?:são as minhas )?tarefas (?:eu )?(?:tenho |vencem )?(?:para |de )?amanhã", "what's due tomorrow"),
+        r("o que (?:é que )?vence (?:esta|nesta|essa) semana|(?:quais|que) (?:são as minhas )?tarefas (?:eu )?(?:tenho |vencem )?(?:para )?(?:esta|nesta|essa) semana", "what's due this week"),
+        r("o que (?:é que )?está (?:atrasado|em atraso|vencido)|(?:quais|que) tarefas estão (?:atrasadas|em atraso|vencidas)", "what's overdue"),
+        // Lists on Nextcloud or in Tasks.org: read them, tick things off, take things off.
         r("o que (?:tem|há|está|é que está|é que tem) (?:na|em) (?:minha )?(lista(?: de| do| da| para)? .+|lista)|(?:lê|leia|ler)(?: me)? (?:a )?(?:minha )?(lista(?: de| do| da| para)? .+|lista)") { m -> "what's on my ${listEn(m.g(1) + m.g(2))}" },
         r("o que (?:eu )?(?:preciso|precisamos|tenho que|temos que) (?:de )?comprar", "what do i need"),
         r("(?:tira|tire|remove|remova|apaga|apague|retira|retire) (.+?) da (?:minha )?(lista(?: de| do| da| para)? .+|lista)") { m -> "remove ${asSaid(m.g(1))} from my ${listEn(m.g(2))}" },

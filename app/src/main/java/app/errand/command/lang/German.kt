@@ -501,7 +501,12 @@ object German : Language("de") {
             "call ${asSaid(who)}" + if (m.value.contains("lautsprecher")) " on speaker" else "" },
 
         r("wie viele (?:sachen|dinge|einträge|artikel|punkte) (?:stehen|sind) (?:auf|in) (?:der |meiner |unserer )?((?:\\p{L}+ )*?\\p{L}*liste(?: .+)?)") { m -> "how many items on my ${listEn(m.g(1))}" },
-        // Lists on Nextcloud: read them, tick things off, take things off.
+        // Tasks in Tasks.org: what's due.
+        r("(?:was|welche aufgaben) (?:ist|sind) heute fällig|(?:welche|was sind meine) aufgaben(?: habe ich)?(?: für)? heute", "what's due today"),
+        r("(?:was|welche aufgaben) (?:ist|sind) morgen fällig|(?:welche|was sind meine) aufgaben(?: habe ich)?(?: für)? morgen", "what's due tomorrow"),
+        r("(?:was|welche aufgaben) (?:ist|sind) diese woche fällig|(?:welche|was sind meine) aufgaben(?: habe ich)?(?: für)? diese woche", "what's due this week"),
+        r("(?:was|welche aufgaben) (?:ist|sind) überfällig", "what's overdue"),
+        // Lists on Nextcloud or in Tasks.org: read them, tick things off, take things off.
         r("was steht (?:auf|in) (?:der |meiner |unserer )?((?:\\p{L}+ )*?\\p{L}*liste(?: .+)?)|lies$V(?: mir| uns)? (?:die |meine |unsere )?((?:\\p{L}+ )*?\\p{L}*liste(?: .+)?)(?: vor)?") { m -> "what's on my ${listEn(m.g(1) + m.g(2))}" },
         r("was (?:muss|brauche|soll|müssen|brauchen|sollen) (?:ich|wir) (?:noch )?(?:kaufen|einkaufen|besorgen|holen)", "what do i need"),
         r("(?:entfern$V|lösch$V|nimm|nehm$V) (.+?) (?:von|aus) (?:der |meiner |unserer )?((?:\\p{L}+ )*?\\p{L}*liste(?: .+)?)(?: raus| weg| runter)?") { m -> "remove ${asSaid(m.g(1))} from my ${listEn(m.g(2))}" },

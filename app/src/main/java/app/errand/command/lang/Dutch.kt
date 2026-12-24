@@ -494,7 +494,12 @@ object Dutch : Language("nl") {
             "call ${asSaid(who)}" + if (m.value.contains("luidspreker")) " on speaker" else "" },
 
         r("hoeveel (?:dingen|items|artikelen|punten) (?:staan er|zijn er|staan) (?:op|in) (?:de |mijn |onze )?((?:\\p{L}+ )*?\\p{L}*lijst(?: .+)?)") { m -> "how many items on my ${listEn(m.g(1))}" },
-        // Lists on Nextcloud: read them, tick things off, take things off.
+        // Tasks in Tasks.org: what's due.
+        r("(?:wat|welke taken) (?:moet|moeten)(?: er)? vandaag(?: nog)? (?:af|klaar)(?: zijn)?|(?:wat zijn mijn|welke) taken(?: heb ik)?(?: voor)? vandaag", "what's due today"),
+        r("(?:wat|welke taken) (?:moet|moeten)(?: er)? morgen (?:af|klaar)(?: zijn)?|(?:wat zijn mijn|welke) taken(?: heb ik)?(?: voor)? morgen", "what's due tomorrow"),
+        r("(?:wat|welke taken) (?:moet|moeten)(?: er)? deze week (?:af|klaar)(?: zijn)?|(?:wat zijn mijn|welke) taken(?: heb ik)?(?: voor)? deze week", "what's due this week"),
+        r("(?:wat is er|wat is|welke taken zijn) (?:te laat|over tijd|achterstallig)", "what's overdue"),
+        // Lists on Nextcloud or in Tasks.org: read them, tick things off, take things off.
         r("wat staat er (?:op|in) (?:de |mijn |onze )?((?:\\p{L}+ )*?\\p{L}*lijst(?: .+)?)|lees$ME (?:de |mijn |onze )?((?:\\p{L}+ )*?\\p{L}*lijst(?: .+)?)(?: voor)?") { m -> "what's on my ${listEn(m.g(1) + m.g(2))}" },
         r("wat (?:moet ik|moeten we|heb ik nodig|hebben we nodig)(?: nog)?(?: kopen| halen| uit de winkel)?", "what do i need"),
         r("(?:haal|verwijder|schrap) (.+?) (?:van|uit) (?:de |mijn |onze )?((?:\\p{L}+ )*?\\p{L}*lijst(?: .+)?)(?: af| weg)?") { m -> "remove ${asSaid(m.g(1))} from my ${listEn(m.g(2))}" },

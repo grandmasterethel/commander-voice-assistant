@@ -396,7 +396,12 @@ object Italian : Language("it") {
             val who = m.g(1).replace(Regex(" (?:al|sul) (?:cellulare|fisso|lavoro|ufficio)$"), "")
             "call ${asSaid(who)}" + if (m.value.contains("vivavoce")) " on speaker" else "" },
 
-        // Lists on Nextcloud: read them, tick things off, take things off.
+        // Tasks in Tasks.org: what's due.
+        r("(?:cosa|che cosa) scade oggi|(?:quali|che) (?:attività|compiti) (?:ho|scadono)(?: per)? oggi", "what's due today"),
+        r("(?:cosa|che cosa) scade domani|(?:quali|che) (?:attività|compiti) (?:ho|scadono)(?: per)? domani", "what's due tomorrow"),
+        r("(?:cosa|che cosa) scade questa settimana|(?:quali|che) (?:attività|compiti) (?:ho|scadono)(?: per)? questa settimana", "what's due this week"),
+        r("(?:cosa|che cosa) (?:è|c'è|c è) (?:in ritardo|scaduto)|(?:quali|che) (?:attività|compiti) sono (?:in ritardo|scaduti|scadute)", "what's overdue"),
+        // Lists on Nextcloud or in Tasks.org: read them, tick things off, take things off.
         r("cosa (?:devo|dobbiamo) (?:comprare|prendere)(?: al supermercato)?", "what do i need"),
         r("(?:togli|rimuovi|elimina|cancella|leva) (.+?) dalla (?:mia )?(lista(?: della| delle| dei| degli| del| di| per)? .+|lista|spesa)") { m -> "remove ${asSaid(m.g(1))} from my ${listEn(m.g(2))}" },
         r("(?:spunta|barra|depenna) (.+?)(?: (?:sulla|dalla|nella) (?:mia )?(lista(?: della| delle| dei| degli| del| di| per)? .+|lista|spesa))?|segna (.+?) come (?:fatto|fatta|fatti|comprato|comprata|comprati|preso|presa)(?: (?:sulla|nella) (?:mia )?(lista(?: della| delle| dei| degli| del| di| per)? .+|lista|spesa))?") { m ->

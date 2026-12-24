@@ -47,6 +47,7 @@ class CommandParser(
             ?: extras.parking(lower, clean)
             ?: extras.remember(lower, clean)
             ?: extras.lists(lower)
+            ?: extras.tasksDue(lower)
             ?: extras.daysUntil(lower)
             ?: extras.sun(lower)
             ?: extras.spell(lower)

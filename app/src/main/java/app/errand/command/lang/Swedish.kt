@@ -475,7 +475,12 @@ object Swedish : Language("sv") {
             val who = m.g(1).replace(Regex(" (?:på (?:mobilen|jobbet|hemtelefonen))$"), "")
             "call ${asSaid(who)}" + if (m.value.contains("högtalar")) " on speaker" else "" },
 
-        // Lists on Nextcloud: read them, tick things off, take things off.
+        // Tasks in Tasks.org: what's due.
+        r("vad (?:ska|måste) (?:vara|bli) (?:klart|färdigt) (?:i ?dag)|(?:vilka|vad har jag för) uppgifter(?: har jag)?(?: för| till)? i ?dag", "what's due today"),
+        r("vad (?:ska|måste) (?:vara|bli) (?:klart|färdigt) (?:i ?morgon|till i ?morgon)|(?:vilka|vad har jag för) uppgifter(?: har jag)?(?: för| till)? i ?morgon", "what's due tomorrow"),
+        r("vad (?:ska|måste) (?:vara|bli) (?:klart|färdigt) (?:den här veckan|i veckan)|(?:vilka|vad har jag för) uppgifter(?: har jag)?(?: för)? (?:den här veckan|i veckan)", "what's due this week"),
+        r("vad är (?:försenat|för sent)|vilka uppgifter är (?:försenade|sena)", "what's overdue"),
+        // Lists on Nextcloud or in Tasks.org: read them, tick things off, take things off.
         r("(?:vad (?:står|finns|har (?:jag|vi)) (?:på|i)|läs(?: upp)?$ME|gå igenom) (?:min |mitt |mina |vår |den |det )?((?:\\p{L}+ )*?\\p{L}*list(?:an|a|or)?(?: .+)?)") { m -> "what's on my ${listEn(m.g(1))}" },
         r("vad (?:behöver|ska) (?:jag|vi) (?:köpa|handla)(?: i affären| på affären)?", "what do i need"),
         r("(?:ta bort|radera|plocka bort) (.+?) (?:från|ur|på) (?:min |mitt |mina |vår |den )?((?:\\p{L}+ )*?\\p{L}*list(?:an|a|or)?(?: .+)?)") { m -> "remove ${asSaid(m.g(1))} from my ${listEn(m.g(2))}" },

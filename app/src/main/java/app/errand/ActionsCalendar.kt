@@ -187,11 +187,16 @@ internal fun CommandExecutor.reminder(c: Command.Reminder): Outcome {
 }
 
 internal fun CommandExecutor.note(c: Command.Note): Outcome {
-    // Lists and notes on the user's Nextcloud, added without opening an app.
-    prefs.ncAccount?.let { account ->
-        NextcloudLists.target(c.title, c.text, prefs.shoppingList, prefs.todoList, prefs.ncFeatures, prefs.notesApp == Prefs.NC_NOTES)
-            ?.let { target -> return background { toNextcloud(account, target, c) } }
-    }
+    // Lists and notes on the user's Nextcloud or in Tasks.org, added without opening an app.
+    val account = prefs.ncAccount
+    val target = account?.let { NextcloudLists.target(c.title, c.text, prefs.shoppingList, prefs.todoList, prefs.ncFeatures, prefs.notesApp == Prefs.NC_NOTES) }
+    fun withoutTasks() = if (account != null && target != null) toNextcloud(account, target, c) else noteInApp(c)
+    if (c.title != null && c.text.isNotBlank())
+        addTask(c.title, c.text, elsewhere = target != null && target !is NextcloudLists.Target.NoteItem) { withoutTasks() }?.let { return it }
+    return if (target != null) background { withoutTasks() } else noteInApp(c)
+}
+
+private fun CommandExecutor.noteInApp(c: Command.Note): Outcome {
     val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, c.text)
     c.title?.let { i.putExtra(Intent.EXTRA_SUBJECT, it).putExtra(Intent.EXTRA_TITLE, it) }
     if (prefs.notesApp.isNotEmpty() && Intent(i).setPackage(prefs.notesApp).resolveActivity(context.packageManager) != null) {
