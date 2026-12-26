@@ -133,6 +133,73 @@ object Places {
         return Spot(r.getString("lat").toDouble(), r.getString("lon").toDouble(), r.optString("name").ifEmpty { null })
     }
 
+    /** A street address on the map. [exact] is false when only the street (or postcode) was found, not the building. */
+    class Address(val spot: Spot, val label: String, val exact: Boolean)
+
+    /**
+     * Looks up an address, close to [near] first ("12 High Street" is in every town), then anywhere. [queries] are ways
+     * of writing the same address; the first that finds the building wins. Blocking.
+     */
+    fun address(queries: List<String>, near: Spot?): Address? {
+        var second: Address? = null
+        var first = true
+        for (q in queries.map { it.trim() }.filter { it.isNotEmpty() }.distinct()) for (local in listOf(true, false)) {
+            if (local && near == null) continue
+            if (!first) Thread.sleep(1100) // Nominatim asks for at most one request a second
+            first = false
+            val box = if (local) "&bounded=1&viewbox=${near!!.lon - 0.7},${near.lat + 0.5},${near.lon + 0.7},${near.lat - 0.5}" else ""
+            val body = Net.get("https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&q=${Uri.encode(q)}$box") ?: continue
+            val found = pickAddress(body, q, near) ?: continue
+            if (found.exact) return found
+            if (second == null) second = found
+            break // the street is nearby: the same number in a street far away isn't what was meant
+        }
+        return second
+    }
+
+    /** The best match in Nominatim's answer to [query]: the building, nearest first, else the street. */
+    internal fun pickAddress(body: String, query: String, near: Spot?): Address? {
+        val arr = runCatching { JSONArray(body) }.getOrNull() ?: return null
+        val asked = Regex("^\\d+").find(query)?.value?.toLongOrNull()
+        val all = (0 until arr.length()).map { arr.getJSONObject(it) }.filter { it.optInt("place_rank") >= 25 }.map { r ->
+            val a = r.optJSONObject("address") ?: org.json.JSONObject()
+            fun one(vararg keys: String) = keys.firstNotNullOfOrNull { k -> a.optString(k).ifEmpty { null } }
+            val house = one("house_number")
+            val spot = Spot(r.getString("lat").toDouble(), r.getString("lon").toDouble(), r.optString("name").ifEmpty { null })
+            val street = one("road", "pedestrian", "footway", "residential", "square")
+            val town = one("city", "town", "village", "hamlet", "municipality", "suburb")
+            // Far away, the town alone could be anywhere: add the state or country.
+            val region = if (near != null && distance(spot, near) > FAR_M) one("state", "country") else null
+            val line = if (street == null) spot.name else if (house == null) street else houseLine(house, street, one("country_code"))
+            val label = listOfNotNull(line ?: one("postcode"), town, region).distinct().joinToString(", ").ifEmpty { r.optString("display_name") }
+            Address(spot, label, if (asked != null) numberMatches(asked, house) else r.optInt("place_rank") >= 30)
+        }
+        val exact = all.filter { it.exact }
+        return (if (near != null) exact.minByOrNull { distance(it.spot, near) } else exact.firstOrNull()) ?: all.firstOrNull()
+    }
+
+    /** Ways to write a contact's address for the search, which is picky: without flat numbers, with only the town, and as saved. */
+    internal fun waysToWrite(whole: String, street: String, city: String, postcode: String): List<String> {
+        val plain = street.replace(Regex("(?i)(?:\\b(?:suite|ste|unit|apt|apartment|flat|floor|fl|room|rm)\\b|#)\\.?\\s*[\\w-]+,?"), "")
+            .replace(Regex("\\s+"), " ").trim().trim(',').trim()
+        fun join(vararg s: String) = s.filter { it.isNotBlank() }.joinToString(", ")
+        return (if (plain.isEmpty() || (city.isBlank() && postcode.isBlank())) listOf(whole) else listOf(join(plain, city, postcode), join(plain, city.ifBlank { postcode }), whole))
+            .filter { it.isNotBlank() }.distinct()
+    }
+
+    /** Beyond this, an address is checked with the user before it's used. */
+    const val FAR_M = 150_000f
+
+    /** The number goes after the street in most of Europe, and before it in English- and French-speaking countries. */
+    private fun houseLine(house: String, street: String, country: String?) =
+        if (country in setOf("de", "at", "ch", "nl", "be", "it", "es", "pt", "br", "se", "no", "dk", "fi", "pl", "cz")) "$street $house" else "$house $street"
+
+    /** Whether the map's house number ("12", "12a", "10-14", "10;12") covers the one asked for. */
+    internal fun numberMatches(asked: Long, house: String?): Boolean {
+        val n = Regex("\\d+").findAll(house ?: return false).mapNotNull { it.value.toLongOrNull() }.toList()
+        return asked in n || (n.size == 2 && '-' in house && n[0] < n[1] && asked in n[0]..n[1])
+    }
+
     /** OpenStreetMap's own words for some everyday places. */
     private val synonyms = mapOf(
         "train station" to "railway station", "rail station" to "railway station", "gas station" to "fuel",

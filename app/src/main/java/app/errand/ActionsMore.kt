@@ -308,7 +308,7 @@ internal fun CommandExecutor.travelTime(c: Command.TravelTime): Outcome {
 // ---------- Place reminders ----------
 
 /** Precise, all-the-time location and notifications, which every place reminder needs; null when all are granted. */
-private fun CommandExecutor.placePermissions(): Outcome? = when {
+internal fun CommandExecutor.placePermissions(): Outcome? = when {
     !has(Manifest.permission.ACCESS_FINE_LOCATION) -> Outcome(tr(R.string.more_to_remind_you_at_a_place),
         permissions = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     !has(Manifest.permission.ACCESS_BACKGROUND_LOCATION) -> Outcome(tr(R.string.more_choose_allow_all_the_time_so),

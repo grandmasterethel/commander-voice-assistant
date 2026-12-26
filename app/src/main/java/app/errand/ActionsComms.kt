@@ -49,7 +49,7 @@ private fun spokenNumber(s: String): String? {
  * Several contacts match [spoken] equally ("Bob" with Bob Smith and Bob Jones): ask which, then carry on with [then].
  * Up to three are named; with more, the user is asked for the full name.
  */
-private fun choosePerson(spoken: String, matches: List<Person>, then: (Person) -> Outcome): Outcome {
+internal fun choosePerson(spoken: String, matches: List<Person>, then: (Person) -> Outcome): Outcome {
     val names = matches.map { it.name }
     val question = if (matches.size <= 3) tr(R.string.comms_which_or, cap(spoken), names.dropLast(1).joinToString(", "), names.last())
         else tr(R.string.comms_i_found_contacts_called_which_one, matches.size, cap(spoken))

@@ -161,7 +161,7 @@ private fun remindMe() = Language.forCode(Lang.code)?.remindMe ?: "remind me"
 private fun CommandExecutor.reminderFrom(sentence: String, onFail: () -> Outcome): Outcome =
     when (val c = app.errand.command.CommandParser(language = app.errand.command.lang.Language.forCode(Lang.code)).parse(sentence)) {
         is Command.Reminder -> if (c.text.isEmpty()) onFail() else execute(c)
-        is Command.PlaceReminder, is Command.NearReminder, is Command.ApproachReminder -> execute(c)
+        is Command.PlaceReminder, is Command.NearReminder, is Command.AddressReminder, is Command.ApproachReminder -> execute(c)
         else -> onFail()
     }
 

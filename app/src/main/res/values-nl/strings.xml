@@ -941,4 +941,10 @@
     <string name="watch_unlock">Ontgrendel eerst je telefoon.</string>
     <string name="watch_need_assistant">Maak Commander de standaardassistent van je telefoon om dat vanaf je horloge te doen.</string>
     <string name="watch_permission">%1$s Vraag het één keer op je telefoon om het toe te staan.</string>
+    <string name="address_arrive">bij %1$s aankomt</string>
+    <string name="address_leave">%1$s verlaat</string>
+    <string name="address_only_street">Ik vind op de kaart alleen %1$s, niet het exacte adres. Zal ik je daar herinneren?</string>
+    <string name="address_far">Het dichtstbijzijnde is %1$s, %2$s hiervandaan. Klopt dat?</string>
+    <string name="address_not_set">Oké, geen herinnering ingesteld.</string>
+    <string name="address_none_for">Er staat geen adres voor %1$s in je contacten.</string>
 </resources>

@@ -152,6 +152,7 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
                 Outcome(tr(R.string.command_ex_ok_i_ll_remind_you_again, Reminders.spokenDuration(secs)))
             } ?: Outcome(tr(R.string.command_ex_there_s_no_reminder_to_snooze), kind = Kind.FAILED)
             is Command.NearReminder -> nearReminder(c)
+            is Command.AddressReminder -> addressReminder(c)
             is Command.ApproachReminder -> approachReminder(c)
             is Command.ReadList -> readList(c)
             is Command.ListItemDone -> listItemDone(c)
@@ -384,7 +385,7 @@ class CommandExecutor(internal val context: Context, internal val prefs: Prefs, 
      */
     private fun navigate(c: Command.Navigate): Outcome {
         val check = c.via == null && prefs.onlineLookups && has(android.Manifest.permission.ACCESS_FINE_LOCATION) &&
-            PlaceWatch.all(context).any { it.optString("type") == "near" }
+            PlaceWatch.stops(context).isNotEmpty()
         if (!check) return go(c)
         val dest = when (c.destination.lowercase()) {
             "home", "my house", "my home", "the house" -> prefs.homeAddress

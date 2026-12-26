@@ -951,4 +951,10 @@
     <string name="watch_unlock">Déverrouillez d\'abord votre téléphone.</string>
     <string name="watch_need_assistant">Pour faire cela depuis la montre, faites de Commander l\'assistant par défaut du téléphone.</string>
     <string name="watch_permission">%1$s Demandez-le une fois sur le téléphone pour l\'autoriser.</string>
+    <string name="address_arrive">arriverez à %1$s</string>
+    <string name="address_leave">quitterez %1$s</string>
+    <string name="address_only_street">Je ne trouve que %1$s sur la carte, pas l\'adresse exacte. Je vous le rappelle là-bas ?</string>
+    <string name="address_far">Le plus proche est %1$s, à %2$s. C\'est bien ça ?</string>
+    <string name="address_not_set">D\'accord, aucun rappel créé.</string>
+    <string name="address_none_for">Il n\'y a pas d\'adresse pour %1$s dans vos contacts.</string>
 </resources>

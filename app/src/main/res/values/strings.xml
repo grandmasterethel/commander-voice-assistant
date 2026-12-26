@@ -1037,4 +1037,10 @@
     <string name="watch_unlock">Unlock your phone first.</string>
     <string name="watch_need_assistant">To do that from your watch, make Commander your phone\'s default assistant.</string>
     <string name="watch_permission">%1$s Ask once on your phone to allow it.</string>
+    <string name="address_arrive">get to %1$s</string>
+    <string name="address_leave">leave %1$s</string>
+    <string name="address_only_street">I can only find %1$s on the map, not the exact address. Should I remind you there?</string>
+    <string name="address_far">The closest match is %1$s, %2$s away. Is that the right one?</string>
+    <string name="address_not_set">OK, no reminder set.</string>
+    <string name="address_none_for">There\'s no address for %1$s in your contacts.</string>
 </resources>

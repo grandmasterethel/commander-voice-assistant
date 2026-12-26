@@ -82,15 +82,18 @@ internal class Rules(private val now: () -> LocalDateTime) {
             ?: return null
         approachReminder(said)?.let { return it }
         placeReminder(said)?.let { return it }
+        addressReminder(said)?.let { return it }
         nearReminder(said)?.let { return it }
         val every = Regex("\\b(?:every|each) (?:other )?(?:day|morning|evening|night|week|weekday|weekend|month|year|monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\\b").find(said)
         val body = if (every != null) said.replaceRange(every.range, every.value.replace(Regex("^(?:every|each) (?:other )?"), "").let {
             when (it.removeSuffix("s")) { "day", "week", "month", "year", "weekday", "weekend" -> "tomorrow"; "morning" -> "tomorrow morning"; "evening" -> "this evening"; "night" -> "tonight"; else -> it.removeSuffix("s") }
         }) else said
         // "every tuesday at 7 pm": Commander can't repeat reminders yet, so the first one is set and the executor says so.
-        val f0 = DateTimes.find(body, now())
+        // An address's house number isn't a time: "meet Sam at 12 High Street at 5 pm".
+        val timeText = Addresses.mask(body)
+        val f0 = DateTimes.find(timeText, now())
         // "next week" (no day given): a week today, at 9.
-        val nextWeek = if (f0?.hasDate == true) null else Regex("\\b(?:next week|in a week(?:'s time)?)\\b").find(body)
+        val nextWeek = if (f0?.hasDate == true) null else Regex("\\b(?:next week|in a week(?:'s time)?)\\b").find(timeText)
         val f = if (nextWeek != null) DateTimes.Found(now().toLocalDate().plusDays(7).atTime(f0?.takeIf { it.hasTime }?.dateTime?.toLocalTime() ?: java.time.LocalTime.of(9, 0)), true, true,
             listOf(nextWeek.range) + (f0?.ranges ?: emptyList())) else f0
         val rest = (if (f != null) DateTimes.strip(body, f.ranges) else body)
@@ -157,6 +160,33 @@ internal class Rules(private val now: () -> LocalDateTime) {
         val text = reminderText(body.removeRange(m.range))
         if (text.isEmpty()) return null
         return Command.NearReminder(cap(text.replace(Regex("\\bmy\\b"), "your")), place)
+    }
+
+    private val leaveVerb = "(?:leave|get out of|am leaving|'m leaving|head out of|go out of)(?: from)?"
+    private val whose = Regex("^(?:my )?(.+?(?:'s|s'|s)) (house|home|place|flat|apartment|office|work)$")
+
+    /**
+     * "remind me to drop off the keys when I get to 123 Fake Street" / "when I leave Sam's house" / "at 123 Fake Street".
+     * Anything that isn't clearly an address or somebody's place is left to [nearReminder].
+     */
+    private fun addressReminder(body: String): Command? {
+        fun command(place: String, said: MatchResult, leaving: Boolean): Command? {
+            val text = reminderText(body.removeRange(said.range)).replace(Regex("\\bmy\\b"), "your")
+            if (text.isEmpty()) return null
+            val every = Regex("^(?:whenever|every time|each time)").containsMatchIn(said.value) && !leaving
+            Addresses.parse(place)?.let { return Command.AddressReminder(cap(text), it, leaving, every = every) }
+            val m = whose.find(place) ?: return null
+            // "sams house" keeps its s: only the contacts can say whether that's Sam or James.
+            val who = m.groupValues[1].let { if (it.endsWith("'s")) it.dropLast(2) else it.removeSuffix("'") }
+            return Command.AddressReminder(cap(text), place, leaving, who, every)
+        }
+        val stop = "(?= to | that | about | so | and remind|,|$)"
+        Regex("\\b(?:$trigger|(?:before|after) i) ?$leaveVerb (.+?)$stop").find(body)?.let { m -> command(m.groupValues[1].trim(), m, true)?.let { return it } }
+        Regex("\\b$trigger ?$nearVerb (.+?)$stop").find(body)?.let { m -> return command(m.groupValues[1].trim(), m, false) }
+        // "remind me to drop off the keys at 123 Fake Street", with no time or day given.
+        val at = Addresses.find(body) ?: return null
+        if (DateTimes.find(Addresses.mask(body), now()) != null || Regex("\\b(?:every|each|next week|when|whenever|if|once)\\b").containsMatchIn(body)) return null
+        return command(at.groupValues[1], at, false)
     }
 
     /** "remind me to call mum when I get home" / "when I leave work". */

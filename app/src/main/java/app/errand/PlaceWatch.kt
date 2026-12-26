@@ -93,7 +93,10 @@ object PlaceWatch {
      * end (arriving there sets the reminder off anyway). Looks along the route with OpenStreetMap's search as well as
      * at the places already watched. Blocking.
      */
-    fun onTheWay(c: Context, line: List<Places.Spot>, maxOff: Double): OnTheWay? = onTheWay(all(c), line, maxOff)
+    fun onTheWay(c: Context, line: List<Places.Spot>, maxOff: Double): OnTheWay? = onTheWay(stops(c), line, maxOff)
+
+    /** Reminders that a journey could stop for: the repeating "near" ones, and one-off ones at an address. */
+    fun stops(c: Context): List<JSONObject> = all(c).filter { it.optString("type") == "near" } + Reminders.addresses(c)
 
     /** [onTheWay] over the given reminders, with [search] for the places along the route (separate for tests). */
     internal fun onTheWay(

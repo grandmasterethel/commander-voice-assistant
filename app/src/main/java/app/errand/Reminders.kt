@@ -66,6 +66,12 @@ object Reminders {
         armPlace(context, id, lat, lon)
     }
 
+    /** One-off arrivals at an address (not home, work or here), in the form [PlaceWatch.onTheWay] looks at. */
+    fun addresses(context: Context): List<JSONObject> = load(context)
+        .filter { isPlace(it) && !it.optBoolean("leaving") && it.optString("place") !in setOf("home", "work", "here") }
+        .map { JSONObject().put("type", "near").put("mode", "point").put("text", it.getString("text")).put("label", it.getString("place"))
+            .put("points", JSONArray().put(JSONArray().put(it.getDouble("lat")).put(it.getDouble("lon")))) }
+
     private fun placeIntent(context: Context, id: Int) = PendingIntent.getBroadcast(context, id,
         Intent(context, ReminderReceiver::class.java).setAction(ACTION_PLACE).putExtra("id", id),
         // Mutable: Android adds whether the phone is entering or leaving.

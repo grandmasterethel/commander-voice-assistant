@@ -941,4 +941,10 @@
     <string name="watch_unlock">Desbloqueia primeiro o telemóvel.</string>
     <string name="watch_need_assistant">Para fazer isso no relógio, define o Commander como assistente predefinido do telemóvel.</string>
     <string name="watch_permission">%1$s Pede uma vez no telemóvel para permitir.</string>
+    <string name="address_arrive">chegar a %1$s</string>
+    <string name="address_leave">sair de %1$s</string>
+    <string name="address_only_street">No mapa só encontro %1$s, não o endereço exato. Quer que eu lembre você lá?</string>
+    <string name="address_far">O mais próximo é %1$s, a %2$s. É esse?</string>
+    <string name="address_not_set">Tá bom, nenhum lembrete criado.</string>
+    <string name="address_none_for">Não há endereço de %1$s nos seus contatos.</string>
 </resources>

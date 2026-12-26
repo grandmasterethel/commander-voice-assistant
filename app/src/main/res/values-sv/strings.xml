@@ -941,4 +941,10 @@
     <string name="watch_unlock">Lås upp telefonen först.</string>
     <string name="watch_need_assistant">Gör Commander till telefonens standardassistent för att göra det från klockan.</string>
     <string name="watch_permission">%1$s Fråga en gång på telefonen för att tillåta det.</string>
+    <string name="address_arrive">kommer till %1$s</string>
+    <string name="address_leave">lämnar %1$s</string>
+    <string name="address_only_street">Jag hittar bara %1$s på kartan, inte den exakta adressen. Ska jag påminna dig där?</string>
+    <string name="address_far">Närmaste träffen är %1$s, %2$s bort. Är det rätt?</string>
+    <string name="address_not_set">Okej, ingen påminnelse.</string>
+    <string name="address_none_for">Det finns ingen adress till %1$s i dina kontakter.</string>
 </resources>

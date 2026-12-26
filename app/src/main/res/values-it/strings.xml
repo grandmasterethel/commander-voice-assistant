@@ -951,4 +951,10 @@
     <string name="watch_unlock">Sblocca prima il telefono.</string>
     <string name="watch_need_assistant">Per farlo dall\'orologio, imposta Commander come assistente predefinito del telefono.</string>
     <string name="watch_permission">%1$s Chiedilo una volta sul telefono per consentirlo.</string>
+    <string name="address_arrive">arrivi a %1$s</string>
+    <string name="address_leave">esci da %1$s</string>
+    <string name="address_only_street">Sulla mappa trovo solo %1$s, non l\'indirizzo esatto. Te lo ricordo lì?</string>
+    <string name="address_far">Il risultato più vicino è %1$s, a %2$s. È quello giusto?</string>
+    <string name="address_not_set">Va bene, nessun promemoria.</string>
+    <string name="address_none_for">Non c\'è un indirizzo per %1$s nei tuoi contatti.</string>
 </resources>

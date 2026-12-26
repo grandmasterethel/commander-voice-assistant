@@ -100,6 +100,11 @@ sealed interface Command {
     data class PlaceReminder(val text: String, val place: String, val leaving: Boolean) : Command
     /** Every time you're at or near [place] ("supermarket", "cvs", "the library on main street"), until dismissed. */
     data class NearReminder(val text: String, val place: String) : Command
+    /**
+     * Once, on arriving at (or [leaving]) a street address, or [who]'s home or work from the contacts ([place] is then
+     * the words said: "sam's house"). [every]: "whenever I'm at…", each time until dismissed.
+     */
+    data class AddressReminder(val text: String, val place: String, val leaving: Boolean = false, val who: String? = null, val every: Boolean = false) : Command
     /** When you're within [seconds] of travel from [place] ("home", "work" or a named place), each trip, until dismissed. */
     data class ApproachReminder(val text: String, val place: String, val seconds: Int) : Command
 

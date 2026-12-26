@@ -941,4 +941,10 @@
     <string name="watch_unlock">Entsperre zuerst dein Handy.</string>
     <string name="watch_need_assistant">Mach dafür Commander zum Standardassistenten auf deinem Handy.</string>
     <string name="watch_permission">%1$s Frag einmal auf dem Handy, um es zu erlauben.</string>
+    <string name="address_arrive">bei %1$s ankommst</string>
+    <string name="address_leave">%1$s verlässt</string>
+    <string name="address_only_street">Ich finde auf der Karte nur %1$s, nicht die genaue Adresse. Soll ich dich dort erinnern?</string>
+    <string name="address_far">Der nächste Treffer ist %1$s, %2$s entfernt. Ist das richtig?</string>
+    <string name="address_not_set">OK, keine Erinnerung gesetzt.</string>
+    <string name="address_none_for">In deinen Kontakten gibt es keine Adresse für %1$s.</string>
 </resources>

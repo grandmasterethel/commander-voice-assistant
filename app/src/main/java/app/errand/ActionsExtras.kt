@@ -190,7 +190,7 @@ private fun rideLink(pkg: String, to: Places.Spot, label: String): Intent? {
 
 private const val PARK_KEY = "parking"
 
-private fun spokenDistance(m: Float): String = if (m < 1000) tr(R.string.distance_m, ((m / 10).toInt() * 10).coerceAtLeast(10))
+internal fun spokenDistance(m: Float): String = if (m < 1000) tr(R.string.distance_m, ((m / 10).toInt() * 10).coerceAtLeast(10))
     else tr(R.string.distance_km, String.format(Lang.speechLocale, "%.1f", m / 1000))
 
 internal fun CommandExecutor.parking(c: Command.Parking): Outcome {
